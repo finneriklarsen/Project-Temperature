@@ -37,7 +37,7 @@ export interface AppConfig {
 
 export const DEFAULT_CONFIG: AppConfig = {
   appName: 'Project Temperature',
-  accent: '#1E5A8C',
+  accent: '#0F766E',
   announcement: { on: false, text: '', tone: 'info' },
   maintenance: { on: false, text: 'We are making improvements. Back shortly.' },
   scoring: { greenMin: 4.33, redMax: 2.34 },
@@ -53,7 +53,7 @@ export function mergeConfig(c: Partial<AppConfig> | null | undefined): AppConfig
   const d = DEFAULT_CONFIG as any, o: any = c || {};
   const out: any = {};
   for (const k of Object.keys(d)) out[k] = typeof d[k] === 'object' ? { ...d[k], ...(o[k] || {}) } : (o[k] ?? d[k]);
-  // The old default yellow was retired with the blue palette; saved copies of it follow the new default.
-  if (String(out.accent).toUpperCase() === '#FFD100') out.accent = d.accent;
+  // Retired default accents (yellow, then blue); saved copies of them follow the current default.
+  if (['#FFD100', '#1E5A8C'].includes(String(out.accent).toUpperCase())) out.accent = d.accent;
   return out;
 }

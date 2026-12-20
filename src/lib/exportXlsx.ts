@@ -7,7 +7,7 @@ export async function exportXlsx(q: Questionnaire, groups: Deliverable[], bank: 
   const ExcelJS = (await import('exceljs')).default;
   const wb = new ExcelJS.Workbook(), F: Record<Rag, string> = { R: 'FFD93025', A: 'FFF5A300', G: 'FF2E9E4F' };
   const fill = (c: string) => ({ type: 'pattern' as const, pattern: 'solid' as const, fgColor: { argb: c } });
-  const hd = (ws: any) => { ws.getRow(1).eachCell((c: any) => { c.font = { bold: true }; c.fill = fill('FFA9D8F2'); }); ws.views = [{ state: 'frozen', ySplit: 1 }]; };
+  const hd = (ws: any) => { ws.getRow(1).eachCell((c: any) => { c.font = { bold: true }; c.fill = fill('FFA8DAD3'); }); ws.views = [{ state: 'frozen', ySplit: 1 }]; };
   const paint = (c: any, s: Rag | null | undefined) => { if (s) { c.fill = fill(F[s]); c.font = { bold: true, color: { argb: s === 'A' ? 'FF1F1F1F' : 'FFFFFFFF' } }; } };
   const wrap = (c: any) => (c.alignment = { wrapText: true, vertical: 'top' });
   const A = q.answers, R = q.remarks;

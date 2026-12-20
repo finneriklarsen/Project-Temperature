@@ -28,18 +28,18 @@ export const Wheel = forwardRef<SVGSVGElement, Props>(function Wheel({ phase, gr
   const fit = (t: string, k: number) => { const n = Math.floor(room(k) / (fs * CH)); return t.length <= n ? t : t.slice(0, Math.max(4, n - 1)).trimEnd() + '…'; };
   return (
     <svg ref={ref} className="wheel" viewBox="0 0 600 600" role="img" aria-label={`Confidence wheel for ${phase}`} key={phase}>
-      <circle cx="300" cy="300" r="290" fill="#A9D8F2" />
+      <circle cx="300" cy="300" r="290" fill="#A8DAD3" />
       {ZONES.map(([a, a0, a1, cw], zi) => {
         const ag = pg.filter(g => g.ar === a), zid = `${id}z${zi}`;
         return (
           <g key={a}>
             <path d={arc(numbered ? R1 + 16 : R1 + 17, cw ? a0 : a1, cw ? a1 : a0, cw)} id={zid + 't'} fill="none" />
-            <text fontSize={numbered ? 19 : 13} fontWeight="700" fill="#0f1b2d" textAnchor="middle" letterSpacing=".5" dominantBaseline={numbered ? 'central' : undefined}>
+            <text fontSize={numbered ? 19 : 13} fontWeight="700" fill="#12302d" textAnchor="middle" letterSpacing=".5" dominantBaseline={numbered ? 'central' : undefined}>
               <textPath href={`#${zid}t`} startOffset="50%">{areaLabel(a).toUpperCase()}</textPath>
             </text>
             {Array.from({ length: n }, (_, k) => {
               const r1 = R1 - k * bw, r0 = r1 - bw, g = ag[k];
-              return <path key={k} className="wseg" style={{ animationDelay: `${k * 40 + zi * 30}ms` }} d={sec(a0, a1, r0, r1)} fill={g ? '#c5cfda' : '#e6ecf2'} stroke="#fff" strokeWidth="2.5" />;
+              return <path key={k} className="wseg" style={{ animationDelay: `${k * 40 + zi * 30}ms` }} d={sec(a0, a1, r0, r1)} fill={g ? '#d3c9b6' : '#efe8dc'} stroke="#fff" strokeWidth="2.5" />;
             })}
           </g>
         );
@@ -53,8 +53,8 @@ export const Wheel = forwardRef<SVGSVGElement, Props>(function Wheel({ phase, gr
           const [nx, ny] = pt(rm, (a0 + a1) / 2), r = Math.max(7, Math.min(15, bw / 2 - 1.5));
           return (
             <g key={g.k} className={'wnum' + (onPick ? ' pick' : '')} onClick={() => onPick?.(g)} style={{ animationDelay: `${300 + k * 50}ms` }}>
-              <circle cx={nx} cy={ny} r={r} style={{ fill: st ? COL[st] : '#8796a8' }} stroke="#fff" strokeWidth="1.5" />
-              <text x={nx} y={ny} textAnchor="middle" dominantBaseline="central" fontSize={r * 1.15} fontWeight="700" fill={st === 'A' ? '#0f1b2d' : '#fff'}>{k + 1}</text>
+              <circle cx={nx} cy={ny} r={r} style={{ fill: st ? COL[st] : '#8f887a' }} stroke="#fff" strokeWidth="1.5" />
+              <text x={nx} y={ny} textAnchor="middle" dominantBaseline="central" fontSize={r * 1.15} fontWeight="700" fill={st === 'A' ? '#12302d' : '#fff'}>{k + 1}</text>
               <title>{`${k + 1}. ${g.d}: ${statusText(g, answers, scoring)}`}</title>
             </g>
           );
@@ -63,13 +63,13 @@ export const Wheel = forwardRef<SVGSVGElement, Props>(function Wheel({ phase, gr
           <g key={g.k}>
             <path id={pid} d={arc(rm + (cw ? -fs * 0.35 : fs * 0.35), cw ? a0 : a1, cw ? a1 : a0, cw)} fill="none" />
             <text fontSize={fs} fill="#222"><textPath href={`#${pid}`} startOffset="24">{fit(g.d, k)}</textPath><title>{g.d}</title></text>
-            <circle onClick={() => onPick?.(g)} className={'wdot' + (onPick ? ' pick' : '')} style={{ animationDelay: `${300 + k * 50}ms`, fill: st ? COL[st] : '#94a3b5' }} cx={x} cy={y} r={Math.min(8, bw / 2 - 2)} stroke="#fff" strokeWidth="1.2">
+            <circle onClick={() => onPick?.(g)} className={'wdot' + (onPick ? ' pick' : '')} style={{ animationDelay: `${300 + k * 50}ms`, fill: st ? COL[st] : '#9a9384' }} cx={x} cy={y} r={Math.min(8, bw / 2 - 2)} stroke="#fff" strokeWidth="1.2">
               <title>{`${g.d}: ${statusText(g, answers, scoring)}`}</title>
             </circle>
           </g>
         );
       }))}
-      <circle cx="300" cy="300" r={R0 - 4} fill="#16263d" />
+      <circle cx="300" cy="300" r={R0 - 4} fill="#1a3b37" />
       <text x="300" y="300" textAnchor="middle" dominantBaseline="central" fill="#fff" fontSize={numbered ? Math.min(17, 1000 / Math.max(8, phase.length * 6)) : 13} fontWeight="700">{phase}</text>
     </svg>
   );

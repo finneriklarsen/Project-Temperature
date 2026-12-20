@@ -6,7 +6,7 @@ const config: CapacitorConfig = {
   webDir: 'dist',
   ios: { contentInset: 'never' },
   plugins: {
-    SplashScreen: { launchShowDuration: 600, backgroundColor: '#0f1b2d', showSpinner: false },
+    SplashScreen: { launchShowDuration: 600, backgroundColor: '#12302d', showSpinner: false },
   },
 };
 

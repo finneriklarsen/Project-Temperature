@@ -75,7 +75,7 @@ function LiveSettings() {
         <label className="field"><span>App name</span><input value={c.appName} onChange={e => change(x => ({ ...x, appName: e.target.value }))} /></label>
         <label className="field"><span>Accent colour</span>
           <div className="row"><input type="color" value={c.accent} onChange={e => change(x => ({ ...x, accent: e.target.value }))} />
-            {['#1E5A8C', '#0F766E', '#4F46E5', '#B4235A', '#334155'].map(s => <button key={s} className="swatch" style={{ background: s }} aria-label={s} onClick={() => change(x => ({ ...x, accent: s }))} />)}</div>
+            {['#0F766E', '#1E5A8C', '#4F46E5', '#B4235A', '#334155'].map(s => <button key={s} className="swatch" style={{ background: s }} aria-label={s} onClick={() => change(x => ({ ...x, accent: s }))} />)}</div>
         </label>
       </section>
       <section className="card">
