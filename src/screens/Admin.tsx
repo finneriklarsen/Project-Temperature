@@ -169,8 +169,13 @@ function Users() {
 
 function Activity() {
   const { bank } = useApp();
+  const { toast } = useApp();
   const [all, setAll] = useState<Questionnaire[]>([]);
-  useEffect(() => { backend.listQuestionnaires(true).then(setAll); }, []);
+  const load = () => backend.listQuestionnaires(true).then(setAll);
+  useEffect(() => { load(); }, []);
+  const unlock = async (q: Questionnaire) => {
+    try { await backend.saveQuestionnaire({ ...q, locked: false, locked_at: null }); toast(`Unlocked "${q.name}".`, 'ok'); load(); } catch (e: any) { toast(e.message, 'err'); }
+  };
   const answered = all.reduce((n, q) => n + Object.keys(q.answers).length, 0);
   return (
     <>
@@ -182,7 +187,7 @@ function Activity() {
       <h4>Latest</h4>
       {all.slice(0, 30).map(q => {
         const p = progress(selectGroups(bank, q), q.answers);
-        return <div key={q.id} className="card urow"><div><b>{q.name}</b><small>{q.owner_email} · {p.pct}% · {fmtDate(q.updated_at)}</small></div></div>;
+        return <div key={q.id} className="card urow"><div><b>{q.name}</b><small>{q.owner_email} · {p.pct}% · {fmtDate(q.updated_at)}{q.locked ? ' · locked' : ''}</small></div>{q.locked && <button className="btn sm" onClick={() => unlock(q)}>Unlock</button>}</div>;
       })}
     </>
   );

@@ -1,7 +1,7 @@
 // Demo backend: everything lives in this browser (localStorage, or memory if storage is blocked).
 // Email confirmation is simulated: the code that would be emailed is shown on screen.
 import type { AppConfig, Profile, Question, Questionnaire } from '../lib/types';
-import { type Backend, uid } from './types';
+import { type Backend, DUPLICATE_MSG, LOCKED_MSG, normName, uid } from './types';
 
 const mem: Record<string, string> = {};
 const get = <T,>(k: string, d: T): T => {
@@ -77,11 +77,19 @@ export function createLocalBackend(adminCode: string): Backend {
     async saveQuestionnaire(q) {
       const u = me(); if (!u) throw new Error('Not signed in');
       const list = get<Questionnaire[]>(K.qs, []);
-      const rec = { ...q, user_id: q.user_id || u.id, owner_email: q.owner_email || u.email, updated_at: new Date().toISOString() };
+      const rec = { ...q, name: q.name.trim().replace(/\s+/g, ' '), user_id: q.user_id || u.id, owner_email: q.owner_email || u.email, updated_at: new Date().toISOString() };
+      const old = list.find(x => x.id === q.id);
+      if (old?.locked && !u.is_admin) throw new Error(LOCKED_MSG);
+      if (old?.locked && !rec.locked) rec.locked_at = null;
+      if (list.some(x => x.user_id === rec.user_id && x.id !== rec.id && normName(x.name) === normName(rec.name))) throw new Error(DUPLICATE_MSG(rec.name));
       set(K.qs, list.some(x => x.id === q.id) ? list.map(x => (x.id === q.id ? rec : x)) : [...list, rec]);
       return rec;
     },
-    async deleteQuestionnaire(id) { set(K.qs, get<Questionnaire[]>(K.qs, []).filter(q => q.id !== id)); },
+    async deleteQuestionnaire(id) {
+      const list = get<Questionnaire[]>(K.qs, []);
+      if (list.find(q => q.id === id)?.locked && !me()?.is_admin) throw new Error(LOCKED_MSG);
+      set(K.qs, list.filter(q => q.id !== id));
+    },
     async getConfig() { return get<Partial<AppConfig> | null>(K.config, null); },
     async setConfig(c) { set(K.config, c); emit('config'); },
     async getQuestions() { return get<Question[] | null>(K.bank, null); },

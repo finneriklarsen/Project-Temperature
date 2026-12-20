@@ -32,3 +32,15 @@ export interface Backend {
 export const uid = () =>
   (globalThis.crypto && 'randomUUID' in crypto) ? crypto.randomUUID()
     : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); });
+
+/** Names are compared ignoring case and repeated spaces. */
+export const normName = (s: string) => s.trim().replace(/\s+/g, ' ').toLowerCase();
+export const DUPLICATE_MSG = (n: string) => `You already have a questionnaire called "${n.trim()}". Choose another name.`;
+export const LOCKED_MSG = 'This questionnaire is locked and can no longer be changed.';
+
+/** "Name (copy)", "Name (copy 2)", … — the first one not already used. */
+export function uniqueName(base: string, taken: string[]) {
+  const t = new Set(taken.map(normName));
+  if (!t.has(normName(base))) return base.trim();
+  for (let i = 1; ; i++) { const n = `${base.trim()} (copy${i > 1 ? ' ' + i : ''})`; if (!t.has(normName(n))) return n; }
+}

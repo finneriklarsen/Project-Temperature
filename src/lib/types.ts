@@ -16,6 +16,9 @@ export interface Questionnaire {
   domains: number[];
   answers: Record<string, Score>;
   remarks: Record<string, string>;
+  /** Locked questionnaires are read-only; only an admin can unlock them. */
+  locked?: boolean;
+  locked_at?: string | null;
   created_at: string;
   updated_at: string;
 }

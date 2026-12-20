@@ -13,9 +13,9 @@ const ZONES: [string, number, number, boolean][] = [
   ['Technical Delivery', 0, 90, false], ['Implementation', 90, 180, false],
 ];
 
-interface Props { phase: string; groups: Deliverable[]; answers: Record<string, Score>; scoring: Scoring; accent: string }
+interface Props { phase: string; groups: Deliverable[]; answers: Record<string, Score>; scoring: Scoring; accent: string; onPick?: (g: Deliverable) => void; numbered?: boolean }
 
-export const Wheel = forwardRef<SVGSVGElement, Props>(function Wheel({ phase, groups, answers, scoring, accent }, ref) {
+export const Wheel = forwardRef<SVGSVGElement, Props>(function Wheel({ phase, groups, answers, scoring, accent, onPick, numbered }, ref) {
   const pg = groups.filter(g => g.ph === phase);
   if (!pg.length) return <p className="mut">No deliverables in this phase.</p>;
   const n = Math.max(...AREAS.map(a => pg.filter(g => g.ar === a).length)), R1 = 258, R0 = 62, bw = (R1 - R0) / n;
@@ -33,8 +33,8 @@ export const Wheel = forwardRef<SVGSVGElement, Props>(function Wheel({ phase, gr
         const ag = pg.filter(g => g.ar === a), zid = `${id}z${zi}`;
         return (
           <g key={a}>
-            <path d={arc(R1 + 17, cw ? a0 : a1, cw ? a1 : a0, cw)} id={zid + 't'} fill="none" />
-            <text fontSize="13" fontWeight="700" fill="#1a1a1a" textAnchor="middle" letterSpacing=".5">
+            <path d={arc(numbered ? R1 + 16 : R1 + 17, cw ? a0 : a1, cw ? a1 : a0, cw)} id={zid + 't'} fill="none" />
+            <text fontSize={numbered ? 19 : 13} fontWeight="700" fill="#1a1a1a" textAnchor="middle" letterSpacing=".5" dominantBaseline={numbered ? 'central' : undefined}>
               <textPath href={`#${zid}t`} startOffset="50%">{areaLabel(a).toUpperCase()}</textPath>
             </text>
             {Array.from({ length: n }, (_, k) => {
@@ -48,21 +48,58 @@ export const Wheel = forwardRef<SVGSVGElement, Props>(function Wheel({ phase, gr
         const r1 = R1 - k * bw, r0 = r1 - bw, rm = (r0 + r1) / 2;
         const pid = `${id}z${zi}p${k}`, da = (cw ? a0 : a1) + (cw ? 1 : -1) * (12 / rm) * 180 / Math.PI, [x, y] = pt(rm, da);
         const st = status(g, answers, scoring);
+        if (numbered) {
+          // Phone view: a large numbered dot in the middle of each ring; names are listed in the key below.
+          const [nx, ny] = pt(rm, (a0 + a1) / 2), r = Math.max(7, Math.min(15, bw / 2 - 1.5));
+          return (
+            <g key={g.k} className={'wnum' + (onPick ? ' pick' : '')} onClick={() => onPick?.(g)} style={{ animationDelay: `${300 + k * 50}ms` }}>
+              <circle cx={nx} cy={ny} r={r} style={{ fill: st ? COL[st] : '#8a8a85' }} stroke="#fff" strokeWidth="1.5" />
+              <text x={nx} y={ny} textAnchor="middle" dominantBaseline="central" fontSize={r * 1.15} fontWeight="700" fill={st === 'A' ? '#141413' : '#fff'}>{k + 1}</text>
+              <title>{`${k + 1}. ${g.d}: ${statusText(g, answers, scoring)}`}</title>
+            </g>
+          );
+        }
         return (
           <g key={g.k}>
             <path id={pid} d={arc(rm + (cw ? -fs * 0.35 : fs * 0.35), cw ? a0 : a1, cw ? a1 : a0, cw)} fill="none" />
             <text fontSize={fs} fill="#222"><textPath href={`#${pid}`} startOffset="24">{fit(g.d, k)}</textPath><title>{g.d}</title></text>
-            <circle className="wdot" style={{ animationDelay: `${300 + k * 50}ms`, fill: st ? COL[st] : '#9a9a95' }} cx={x} cy={y} r={Math.min(8, bw / 2 - 2)} stroke="#fff" strokeWidth="1.2">
+            <circle onClick={() => onPick?.(g)} className={'wdot' + (onPick ? ' pick' : '')} style={{ animationDelay: `${300 + k * 50}ms`, fill: st ? COL[st] : '#9a9a95' }} cx={x} cy={y} r={Math.min(8, bw / 2 - 2)} stroke="#fff" strokeWidth="1.2">
               <title>{`${g.d}: ${statusText(g, answers, scoring)}`}</title>
             </circle>
           </g>
         );
       }))}
       <circle cx="300" cy="300" r={R0 - 4} fill="#2a2a28" />
-      <text x="300" y="305" textAnchor="middle" fill="#fff" fontSize="13" fontWeight="700">{phase}</text>
+      <text x="300" y="300" textAnchor="middle" dominantBaseline="central" fill="#fff" fontSize={numbered ? Math.min(17, 1000 / Math.max(8, phase.length * 6)) : 13} fontWeight="700">{phase}</text>
     </svg>
   );
 });
+
+/** Phone key for the numbered wheel: each quadrant's deliverables by ring number, with full names. */
+export function WheelKey({ phase, groups, answers, scoring, onPick }: Omit<Props, 'accent' | 'numbered'>) {
+  const pg = groups.filter(g => g.ph === phase);
+  return (
+    <div className="wkey">
+      {ZONES.map(([a]) => {
+        const ag = pg.filter(g => g.ar === a);
+        if (!ag.length) return null;
+        return (
+          <section key={a}>
+            <h5>{areaLabel(a)}</h5>
+            {ag.map((g, k) => {
+              const st = status(g, answers, scoring);
+              return (
+                <button key={g.k} className="wkey-row" onClick={() => onPick?.(g)}>
+                  <i className={'wkey-n ' + (st || 'N')}>{k + 1}</i><span>{g.d}</span><small>{statusText(g, answers, scoring).replace(/ · .*/, '')}</small>
+                </button>
+              );
+            })}
+          </section>
+        );
+      })}
+    </div>
+  );
+}
 
 /** Render an SVG element to a PNG ArrayBuffer (for sharing a wheel). */
 export async function svgToPng(svg: SVGSVGElement, size = 1800): Promise<ArrayBuffer> {

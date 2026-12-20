@@ -1,7 +1,7 @@
 // Production backend: Supabase Auth (email confirmation), Postgres with row level security, and Realtime.
 import { createClient } from '@supabase/supabase-js';
 import type { AppConfig, Profile, Question, Questionnaire } from '../lib/types';
-import type { Backend } from './types';
+import { DUPLICATE_MSG, LOCKED_MSG, type Backend } from './types';
 
 export function createSupabaseBackend(url: string, key: string, siteUrl: string): Backend {
   const sb = createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
@@ -54,10 +54,17 @@ export function createSupabaseBackend(url: string, key: string, siteUrl: string)
     },
     async saveQuestionnaire(q) {
       const p = await profile(); if (!p) throw new Error('Not signed in');
-      const rec = { ...q, user_id: q.user_id || p.id, owner_email: q.owner_email || p.email, updated_at: new Date().toISOString() };
-      return ok(await sb.from('questionnaires').upsert(rec).select().single()) as Questionnaire;
+      const rec = { ...q, name: q.name.trim().replace(/\s+/g, ' '), user_id: q.user_id || p.id, owner_email: q.owner_email || p.email, updated_at: new Date().toISOString() };
+      const r = await sb.from('questionnaires').upsert(rec).select().single();
+      if (r.error?.code === '23505') throw new Error(DUPLICATE_MSG(rec.name));
+      if (r.error && /locked/i.test(r.error.message)) throw new Error(LOCKED_MSG);
+      return ok(r) as Questionnaire;
     },
-    async deleteQuestionnaire(id) { ok(await sb.from('questionnaires').delete().eq('id', id)); },
+    async deleteQuestionnaire(id) {
+      const r = await sb.from('questionnaires').delete().eq('id', id);
+      if (r.error && /locked/i.test(r.error.message)) throw new Error(LOCKED_MSG);
+      ok(r);
+    },
     async getConfig() {
       const { data } = await sb.from('app_config').select('value').eq('key', 'main').maybeSingle();
       return (data?.value as Partial<AppConfig>) || null;

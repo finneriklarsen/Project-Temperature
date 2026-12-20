@@ -3,18 +3,20 @@ import { backend } from '../backend';
 import { RagBar, Ring, Sheet, fmtDate } from '../components/ui';
 import { progress, ragCounts, selectGroups } from '../lib/bank';
 import { useApp } from '../lib/store';
-import { uid } from '../backend/types';
+import { normName, uid, uniqueName } from '../backend/types';
+import { LockIcon } from './Assessment';
 import type { Questionnaire } from '../lib/types';
 
 const TYPE_LABEL = { e2e: 'End to end', phase: 'Phase or stage', focus: 'Focus area' };
 
-export function Previous({ open, refreshKey }: { open: (q: Questionnaire, step?: 'questions' | 'results') => void; refreshKey: number }) {
+export function Previous({ open, refreshKey }: { open: (q: Questionnaire, step?: 'setup' | 'questions' | 'results') => void; refreshKey: number }) {
   const { bank, config, toast } = useApp();
   const [list, setList] = useState<Questionnaire[] | null>(null);
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<'recent' | 'name'>('recent');
   const [menu, setMenu] = useState<Questionnaire | null>(null);
   const [renaming, setRenaming] = useState('');
+  const [confirm, setConfirm] = useState<'lock' | 'delete' | null>(null);
 
   const load = () => backend.listQuestionnaires().then(setList).catch(e => { toast(e.message, 'err'); setList([]); });
   useEffect(() => { load(); }, [refreshKey]);
@@ -41,22 +43,46 @@ export function Previous({ open, refreshKey }: { open: (q: Questionnaire, step?:
             <div key={q.id} className="card qcard stagger" style={{ animationDelay: `${Math.min(i, 10) * 40}ms` }}>
               <button className="qmain" onClick={() => open(q, p.done ? 'results' : 'questions')}>
                 <Ring pct={p.pct} />
-                <div><b>{q.name}</b><small>{TYPE_LABEL[q.survey_type]} · {p.done}/{p.total} answered · {fmtDate(q.updated_at)}</small><RagBar c={ragCounts(gs, q.answers, config.scoring)} /></div>
+                <div><b>{q.locked && <LockIcon />}{q.name}</b><small>{q.locked ? 'Locked · ' : ''}{TYPE_LABEL[q.survey_type]} · {p.done}/{p.total} answered · {fmtDate(q.updated_at)}</small><RagBar c={ragCounts(gs, q.answers, config.scoring)} /></div>
               </button>
-              <button className="icon-btn" aria-label={`More for ${q.name}`} onClick={() => { setMenu(q); setRenaming(q.name); }}>⋯</button>
+              <button className="icon-btn" aria-label={`More for ${q.name}`} onClick={() => { setMenu(q); setRenaming(q.name); setConfirm(null); }}>⋯</button>
             </div>
           );
         })}
       </div>
       <Sheet open={!!menu} onClose={() => setMenu(null)} title={menu?.name || ''}>
-        {menu && <>
-          <button className="btn wide" onClick={() => { open(menu, 'questions'); setMenu(null); }}>Continue answering</button>
-          <button className="btn wide" onClick={() => { open(menu, 'results'); setMenu(null); }}>View results</button>
-          <label className="field"><span>Rename</span><input value={renaming} onChange={e => setRenaming(e.target.value)} /></label>
-          <button className="btn wide" disabled={!renaming.trim() || renaming === menu.name} onClick={() => act(() => backend.saveQuestionnaire({ ...menu, name: renaming.trim() }), 'Renamed.')}>Save name</button>
-          <button className="btn wide" onClick={() => { const now = new Date().toISOString(); act(() => backend.saveQuestionnaire({ ...menu, id: uid(), name: menu.name + ' (copy)', created_at: now, updated_at: now }), 'Duplicated.'); }}>Duplicate</button>
-          <button className="btn wide danger" onClick={() => act(() => backend.deleteQuestionnaire(menu.id), 'Deleted.')}>Delete</button>
-        </>}
+        {menu && (() => {
+          const others = (list || []).filter(x => x.id !== menu.id).map(x => x.name);
+          const dup = renaming.trim() && others.some(n => normName(n) === normName(renaming));
+          const duplicate = () => { const now = new Date().toISOString(); act(() => backend.saveQuestionnaire({ ...menu, id: uid(), name: uniqueName(menu.name, (list || []).map(x => x.name)), locked: false, locked_at: null, created_at: now, updated_at: now }), 'Duplicated. The copy can be edited.'); };
+          if (menu.locked) return <>
+            <p className="lockbar" style={{ margin: '6px 0 4px' }}><LockIcon />Locked{menu.locked_at ? ' on ' + fmtDate(menu.locked_at) : ''}. It can be viewed and exported, but not changed.</p>
+            <button className="btn wide" onClick={() => { open(menu, 'results'); setMenu(null); }}>View results</button>
+            <button className="btn wide" onClick={() => { open(menu, 'questions'); setMenu(null); }}>View answers</button>
+            <button className="btn wide" onClick={duplicate}>Duplicate as an editable copy</button>
+          </>;
+          if (confirm === 'lock') return <>
+            <p className="mut">Once locked, answers, remarks, setup and the name can no longer be changed. Only an admin can unlock it.</p>
+            <button className="btn p wide" onClick={() => act(() => backend.saveQuestionnaire({ ...menu, locked: true, locked_at: new Date().toISOString() }), 'Locked.')}><LockIcon />Lock questionnaire</button>
+            <button className="btn wide" onClick={() => setConfirm(null)}>Cancel</button>
+          </>;
+          if (confirm === 'delete') return <>
+            <p className="mut">Delete this questionnaire and all its answers? This can't be undone.</p>
+            <button className="btn wide danger" onClick={() => act(() => backend.deleteQuestionnaire(menu.id), 'Deleted.')}>Delete for good</button>
+            <button className="btn wide" onClick={() => setConfirm(null)}>Cancel</button>
+          </>;
+          return <>
+            <button className="btn wide" onClick={() => { open(menu, 'questions'); setMenu(null); }}>Edit answers</button>
+            <button className="btn wide" onClick={() => { open(menu, 'setup'); setMenu(null); }}>Edit setup (phases and domains)</button>
+            <button className="btn wide" onClick={() => { open(menu, 'results'); setMenu(null); }}>View results</button>
+            <label className="field"><span>Rename</span><input value={renaming} onChange={e => setRenaming(e.target.value)} aria-invalid={!!dup} /></label>
+            {dup && <p className="field-err">You already have a questionnaire with this name.</p>}
+            <button className="btn wide" disabled={!renaming.trim() || renaming.trim() === menu.name || !!dup} onClick={() => act(() => backend.saveQuestionnaire({ ...menu, name: renaming.trim() }), 'Renamed.')}>Save name</button>
+            <button className="btn wide" onClick={duplicate}>Duplicate</button>
+            <button className="btn wide" onClick={() => setConfirm('lock')}><LockIcon />Lock</button>
+            <button className="btn wide danger" onClick={() => setConfirm('delete')}>Delete</button>
+          </>;
+        })()}
       </Sheet>
     </div>
   );

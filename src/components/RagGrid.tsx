@@ -23,7 +23,10 @@ export function ragAreas(bank: Bank): RagArea[] {
 export const RAG_HEADERS: string[] = layout.headers;
 
 /** Always shows every area, phase and deliverable, in the same arrangement as the workbook's RAG Status tab. */
-export function RagGrid({ bank, answers, scoring, inScope }: { bank: Bank; answers: Record<string, Score>; scoring: Scoring; inScope: Set<string> }) {
+export function RagGrid({ bank, answers, scoring, inScope, onPick }: {
+  bank: Bank; answers: Record<string, Score>; scoring: Scoring; inScope: Set<string>; onPick?: (g: Deliverable, label: string) => void;
+}) {
+  const [only, setOnly] = useState<'' | 'G' | 'A' | 'R' | 'N'>('');
   const outer = useRef<HTMLDivElement>(null), inner = useRef<HTMLDivElement>(null);
   const [fit, setFit] = useState(true);
   const [scale, setScale] = useState(1);
@@ -51,13 +54,14 @@ export function RagGrid({ bank, answers, scoring, inScope }: { bank: Bank; answe
     <div className="rg-wrap">
       <div className="rg-sum">
         {([['G', 'Green'], ['A', 'Amber'], ['R', 'Red'], ['N', 'Unscored']] as const).map(([k, l]) => (
-          <div key={k} className={'rg-stat ' + k}><b>{count[k]}</b><span><i className={'dot ' + (k === 'N' ? 'none' : k)} />{l}</span></div>
+          <button key={k} className={'rg-stat ' + k + (only === k ? ' on' : '') + (only && only !== k ? ' dim' : '')} aria-pressed={only === k} onClick={() => setOnly(only === k ? '' : k)}
+            title={only === k ? 'Show all' : `Show only ${l.toLowerCase()}`}><b>{count[k]}</b><span><i className={'dot ' + (k === 'N' ? 'none' : k)} />{l}</span></button>
         ))}
         <div className="rg-bar" aria-hidden>{(['G', 'A', 'R', 'N'] as const).map(k => <i key={k} className={k} style={{ width: `${(count[k] / total) * 100}%` }} />)}</div>
       </div>
       {compact ? <>
         <div className="rag-tools"><span className="mut small">Showing scored deliverables only.</span><button className="link" onClick={() => setFull(true)}>Show full grid</button></div>
-        <RagList areas={areas} answers={answers} scoring={scoring} />
+        <RagList areas={areas} answers={answers} scoring={scoring} only={only} onPick={onPick} />
       </> : <>
       <div className="rag-tools">
         {phone ? <button className="link" onClick={() => setFull(false)}>Scored only</button>
@@ -81,7 +85,9 @@ export function RagGrid({ bank, answers, scoring, inScope }: { bank: Bank; answe
                   {cells.map((c, ri) => {
                     const st = c.g ? status(c.g, answers, scoring) : null, out = !c.g || !inScope.has(c.g.k);
                     return (
-                      <div key={ri} className={'rg-tile ' + (st || (out ? 'out' : 'N'))} style={{ animationDelay: `${ci * 35 + ri * 20}ms` }}
+                      <div key={ri} role={c.g ? 'button' : undefined} tabIndex={c.g ? 0 : undefined}
+                        onClick={() => c.g && onPick?.(c.g, c.label)} onKeyDown={e => { if (c.g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onPick?.(c.g, c.label); } }}
+                        className={'rg-tile ' + (st || (out ? 'out' : 'N')) + (only && (st || 'N') !== only ? ' faded' : '')} style={{ animationDelay: `${ci * 35 + ri * 20}ms` }}
                         title={`${c.label.replace(/\s+/g, ' ')}: ${c.g ? statusText(c.g, answers, scoring) : 'not in the question bank'}${out ? ' · outside this questionnaire' : ''}`}>
                         <i className={'dot ' + (st || 'none')} /><span>{c.label.replace(/\s+/g, ' ')}</span>
                       </div>
@@ -99,18 +105,18 @@ export function RagGrid({ bank, answers, scoring, inScope }: { bank: Bank; answe
 }
 
 /** Phone view: only deliverables with a score, grouped by phase, then area. */
-function RagList({ areas, answers, scoring }: { areas: RagArea[]; answers: Record<string, Score>; scoring: Scoring }) {
+function RagList({ areas, answers, scoring, only, onPick }: { areas: RagArea[]; answers: Record<string, Score>; scoring: Scoring; only: string; onPick?: (g: Deliverable, label: string) => void }) {
   const order: Record<string, number> = { R: 0, A: 1, G: 2 };
   const phases = RAG_HEADERS.map((h, pi) => {
     const [l, ...n] = h.split('. ');
     const groups = areas.map((a, ai) => ({
       a, ai,
       tiles: a.cols[pi].map(c => ({ c, st: c.g ? status(c.g, answers, scoring) : null }))
-        .filter(t => t.st).sort((x, y) => order[x.st!] - order[y.st!]),
+        .filter(t => t.st && (!only || only === t.st)).sort((x, y) => order[x.st!] - order[y.st!]),
     })).filter(g => g.tiles.length);
     return { l, name: n.join('. '), groups };
   }).filter(p => p.groups.length);
-  if (!phases.length) return <p className="empty">Nothing scored yet. Answer some questions and the RAG status fills in here.</p>;
+  if (!phases.length) return <p className="empty">{only === 'N' ? 'Unscored deliverables are hidden on phones. Tap Show full grid to see them.' : only ? 'No deliverables with this status.' : 'Nothing scored yet. Answer some questions and the RAG status fills in here.'}</p>;
   return (
     <div className="rl">
       {phases.map(p => {
@@ -123,7 +129,8 @@ function RagList({ areas, answers, scoring }: { areas: RagArea[]; answers: Recor
               <div key={g.a.ar} className="rl-area">
                 <h5>{areaLabel(g.a.ar)}</h5>
                 {g.tiles.map(({ c: cell, st }, i) => (
-                  <div key={i} className={'rg-tile ' + st} title={cell.g ? statusText(cell.g, answers, scoring) : ''}>
+                  <div key={i} role="button" tabIndex={0} className={'rg-tile ' + st} title={cell.g ? statusText(cell.g, answers, scoring) : ''}
+                    onClick={() => cell.g && onPick?.(cell.g, cell.label)} onKeyDown={e => { if (cell.g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onPick?.(cell.g, cell.label); } }}>
                     <i className={'dot ' + st} /><span>{cell.label.replace(/\s+/g, ' ')}</span>
                   </div>
                 ))}

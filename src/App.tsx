@@ -60,7 +60,7 @@ const ICONS: Record<Tab, JSX.Element> = {
 function Shell({ theme, setTheme, onSite }: { theme: string; setTheme: (t: string) => void; onSite?: () => void }) {
   const { config, setAdminGate, profile } = useApp();
   const [tab, setTab] = useState<Tab>('new');
-  const [open, setOpen] = useState<{ q: Questionnaire; step?: 'questions' | 'results'; views?: string[] } | null>(null);
+  const [open, setOpen] = useState<{ q: Questionnaire; step?: 'setup' | 'questions' | 'results'; views?: string[] } | null>(null);
   const [refresh, setRefresh] = useState(0);
   const secret = useSecretTaps(() => setAdminGate(true));
   const tabs: [Tab, string][] = [['new', 'New'], ['previous', 'Previous questionnaires'], ['profile', 'Profile']];

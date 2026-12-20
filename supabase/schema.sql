@@ -107,3 +107,27 @@ exception when duplicate_object then null; end $$;
 do $$ begin
   alter publication supabase_realtime add table public.questions;
 exception when duplicate_object then null; end $$;
+
+-- Unique names and locking (added later; safe to re-run) ---------------------
+alter table public.questionnaires add column if not exists locked boolean not null default false;
+alter table public.questionnaires add column if not exists locked_at timestamptz;
+
+-- No two questionnaires of one user may share a name (ignoring case and repeated spaces).
+create unique index if not exists questionnaires_user_name_uniq
+  on public.questionnaires (user_id, lower(regexp_replace(btrim(name), '\s+', ' ', 'g')));
+
+-- A locked questionnaire cannot be changed or deleted, except by an admin (who can unlock it).
+create or replace function public.guard_locked_questionnaire() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if old.locked and not public.is_admin() then
+    raise exception 'This questionnaire is locked and can no longer be changed';
+  end if;
+  return case when tg_op = 'DELETE' then old else new end;
+end $$;
+drop trigger if exists guard_locked_questionnaire on public.questionnaires;
+create trigger guard_locked_questionnaire before update or delete on public.questionnaires
+  for each row execute function public.guard_locked_questionnaire();
+
+drop policy if exists "admin update" on public.questionnaires;
+create policy "admin update" on public.questionnaires for update using (public.is_admin());

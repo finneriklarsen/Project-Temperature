@@ -3,7 +3,7 @@ import { backend } from '../backend';
 import { DOMAINS, PHASES } from '../lib/bank';
 import { tap } from '../lib/platform';
 import { useApp } from '../lib/store';
-import { uid } from '../backend/types';
+import { normName, uid } from '../backend/types';
 import type { Questionnaire, SurveyType } from '../lib/types';
 import { Setup, type Draft } from './Setup';
 import { fmtDate } from '../components/ui';
@@ -17,15 +17,19 @@ export function Home({ open }: { open: (q: Questionnaire, step?: 'questions' | '
   const [views, setViews] = useState(['wheel', 'obs']);
   const [busy, setBusy] = useState(false);
 
+  const [names, setNames] = useState<string[]>([]);
+  useEffect(() => { backend.listQuestionnaires().then(l => setNames(l.map(x => x.name))).catch(() => {}); }, []);
+  const dup = !!draft.name.trim() && names.some(n => normName(n) === normName(draft.name));
   useEffect(() => { if (type === 'results') backend.listQuestionnaires().then(l => { setSaved(l); setPick(p => p || l[0]?.id || ''); }); }, [type]);
 
   const start = async () => {
+    if (dup) { toast('You already have a questionnaire with this name. Choose another.', 'err'); document.getElementById('qname')?.focus(); return; }
     if (!draft.name.trim()) { toast('Give the questionnaire a name so you can find it later.', 'err'); document.getElementById('qname')?.focus(); return; }
     setBusy(true); tap('medium');
     const now = new Date().toISOString();
-    const q: Questionnaire = { id: uid(), user_id: profile!.id, owner_email: profile!.email, name: draft.name.trim(), survey_type: type as SurveyType,
+    const q: Questionnaire = { id: uid(), user_id: profile!.id, owner_email: profile!.email, name: draft.name.trim().replace(/\s+/g, ' '), survey_type: type as SurveyType,
       phases: draft.phases, domains: draft.domains, answers: {}, remarks: {}, created_at: now, updated_at: now };
-    try { open(await backend.saveQuestionnaire(q)); setDraft({ ...draft, name: '' }); } catch (e: any) { toast(e.message, 'err'); } finally { setBusy(false); }
+    try { const r = await backend.saveQuestionnaire(q); setNames(n => [...n, r.name]); open(r); setDraft({ ...draft, name: '' }); } catch (e: any) { toast(e.message, 'err'); } finally { setBusy(false); }
   };
 
   const first = (profile?.full_name || '').split(' ')[0];
@@ -33,6 +37,7 @@ export function Home({ open }: { open: (q: Questionnaire, step?: 'questions' | '
     <div className="pad page">
       <h1 className="hello fade-up">{first ? `Hi ${first},` : 'New review'}<br /><span className="mut">what are we assessing today?</span></h1>
       <Setup draft={draft} setDraft={setDraft} type={type} setType={setType} />
+      {dup && type !== 'results' && <p className="field-err">You already have a questionnaire called "{draft.name.trim()}". Choose another name.</p>}
       {type === 'results' ? (
         <section className="fade-up">
           <h4>Saved questionnaire</h4>
