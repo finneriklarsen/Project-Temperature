@@ -33,7 +33,7 @@ export interface AppConfig {
 }
 
 export const DEFAULT_CONFIG: AppConfig = {
-  appName: 'MPT Assurance',
+  appName: 'Project Temperature',
   accent: '#FFD100',
   announcement: { on: false, text: '', tone: 'info' },
   maintenance: { on: false, text: 'We are making improvements. Back shortly.' },

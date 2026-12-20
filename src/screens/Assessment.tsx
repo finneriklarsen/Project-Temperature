@@ -111,8 +111,8 @@ function Results({ q, groups, views }: { q: Questionnaire; groups: ReturnType<ty
     return (
       <div className="pad fade-up">
         <div className="tabs">{tabs.map(([v, l]) => <button key={v} className={view === v ? 'on' : ''} onClick={() => setView(v)}>{l}</button>)}</div>
-        <Legend xl={view === 'rag'} />
-        {view === 'rag' && <><p className="mut small">Laid out like the workbook's RAG Status tab, with every area, phase and deliverable. Grey text marks deliverables outside this questionnaire's scope.</p><RagGrid bank={bank} answers={q.answers} scoring={sc} inScope={inScope} /></>}
+        {view !== 'rag' && <Legend />}
+        {view === 'rag' && <><p className="mut small rag-note">Every area, phase and deliverable, arranged as in the workbook's RAG Status tab. Dashed tiles are outside this questionnaire's scope.</p><RagGrid bank={bank} answers={q.answers} scoring={sc} inScope={inScope} /></>}
         {view === 'wheel' && (
           <>
             <div className="chips scroll-x">{phases.map(p => <button key={p} className={'tag' + (ph === p ? ' on' : '')} onClick={() => setPh(p)}>{p}</button>)}</div>

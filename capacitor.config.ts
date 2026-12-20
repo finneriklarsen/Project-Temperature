@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.mpt.assurance',
-  appName: 'MPT Assurance',
+  appName: 'Project Temperature',
   webDir: 'dist',
   ios: { contentInset: 'never' },
   plugins: {

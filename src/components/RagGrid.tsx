@@ -1,6 +1,6 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import layout from '../data/ragLayout.json';
-import { PHASES, status, statusText, type Bank, type Scoring } from '../lib/bank';
+import { PHASES, areaLabel, status, statusText, type Bank, type Scoring } from '../lib/bank';
 import type { Deliverable, Score } from '../lib/types';
 
 export interface RagCell { label: string; g: Deliverable | null }
@@ -22,49 +22,117 @@ export function ragAreas(bank: Bank): RagArea[] {
 }
 export const RAG_HEADERS: string[] = layout.headers;
 
-/** Always shows every area, phase and deliverable, laid out like the workbook's RAG Status tab. */
+/** Always shows every area, phase and deliverable, in the same arrangement as the workbook's RAG Status tab. */
 export function RagGrid({ bank, answers, scoring, inScope }: { bank: Bank; answers: Record<string, Score>; scoring: Scoring; inScope: Set<string> }) {
   const outer = useRef<HTMLDivElement>(null), inner = useRef<HTMLDivElement>(null);
-  const [fit, setFit] = useState(() => innerWidth >= 700);
+  const [fit, setFit] = useState(true);
   const [scale, setScale] = useState(1);
+  const [phone, setPhone] = useState(() => matchMedia('(max-width: 699px)').matches);
+  const [full, setFull] = useState(false);
+  useEffect(() => {
+    const m = matchMedia('(max-width: 699px)'), f = () => setPhone(m.matches);
+    m.addEventListener('change', f); return () => m.removeEventListener('change', f);
+  }, []);
+  const compact = phone && !full;
   useLayoutEffect(() => {
     const o = outer.current, i = inner.current;
     if (!o || !i) return;
-    const measure = () => { const cs = getComputedStyle(o), w = o.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); setScale(fit ? Math.min(1, w / i.offsetWidth) : 1); };
+    const measure = () => setScale(fit ? Math.min(1, o.clientWidth / i.offsetWidth) : 1);
     measure();
     const ro = new ResizeObserver(measure); ro.observe(o);
     return () => ro.disconnect();
-  }, [fit]);
+  }, [fit, compact]);
   const areas = ragAreas(bank);
+  const all = areas.flatMap(a => a.cols.flat()).filter(c => c.g);
+  const count = { G: 0, A: 0, R: 0, N: 0 };
+  all.forEach(c => { count[status(c.g!, answers, scoring) || 'N']++; });
+  const total = all.length || 1;
   return (
-    <>
+    <div className="rg-wrap">
+      <div className="rg-sum">
+        {([['G', 'Green'], ['A', 'Amber'], ['R', 'Red'], ['N', 'Unscored']] as const).map(([k, l]) => (
+          <div key={k} className={'rg-stat ' + k}><b>{count[k]}</b><span><i className={'dot ' + (k === 'N' ? 'none' : k)} />{l}</span></div>
+        ))}
+        <div className="rg-bar" aria-hidden>{(['G', 'A', 'R', 'N'] as const).map(k => <i key={k} className={k} style={{ width: `${(count[k] / total) * 100}%` }} />)}</div>
+      </div>
+      {compact ? <>
+        <div className="rag-tools"><span className="mut small">Showing scored deliverables only.</span><button className="link" onClick={() => setFull(true)}>Show full grid</button></div>
+        <RagList areas={areas} answers={answers} scoring={scoring} />
+      </> : <>
       <div className="rag-tools">
-        <span className="mut small">{fit ? 'Fitted to the screen.' : 'Scroll sideways to see every phase.'}</span>
+        {phone ? <button className="link" onClick={() => setFull(false)}>Scored only</button>
+          : <span className="mut small">{fit ? 'Fitted to the screen.' : 'Scroll sideways to see every phase.'}</span>}
         <button className="link" onClick={() => setFit(!fit)}>{fit ? 'Actual size' : 'Fit to screen'}</button>
       </div>
-      <div ref={outer} className={'ragx-outer' + (fit ? '' : ' scroll')} style={fit && inner.current ? { height: inner.current.offsetHeight * scale } : undefined}>
-        <div ref={inner} className="ragx" style={fit ? { transform: `scale(${scale})` } : undefined}>
-          <div className="ragx-head">
+      <div ref={outer} className={'rg-outer' + (fit ? '' : ' scroll')} style={fit && inner.current ? { height: inner.current.offsetHeight * scale } : undefined}>
+        <div ref={inner} className="rg" style={fit ? { transform: `scale(${scale})` } : undefined}>
+          <div className="rg-row rg-head">
             <span />
-            {RAG_HEADERS.map(h => <b key={h}>{h}</b>)}
+            {RAG_HEADERS.map(h => { const [l, ...n] = h.split('. '); return <div key={h}><em>{l}</em>{n.join('. ')}</div>; })}
           </div>
-          {areas.map(a => (
-            <div key={a.ar} className="ragx-area" style={{ gridTemplateRows: `repeat(${a.rows}, 52px)` }}>
-              <div className="ragx-label" style={{ gridRow: `1 / span ${a.rows}` }}><span>{a.label.map((l, i) => <span key={i}>{l}</span>)}</span></div>
-              {a.cols.map((cells, ci) => cells.map((c, ri) => {
-                const st = c.g ? status(c.g, answers, scoring) : null, out = !c.g || !inScope.has(c.g.k);
-                return (
-                  <div key={`${ci}-${ri}`} className={'ragx-box' + (st ? ' ' + st : '') + (out && !st ? ' out' : '') + (ri ? '' : ' first')}
-                    style={{ gridColumn: ci + 2, gridRow: ri + 1 }} title={c.g ? statusText(c.g, answers, scoring) : 'Not in the question bank'}>
-                    {c.label}
-                  </div>
-                );
-              }))}
+          {areas.map((a, ai) => (
+            <div key={a.ar} className="rg-row rg-area">
+              <div className="rg-label">
+                <b><em>{ai + 1}</em>{a.label[0].replace(/^\d+\.\s*/, '')}</b>
+                {a.label.slice(1).map(l => <small key={l}>{l.replace(/^([ivx]+)\.\s*/, '$1. ')}</small>)}
+              </div>
+              {a.cols.map((cells, ci) => (
+                <div key={ci} className="rg-col">
+                  {cells.map((c, ri) => {
+                    const st = c.g ? status(c.g, answers, scoring) : null, out = !c.g || !inScope.has(c.g.k);
+                    return (
+                      <div key={ri} className={'rg-tile ' + (st || (out ? 'out' : 'N'))} style={{ animationDelay: `${ci * 35 + ri * 20}ms` }}
+                        title={`${c.label.replace(/\s+/g, ' ')}: ${c.g ? statusText(c.g, answers, scoring) : 'not in the question bank'}${out ? ' · outside this questionnaire' : ''}`}>
+                        <i className={'dot ' + (st || 'none')} /><span>{c.label.replace(/\s+/g, ' ')}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              ))}
             </div>
           ))}
         </div>
       </div>
-    </>
+      </>}
+    </div>
+  );
+}
+
+/** Phone view: only deliverables with a score, grouped by phase, then area. */
+function RagList({ areas, answers, scoring }: { areas: RagArea[]; answers: Record<string, Score>; scoring: Scoring }) {
+  const order: Record<string, number> = { R: 0, A: 1, G: 2 };
+  const phases = RAG_HEADERS.map((h, pi) => {
+    const [l, ...n] = h.split('. ');
+    const groups = areas.map((a, ai) => ({
+      a, ai,
+      tiles: a.cols[pi].map(c => ({ c, st: c.g ? status(c.g, answers, scoring) : null }))
+        .filter(t => t.st).sort((x, y) => order[x.st!] - order[y.st!]),
+    })).filter(g => g.tiles.length);
+    return { l, name: n.join('. '), groups };
+  }).filter(p => p.groups.length);
+  if (!phases.length) return <p className="empty">Nothing scored yet. Answer some questions and the RAG status fills in here.</p>;
+  return (
+    <div className="rl">
+      {phases.map(p => {
+        const tiles = p.groups.flatMap(g => g.tiles), c = { R: 0, A: 0, G: 0 } as Record<string, number>;
+        tiles.forEach(t => c[t.st!]++);
+        return (
+          <section key={p.l} className="rl-phase card">
+            <header><em>{p.l}</em><b>{p.name}</b><span>{(['R', 'A', 'G'] as const).filter(k => c[k]).map(k => <i key={k} className={'rl-n ' + k}>{c[k]}</i>)}</span></header>
+            {p.groups.map(g => (
+              <div key={g.a.ar} className="rl-area">
+                <h5>{areaLabel(g.a.ar)}</h5>
+                {g.tiles.map(({ c: cell, st }, i) => (
+                  <div key={i} className={'rg-tile ' + st} title={cell.g ? statusText(cell.g, answers, scoring) : ''}>
+                    <i className={'dot ' + st} /><span>{cell.label.replace(/\s+/g, ' ')}</span>
+                  </div>
+                ))}
+              </div>
+            ))}
+          </section>
+        );
+      })}
+    </div>
   );
 }
 

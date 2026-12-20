@@ -1,4 +1,4 @@
-# MPT Assurance – app (iOS + Android) and website
+# Project Temperature – app (iOS + Android) and website
 
 One codebase, three targets:
 

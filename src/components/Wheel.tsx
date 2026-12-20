@@ -20,6 +20,12 @@ export const Wheel = forwardRef<SVGSVGElement, Props>(function Wheel({ phase, gr
   if (!pg.length) return <p className="mut">No deliverables in this phase.</p>;
   const n = Math.max(...AREAS.map(a => pg.filter(g => g.ar === a).length)), R1 = 258, R0 = 62, bw = (R1 - R0) / n;
   const id = phase.replace(/\W/g, '');
+  // One font size for every label on the wheel: the largest size at which the labels fit their arcs,
+  // never below 6.5. A label that still does not fit is shortened with an ellipsis (full name on hover).
+  const CH = 0.55, room = (k: number) => Math.PI * (R1 - (k + 0.5) * bw) / 2 - 34;
+  const fits = ZONES.flatMap(([a]) => pg.filter(g => g.ar === a).map((g, k) => room(k) / (g.d.length * CH)));
+  const fs = Math.max(6.5, Math.min(9, bw * 0.42, ...fits));
+  const fit = (t: string, k: number) => { const n = Math.floor(room(k) / (fs * CH)); return t.length <= n ? t : t.slice(0, Math.max(4, n - 1)).trimEnd() + '…'; };
   return (
     <svg ref={ref} className="wheel" viewBox="0 0 600 600" role="img" aria-label={`Confidence wheel for ${phase}`} key={phase}>
       <circle cx="300" cy="300" r="290" fill={accent} />
@@ -40,13 +46,12 @@ export const Wheel = forwardRef<SVGSVGElement, Props>(function Wheel({ phase, gr
       })}
       {ZONES.map(([a, a0, a1, cw], zi) => pg.filter(g => g.ar === a).map((g, k) => {
         const r1 = R1 - k * bw, r0 = r1 - bw, rm = (r0 + r1) / 2;
-        const fs = Math.max(5.5, Math.min(9.5, bw * 0.4, (Math.PI * rm / 2 - 34) / (g.d.length * 0.52)));
         const pid = `${id}z${zi}p${k}`, da = (cw ? a0 : a1) + (cw ? 1 : -1) * (12 / rm) * 180 / Math.PI, [x, y] = pt(rm, da);
         const st = status(g, answers, scoring);
         return (
           <g key={g.k}>
             <path id={pid} d={arc(rm + (cw ? -fs * 0.35 : fs * 0.35), cw ? a0 : a1, cw ? a1 : a0, cw)} fill="none" />
-            <text fontSize={fs} fill="#222"><textPath href={`#${pid}`} startOffset="24">{g.d}</textPath></text>
+            <text fontSize={fs} fill="#222"><textPath href={`#${pid}`} startOffset="24">{fit(g.d, k)}</textPath><title>{g.d}</title></text>
             <circle className="wdot" style={{ animationDelay: `${300 + k * 50}ms`, fill: st ? COL[st] : '#9a9a95' }} cx={x} cy={y} r={Math.min(8, bw / 2 - 2)} stroke="#fff" strokeWidth="1.2">
               <title>{`${g.d}: ${statusText(g, answers, scoring)}`}</title>
             </circle>

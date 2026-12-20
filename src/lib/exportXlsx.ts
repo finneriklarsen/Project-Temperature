@@ -69,5 +69,5 @@ export async function exportXlsx(q: Questionnaire, groups: Deliverable[], bank: 
   hd(ws);
 
   const safe = q.name.replace(/[^\w\- ]+/g, '').trim() || 'MPT';
-  await saveFile(`${safe} - MPT Assurance.xlsx`, await wb.xlsx.writeBuffer() as ArrayBuffer, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  await saveFile(`${safe} - Project Temperature.xlsx`, await wb.xlsx.writeBuffer() as ArrayBuffer, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
 }
