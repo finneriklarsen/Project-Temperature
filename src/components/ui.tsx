@@ -5,8 +5,8 @@ export function Logo({ size = 28, onClick }: { size?: number; onClick?: () => vo
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" onClick={onClick} className="logo" aria-hidden>
       <circle cx="16" cy="16" r="15" fill="var(--y)" />
-      <path d="M16 16 L16 4 A12 12 0 0 1 28 16 Z" fill="#1a1a1a" opacity=".92" />
-      <circle cx="16" cy="16" r="5" fill="#1a1a1a" />
+      <path d="M16 16 L16 4 A12 12 0 0 1 28 16 Z" fill="#A9D8F2" opacity=".92" />
+      <circle cx="16" cy="16" r="5" fill="#A9D8F2" />
     </svg>
   );
 }
