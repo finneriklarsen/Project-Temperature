@@ -26,6 +26,16 @@ export function Assessment({ initial, startStep = 'questions', views, onClose }:
   const groups = useMemo(() => selectGroups(bank, q), [bank, q.survey_type, q.phases, q.domains]);
   const prog = progress(groups, q.answers);
 
+  // When the last question is answered, build the RAG status straight away.
+  const prevPct = useRef(prog.pct);
+  useEffect(() => {
+    if (prog.pct === 100 && prevPct.current < 100 && step === 'questions') {
+      toast('Questionnaire complete. Here is your RAG status.', 'ok');
+      setTimeout(() => { setStep('results'); scrollTo({ top: 0, behavior: 'smooth' }); }, 700);
+    }
+    prevPct.current = prog.pct;
+  }, [prog.pct]);
+
   // Debounced autosave of every change.
   const update = (patch: Partial<Questionnaire>) => {
     setQ(cur => {
@@ -101,7 +111,7 @@ function Results({ q, groups, views }: { q: Questionnaire; groups: ReturnType<ty
     return (
       <div className="pad fade-up">
         <div className="tabs">{tabs.map(([v, l]) => <button key={v} className={view === v ? 'on' : ''} onClick={() => setView(v)}>{l}</button>)}</div>
-        <Legend />
+        <Legend xl={view === 'rag'} />
         {view === 'rag' && <><p className="mut small">Laid out like the workbook's RAG Status tab, with every area, phase and deliverable. Grey text marks deliverables outside this questionnaire's scope.</p><RagGrid bank={bank} answers={q.answers} scoring={sc} inScope={inScope} /></>}
         {view === 'wheel' && (
           <>

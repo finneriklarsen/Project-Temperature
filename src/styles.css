@@ -208,7 +208,9 @@ textarea{resize:vertical;min-height:64px;margin-top:10px;background:var(--bg)}
 .ragx-label>span{writing-mode:vertical-rl;transform:rotate(180deg);display:flex;flex-direction:column;align-items:center;text-align:center;font-size:12.5px;line-height:1.3;white-space:nowrap}
 .ragx-box{background:#fff;border:1px solid #000;margin-top:-1px;display:grid;place-items:center;text-align:center;padding:4px 6px;white-space:pre-line;transition:background .3s,color .3s}
 .ragx-box.first{margin-top:0}
-.ragx-box.R{background:var(--r);color:#fff}.ragx-box.A{background:var(--a);color:#000}.ragx-box.G{background:var(--g);color:#fff}
+/* Excel's standard Red, Gold and Green, with black text, as in the completed workbook tab */
+.ragx-box.R{background:#FF0000}.ragx-box.A{background:#FFC000}.ragx-box.G{background:#00B050}
+.legend.xl .dot.R{background:#FF0000}.legend.xl .dot.A{background:#FFC000}.legend.xl .dot.G{background:#00B050}
 .ragx-box.out{color:#a6a6a6}
 .dot.none{background:#fff;box-shadow:inset 0 0 0 1px #000}
 .wheel-box{margin:6px auto;max-width:560px}

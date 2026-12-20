@@ -68,9 +68,9 @@ export function RagGrid({ bank, answers, scoring, inScope }: { bank: Bank; answe
   );
 }
 
-export function Legend() {
+export function Legend({ xl }: { xl?: boolean }) {
   return (
-    <div className="legend">
+    <div className={'legend' + (xl ? ' xl' : '')}>
       <span><i className="dot R" />Red (1)</span><span><i className="dot A" />Amber (3)</span>
       <span><i className="dot G" />Green (5)</span><span><i className="dot none" />Not scored</span>
     </div>

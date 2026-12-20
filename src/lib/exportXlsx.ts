@@ -48,8 +48,8 @@ export async function exportXlsx(q: Questionnaire, groups: Deliverable[], bank: 
     a.cols.forEach((cells, ci) => cells.forEach((cell, k) => {
       const c = ws.getCell(`${COLS[ci]}${row + k}`), s = cell.g ? status(cell.g, A, sc) : null;
       c.value = cell.label; c.border = box; c.fill = fill('FFFFFFFF');
-      c.font = { name: 'Arial', size: 9, bold: true }; c.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
-      if (s) { paint(c, s); c.font = { ...c.font, name: 'Arial', size: 9 }; }
+      c.font = { name: 'Arial', size: 9, bold: true, color: { argb: 'FF000000' } }; c.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+      if (s) c.fill = fill({ R: 'FFFF0000', A: 'FFFFC000', G: 'FF00B050' }[s]); // same colours as the workbook tab, black text
     }));
     row += a.rows;
     ws.getRow(row).height = 10; ws.getRow(row + 1).height = 10;
