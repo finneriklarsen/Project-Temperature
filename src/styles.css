@@ -313,3 +313,5 @@ input[type=color]{width:44px;height:36px;border:0;padding:0;background:none}
 .in-assess .m-head{display:none}
 input[type=color]{border-radius:50%;overflow:hidden;width:36px;height:36px}
 input[type=color]::-webkit-color-swatch-wrapper{padding:0}input[type=color]::-webkit-color-swatch{border:0;border-radius:50%}
+.tabbar button>span{text-align:inherit}
+@media (min-width:900px){.tabbar button{text-align:left}.banner~.shell .side{height:calc(100dvh - 41px);top:41px}}

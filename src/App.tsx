@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Logo, Toasts } from './components/ui';
 import { isNative, tap } from './lib/platform';
 import { useApp, useSecretTaps } from './lib/store';
@@ -24,7 +24,8 @@ export function App() {
     try { localStorage.setItem('mpt.theme', theme); } catch { /* ignore */ }
   }, [theme]);
   useEffect(() => { document.title = config.appName; }, [config.appName]);
-  useEffect(() => { if (live) toast('Updated live by an admin', 'info'); }, [live]);
+  const lastLive = useRef(0);
+  useEffect(() => { if (live && Date.now() - lastLive.current > 4000) { lastLive.current = Date.now(); toast('Updated live by an admin', 'info'); } }, [live]);
   useEffect(() => {
     const f = () => setMode(wantsApp() ? 'app' : 'site');
     addEventListener('hashchange', f); return () => removeEventListener('hashchange', f);
