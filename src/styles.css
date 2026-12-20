@@ -1,6 +1,6 @@
 :root{
   color-scheme:light dark;
-  --y:#0F766E;--on-y:#fff;--y2:#A8DAD3;--navy:#12302D;--sand:#E8DCC6;--r:#D93025;--a:#F5A300;--g:#2E9E4F;
+  --y:#0F766E;--on-y:#fff;--y2:#A8DAD3;--navy:#12302D;--sand:#E8DCC6;--phase:light-dark(#2f3a40,#d9d3c7);--on-phase:light-dark(#fff,#1f2a29);--r:#D93025;--a:#F5A300;--g:#2E9E4F;
   --bg:light-dark(#f7f3ec,#0e1514);--card:light-dark(#fffdf9,#16201f);--ink:light-dark(#1f2a29,#eee9df);
   --mut:light-dark(#6e6a60,#a59f92);--line:light-dark(#e6ded0,#263332);--soft:light-dark(#efe8dc,#1c2827);
   --shadow:0 1px 2px rgb(0 0 0/.04),0 8px 24px -12px rgb(0 0 0/.12);
@@ -209,7 +209,7 @@ textarea{resize:vertical;min-height:64px;margin-top:10px;background:var(--bg)}
 .rg-row{display:grid;grid-template-columns:170px repeat(7,168px);column-gap:10px}
 .rg-head{position:sticky;top:0;padding:12px 0;border-bottom:1px solid var(--line);font-size:13px;font-weight:600}
 .rg-head>div{display:flex;align-items:center;gap:8px;color:var(--ink)}
-.rg-head em{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:700;background:var(--y);color:var(--on-y)}
+.rg-head em{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:700;background:var(--phase);color:var(--on-phase)}
 .rg-area{padding:14px 0;border-bottom:1px solid var(--line)}
 .rg-area:last-child{border-bottom:0}
 .rg-label{padding-right:6px}
@@ -342,7 +342,7 @@ input[type=color]::-webkit-color-swatch-wrapper{padding:0}input[type=color]::-we
 .rl{display:grid;gap:12px;margin-top:4px}
 .rl-phase{margin:0;padding:12px 12px 14px}
 .rl-phase header{display:flex;align-items:center;gap:10px;margin-bottom:4px}
-.rl-phase header em{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12.5px;font-weight:700;background:var(--y);color:var(--on-y)}
+.rl-phase header em{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12.5px;font-weight:700;background:var(--phase);color:var(--on-phase)}
 .rl-phase header b{flex:1;font-family:var(--hfont);font-weight:600;font-size:16px}
 .rl-phase header span{display:flex;gap:4px}
 .rl-n{font-style:normal;font-size:12px;font-weight:700;min-width:24px;height:22px;padding:0 6px;border-radius:99px;display:grid;place-items:center}
