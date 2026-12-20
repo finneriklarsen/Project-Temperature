@@ -112,6 +112,8 @@ export async function svgToPng(svg: SVGSVGElement, size = 1800): Promise<ArrayBu
   });
   clone.querySelectorAll('.wseg').forEach(s => { (s as SVGElement).style.animation = 'none'; });
   clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+  // Web fonts cannot load inside an SVG image, so name installed fonts of the same style.
+  clone.setAttribute('font-family', "Cavolini, 'Comic Sans MS', 'Comic Neue', sans-serif");
   clone.setAttribute('width', String(size)); clone.setAttribute('height', String(size));
   const url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(clone));
   const img = new Image(); img.src = url; await img.decode();

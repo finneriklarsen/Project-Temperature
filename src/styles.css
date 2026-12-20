@@ -6,12 +6,12 @@
   --shadow:0 1px 2px rgb(0 0 0/.04),0 8px 24px -12px rgb(0 0 0/.12);
   --ease:cubic-bezier(.2,.8,.2,1);
   --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);
-  --hfont:'Space Grotesk',system-ui,sans-serif;
+  --font:Cavolini,'Comic Neue','Comic Sans MS',system-ui,sans-serif;--hfont:var(--font);
 }
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html{scroll-behavior:smooth;scroll-padding-top:80px}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Inter Variable',Inter,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font);overflow-x:clip;-webkit-font-smoothing:antialiased}
 h1,h2,h3{font-family:var(--hfont);font-weight:600;letter-spacing:-.02em;line-height:1.1;margin:0}
 h4{font-size:13px;font-weight:600;color:var(--mut);margin:22px 0 10px}
 p{margin:0}
