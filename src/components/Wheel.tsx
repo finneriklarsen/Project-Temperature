@@ -15,7 +15,7 @@ const ZONES: [string, number, number, boolean][] = [
 
 interface Props { phase: string; groups: Deliverable[]; answers: Record<string, Score>; scoring: Scoring; accent: string; onPick?: (g: Deliverable) => void; numbered?: boolean }
 
-export const Wheel = forwardRef<SVGSVGElement, Props>(function Wheel({ phase, groups, answers, scoring, accent, onPick, numbered }, ref) {
+export const Wheel = forwardRef<SVGSVGElement, Props>(function Wheel({ phase, groups, answers, scoring, onPick, numbered }, ref) {
   const pg = groups.filter(g => g.ph === phase);
   if (!pg.length) return <p className="mut">No deliverables in this phase.</p>;
   const n = Math.max(...AREAS.map(a => pg.filter(g => g.ar === a).length)), R1 = 258, R0 = 62, bw = (R1 - R0) / n;
@@ -28,7 +28,7 @@ export const Wheel = forwardRef<SVGSVGElement, Props>(function Wheel({ phase, gr
   const fit = (t: string, k: number) => { const n = Math.floor(room(k) / (fs * CH)); return t.length <= n ? t : t.slice(0, Math.max(4, n - 1)).trimEnd() + '…'; };
   return (
     <svg ref={ref} className="wheel" viewBox="0 0 600 600" role="img" aria-label={`Confidence wheel for ${phase}`} key={phase}>
-      <circle cx="300" cy="300" r="290" fill={accent} />
+      <circle cx="300" cy="300" r="290" fill="#A9D8F2" />
       {ZONES.map(([a, a0, a1, cw], zi) => {
         const ag = pg.filter(g => g.ar === a), zid = `${id}z${zi}`;
         return (

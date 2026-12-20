@@ -43,7 +43,7 @@ export const DEFAULT_CONFIG: AppConfig = {
   scoring: { greenMin: 4.33, redMax: 2.34 },
   features: { interventionCatalogue: false, excelExport: true, signups: true },
   landing: {
-    title: 'Programme assurance, made clear.',
+    title: 'Program assurance, made clear.',
     subtitle: 'Score every phase and workstream in minutes. See confidence at a glance, share the findings and keep every review on record.',
     cta: 'Start free',
   },

@@ -3,7 +3,7 @@ import type { Deliverable, Question, Questionnaire, Rag, Score } from './types';
 export const PHASES = ['Scoping', 'High Level Design', 'Detailed Design', 'Build', 'Test', 'Implement', 'Support'];
 export const AREAS = ['Program Management', 'Implementation', 'Business Solutions', 'Technical Delivery'];
 export const ROW_ORDER = ['Business Solutions', 'Technical Delivery', 'Implementation', 'Program Management'];
-export const AREA_LABEL: Record<string, string> = { 'Program Management': 'Programme Management' };
+export const AREA_LABEL: Record<string, string> = {};
 export const areaLabel = (a: string) => AREA_LABEL[a] || a;
 export const PHASE_COL: Record<string, string> = {
   Scoping: 'A. Planning & Scoping', 'High Level Design': 'B. High Level Design', 'Detailed Design': 'C. Detailed Design',
