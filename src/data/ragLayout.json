@@ -290,8 +290,8 @@
       "d": "Change Readiness Assessment"
      },
      {
-      "label": "High Level Organisation Design",
-      "d": "High Level Organisation Design"
+      "label": "High Level Organization Design",
+      "d": "High Level Organization Design"
      },
      {
       "label": "Training Strategy",
@@ -316,8 +316,8 @@
     ],
     "Detailed Design": [
      {
-      "label": "Detailed Organisation Design",
-      "d": "Detailed Organisation Design"
+      "label": "Detailed Organization Design",
+      "d": "Detailed Organization Design"
      },
      {
       "label": "Detailed Change Impacts",
@@ -343,7 +343,7 @@
     "Build": [
      {
       "label": "Org Implementation Plan",
-      "d": "Organisation Implementation Plan"
+      "d": "Organization Implementation Plan"
      },
      {
       "label": "Training Material",
@@ -453,8 +453,8 @@
       "d": "Project Charter"
      },
      {
-      "label": "Project Organisation Structure",
-      "d": "Project Organisation Structure"
+      "label": "Project Organization Structure",
+      "d": "Project Organization Structure"
      },
      {
       "label": "Project Governance Structure",

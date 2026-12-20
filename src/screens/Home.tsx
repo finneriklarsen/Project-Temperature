@@ -51,7 +51,7 @@ export function Home({ open }: { open: (q: Questionnaire, step?: 'questions' | '
             {[['wheel', 'Confidence wheel'], ['obs', 'Observations']].map(([v, l]) => (
               <button key={v} className={'tag' + (views.includes(v) ? ' on' : '')} onClick={() => setViews(views.includes(v) ? views.filter(x => x !== v) : [...views, v])}>{l}</button>
             ))}
-            <button className="tag" disabled title="No data supplied yet">Intervention catalogue</button>
+            <button className="tag" disabled title="No data supplied yet">Intervention catalog</button>
           </div>
           <button className="btn p wide" disabled={!pick} onClick={() => { const s = saved.find(x => x.id === pick); if (s) open(s, 'results', views); }}>Show results</button>
         </section>

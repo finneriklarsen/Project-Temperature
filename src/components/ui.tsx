@@ -52,4 +52,4 @@ export function RagBar({ c }: { c: { R: number; A: number; G: number; N: number 
   );
 }
 
-export const fmtDate = (s: string) => new Date(s).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+export const fmtDate = (s: string) => new Date(s).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });

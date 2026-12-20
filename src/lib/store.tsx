@@ -61,7 +61,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return () => { offA(); offD(); };
   }, [loadConfig, loadQuestions]);
 
-  // Accent colour is live-editable from the admin panel.
+  // Accent color is live-editable from the admin panel.
   useEffect(() => { document.documentElement.style.setProperty('--y', config.accent); }, [config.accent]);
 
   const bank = useMemo(() => buildBank(questions), [questions]);

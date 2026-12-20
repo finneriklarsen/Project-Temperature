@@ -165,10 +165,10 @@ function Results({ q, groups, views, onEdit }: { q: Questionnaire; groups: Retur
             </div>
           );
         }) : <p className="empty">No remarks yet, and no Red or Amber deliverables.</p>)}
-        <p className="mut small tap-hint">Tap any deliverable to see the answers behind its colour.</p>
+        <p className="mut small tap-hint">Tap any deliverable to see the answers behind its color.</p>
         <Detail g={pick?.g || null} label={pick?.label} answers={q.answers} remarks={q.remarks} bank={bank} scoring={sc} onClose={() => setPick(null)}
           onEdit={onEdit && (g => { setPick(null); onEdit(g); })} />
-        {config.features.interventionCatalogue && <div className="card mut">Intervention catalogue: coming soon.</div>}
+        {config.features.interventionCatalogue && <div className="card mut">Intervention catalog: coming soon.</div>}
         {config.features.excelExport && <button className="btn p wide" onClick={doExport} disabled={busy}>{busy ? <span className="spin" /> : 'Export to Excel'}</button>}
       </div>
     );

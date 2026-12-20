@@ -18,10 +18,10 @@ Built with React + TypeScript (Vite), Capacitor 7 and Supabase.
 - **Results:** full RAG status grid (always every area, phase and deliverable), a confidence wheel per phase (save as PNG), observations sorted Red → Amber → Green, Excel export (3 sheets). On phones, exports open the share sheet.
 - **Previous questionnaires tab:** every named questionnaire, with search, sort, progress ring and RAG bar. Continue, view results, rename, duplicate or delete.
 - **Hidden admin panel** (app and website), with changes pushed live to everyone:
-  - Branding: app name and accent colour
+  - Branding: app name and accent color
   - Announcement banner (info or warning)
   - Scoring thresholds for the deliverable RAG rule
-  - Feature switches: Excel export, sign-ups, intervention catalogue placeholder
+  - Feature switches: Excel export, sign-ups, intervention catalog placeholder
   - Website hero text
   - Maintenance mode (locks the app for non-admins)
   - Question bank editor: edit, hide or add questions
@@ -117,5 +117,5 @@ docs/MPT_App_Handoff.md   original spec
 ## Open items carried over from the spec
 - Confirm the deliverable RAG rule. The default is the average of answered questions: ≥ 4.33 Green, ≤ 2.34 Red. Admins can change it live.
 - Confirm the mapping from work domains to workstreams (`DOMAINS` in `src/lib/bank.ts`).
-- Intervention Catalogue still needs a data source.
+- Intervention Catalog still needs a data source.
 - Wheel export to PowerPoint is not built yet. Wheels can be saved as PNG.

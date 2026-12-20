@@ -73,7 +73,7 @@ function LiveSettings() {
       <section className="card">
         <h4>Branding</h4>
         <label className="field"><span>App name</span><input value={c.appName} onChange={e => change(x => ({ ...x, appName: e.target.value }))} /></label>
-        <label className="field"><span>Accent colour</span>
+        <label className="field"><span>Accent color</span>
           <div className="row"><input type="color" value={c.accent} onChange={e => change(x => ({ ...x, accent: e.target.value }))} />
             {['#0F766E', '#1E5A8C', '#4F46E5', '#B4235A', '#334155'].map(s => <button key={s} className="swatch" style={{ background: s }} aria-label={s} onClick={() => change(x => ({ ...x, accent: s }))} />)}</div>
         </label>
@@ -93,7 +93,7 @@ function LiveSettings() {
       <section className="card">
         <h4>Features</h4>
         <Toggle label="Excel export" on={c.features.excelExport} set={v => change(x => ({ ...x, features: { ...x.features, excelExport: v } }))} />
-        <Toggle label="Intervention catalogue (placeholder)" on={c.features.interventionCatalogue} set={v => change(x => ({ ...x, features: { ...x.features, interventionCatalogue: v } }))} />
+        <Toggle label="Intervention catalog (placeholder)" on={c.features.interventionCatalogue} set={v => change(x => ({ ...x, features: { ...x.features, interventionCatalogue: v } }))} />
         <Toggle label="Allow new sign-ups" on={c.features.signups} set={v => change(x => ({ ...x, features: { ...x.features, signups: v } }))} />
       </section>
       <section className="card">

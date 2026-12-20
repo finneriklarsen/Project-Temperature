@@ -21,9 +21,9 @@ export async function exportXlsx(q: Questionnaire, groups: Deliverable[], bank: 
   }));
   hd(ws);
 
-  // RAG Status: same grid as the workbook's tab (widths, heights, grey ground, rotated area labels, boxed deliverables).
+  // RAG Status: same grid as the workbook's tab (widths, heights, gray ground, rotated area labels, boxed deliverables).
   ws = wb.addWorksheet('RAG Status', { views: [{ showGridLines: false }] });
-  const grey = fill('FFF2F2F2'), thin = { style: 'thin' as const, color: { argb: 'FF000000' } };
+  const gray = fill('FFF2F2F2'), thin = { style: 'thin' as const, color: { argb: 'FF000000' } };
   const box = { top: thin, left: thin, bottom: thin, right: thin };
   const COLS = ['D', 'F', 'H', 'J', 'L', 'N', 'P'];
   ['A', 'B', 'C', ...COLS.flatMap(c => [c, String.fromCharCode(c.charCodeAt(0) + 1)])].forEach(c => {
@@ -31,7 +31,7 @@ export async function exportXlsx(q: Questionnaire, groups: Deliverable[], bank: 
   });
   const areas = ragAreas(bank);
   const last = 3 + areas.reduce((n, a) => n + a.rows + 2, 0) + 1;
-  for (let r = 1; r <= last; r++) for (let c = 1; c <= 17; c++) ws.getCell(r, c).fill = grey;
+  for (let r = 1; r <= last; r++) for (let c = 1; c <= 17; c++) ws.getCell(r, c).fill = gray;
   [1, 3].forEach(r => (ws.getRow(r).height = 10)); ws.getRow(2).height = 20;
   RAG_HEADERS.forEach((h, i) => {
     const c = ws.getCell(`${COLS[i]}2`); c.value = h; c.border = box; c.fill = fill('FFFFFFFF');
@@ -49,7 +49,7 @@ export async function exportXlsx(q: Questionnaire, groups: Deliverable[], bank: 
       const c = ws.getCell(`${COLS[ci]}${row + k}`), s = cell.g ? status(cell.g, A, sc) : null;
       c.value = cell.label; c.border = box; c.fill = fill('FFFFFFFF');
       c.font = { name: 'Arial', size: 9, bold: true, color: { argb: 'FF000000' } }; c.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
-      if (s) c.fill = fill({ R: 'FFFF0000', A: 'FFFFC000', G: 'FF00B050' }[s]); // same colours as the workbook tab, black text
+      if (s) c.fill = fill({ R: 'FFFF0000', A: 'FFFFC000', G: 'FF00B050' }[s]); // same colors as the workbook tab, black text
     }));
     row += a.rows;
     ws.getRow(row).height = 10; ws.getRow(row + 1).height = 10;

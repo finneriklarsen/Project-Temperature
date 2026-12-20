@@ -1,6 +1,7 @@
 // Production backend: Supabase Auth (email confirmation), Postgres with row level security, and Realtime.
 import { createClient } from '@supabase/supabase-js';
 import type { AppConfig, Profile, Question, Questionnaire } from '../lib/types';
+import { usQuestion, usRemarks } from '../lib/spelling';
 import { DUPLICATE_MSG, LOCKED_MSG, type Backend } from './types';
 
 export function createSupabaseBackend(url: string, key: string, siteUrl: string): Backend {
@@ -50,7 +51,7 @@ export function createSupabaseBackend(url: string, key: string, siteUrl: string)
       const p = await profile(); if (!p) return [];
       let q = sb.from('questionnaires').select('*').order('updated_at', { ascending: false });
       if (!all) q = q.eq('user_id', p.id);
-      return ok(await q) as Questionnaire[];
+      return (ok(await q) as Questionnaire[]).map(usRemarks);
     },
     async saveQuestionnaire(q) {
       const p = await profile(); if (!p) throw new Error('Not signed in');
@@ -73,7 +74,7 @@ export function createSupabaseBackend(url: string, key: string, siteUrl: string)
     async getQuestions() {
       const { data, error } = await sb.from('questions').select('*').order('id');
       if (error || !data?.length) return null;
-      return data as Question[];
+      return (data as Question[]).map(usQuestion);
     },
     async saveQuestion(q) { ok(await sb.from('questions').upsert(q)); },
     subscribe(cb) {

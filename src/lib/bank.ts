@@ -16,7 +16,7 @@ export const SCORE_RAG: Record<Score, Rag> = { 1: 'R', 3: 'A', 5: 'G' };
 export const DOMAINS: { id: number; n: string; f: (g: Deliverable) => boolean }[] = [
   { id: 1, n: 'Steering Committee', f: g => g.ar === 'Program Management' && /governance|charter|benefit/i.test(g.d) },
   { id: 2, n: 'Project Management or PMO', f: g => g.sub === 'Project Management' },
-  { id: 3, n: 'Organisational and People Change', f: g => g.sub === 'People and Organisational Change' && !/train/i.test(g.d) },
+  { id: 3, n: 'Organizational and People Change', f: g => g.sub === 'People and Organizational Change' && !/train/i.test(g.d) },
   { id: 5, n: 'Business Process', f: g => g.sub === 'Process and Design' || g.sub === 'Solution Architecture' },
   { id: 6, n: 'Information Management and Reporting', f: g => g.sub === 'Reporting and Information Management' },
   { id: 7, n: 'Data Management', f: g => g.sub === 'Data Management' },
@@ -24,8 +24,8 @@ export const DOMAINS: { id: number; n: string; f: (g: Deliverable) => boolean }[
   { id: 9, n: 'IT application and system development', f: g => g.sub === 'Configuration and Development' },
   { id: 10, n: 'Testing', f: g => g.sub === 'Test' },
   { id: 11, n: 'Security and Access Controls', f: g => g.sub === 'Security and Controls' },
-  { id: 12, n: 'Training', f: g => g.sub === 'People and Organisational Change' && /train/i.test(g.d) },
-  { id: 13, n: 'Support Organisation', f: g => g.sub === 'Service Introduction' },
+  { id: 12, n: 'Training', f: g => g.sub === 'People and Organizational Change' && /train/i.test(g.d) },
+  { id: 13, n: 'Support Organization', f: g => g.sub === 'Service Introduction' },
 ];
 
 export interface Bank { questions: Question[]; byId: Map<number, Question>; groups: Deliverable[]; subs: (area: string) => string[] }

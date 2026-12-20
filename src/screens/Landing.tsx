@@ -8,14 +8,14 @@ import type { Score } from '../lib/types';
 const STEPS = [
   ['Select', 'Choose an end to end review, a phase or a focus area, then the phases and teams in scope.'],
   ['Score', 'Answer three questions per deliverable with Red, Amber or Green, and note what you observed.'],
-  ['Report', 'Get the RAG status grid, a confidence wheel per phase and prioritised observations instantly.'],
+  ['Report', 'Get the RAG status grid, a confidence wheel per phase and prioritized observations instantly.'],
 ];
 const FEATURES = [
   ['303 expert questions', 'A complete bank across seven phases and twelve workstreams, from scoping to support.'],
   ['Confidence wheels', 'One wheel per phase shows every deliverable at a glance, ready to drop into a board pack.'],
   ['Full RAG grid', 'Every area, phase and deliverable on one page, so gaps are as visible as the scores.'],
   ['Every review on record', 'Name each questionnaire and reopen it any time from Previous questionnaires.'],
-  ['Excel export', 'Questionnaire, RAG status and observations in one workbook, formatted and coloured.'],
+  ['Excel export', 'Questionnaire, RAG status and observations in one workbook, formatted and colored.'],
   ['iPhone, Android and web', 'Start on a laptop in the workshop, finish on your phone. Your account syncs everywhere.'],
 ];
 

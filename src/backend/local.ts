@@ -1,6 +1,7 @@
 // Demo backend: everything lives in this browser (localStorage, or memory if storage is blocked).
 // Email confirmation is simulated: the code that would be emailed is shown on screen.
 import type { AppConfig, Profile, Question, Questionnaire } from '../lib/types';
+import { usQuestion, usRemarks } from '../lib/spelling';
 import { type Backend, DUPLICATE_MSG, LOCKED_MSG, normName, uid } from './types';
 
 const mem: Record<string, string> = {};
@@ -72,7 +73,7 @@ export function createLocalBackend(adminCode: string): Backend {
     async listQuestionnaires(all) {
       const u = me(); if (!u) return [];
       const list = get<Questionnaire[]>(K.qs, []);
-      return (all && u.is_admin ? list : list.filter(q => q.user_id === u.id)).sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+      return (all && u.is_admin ? list : list.filter(q => q.user_id === u.id)).map(usRemarks).sort((a, b) => b.updated_at.localeCompare(a.updated_at));
     },
     async saveQuestionnaire(q) {
       const u = me(); if (!u) throw new Error('Not signed in');
@@ -92,7 +93,7 @@ export function createLocalBackend(adminCode: string): Backend {
     },
     async getConfig() { return get<Partial<AppConfig> | null>(K.config, null); },
     async setConfig(c) { set(K.config, c); emit('config'); },
-    async getQuestions() { return get<Question[] | null>(K.bank, null); },
+    async getQuestions() { return get<Question[] | null>(K.bank, null)?.map(usQuestion) ?? null; },
     async saveQuestion(q) {
       const { default: base } = await import('../data/questions.json');
       const bank = get<Question[] | null>(K.bank, null) || (base as Question[]);
