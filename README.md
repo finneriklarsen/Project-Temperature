@@ -65,7 +65,7 @@ One-time setup in the repository on GitHub:
 2. Settings → Pages → Build and deployment → Source: **GitHub Actions**.
 3. Actions tab → *Deploy website* → **Run workflow** (or push any change).
 
-The site then appears at `https://<your-username>.github.io/mpt-assurance/`, and the app at `…/mpt-assurance/?app`.
+The site then appears at `https://finneriklarsen.github.io/Project-Temperature/`, and the app at `…/Project-Temperature/?app`.
 Without Supabase variables it runs in demo mode. To go live, add `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`
 and `VITE_SITE_URL` as repository variables (Settings → Secrets and variables → Actions → Variables).
 A custom domain can be added under Settings → Pages.
