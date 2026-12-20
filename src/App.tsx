@@ -1,0 +1,96 @@
+import { useEffect, useState } from 'react';
+import { Logo, Toasts } from './components/ui';
+import { isNative, tap } from './lib/platform';
+import { useApp, useSecretTaps } from './lib/store';
+import type { Questionnaire } from './lib/types';
+import { AdminGate, AdminPanel } from './screens/Admin';
+import { Assessment } from './screens/Assessment';
+import { Auth } from './screens/Auth';
+import { Home } from './screens/Home';
+import { Landing } from './screens/Landing';
+import { Previous } from './screens/Previous';
+import { Profile } from './screens/Profile';
+
+const wantsApp = () => isNative || /[?&]app\b/.test(location.search) || location.hash.startsWith('#app');
+
+export function App() {
+  const { ready, profile, config, live, toast, setAdminGate } = useApp();
+  const [mode, setMode] = useState<'site' | 'app'>(wantsApp() ? 'app' : 'site');
+  const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
+  const [theme, setTheme] = useState(() => { try { return localStorage.getItem('mpt.theme') || ''; } catch { return ''; } });
+
+  useEffect(() => {
+    if (theme) document.documentElement.dataset.theme = theme; else delete document.documentElement.dataset.theme;
+    try { localStorage.setItem('mpt.theme', theme); } catch { /* ignore */ }
+  }, [theme]);
+  useEffect(() => { document.title = config.appName; }, [config.appName]);
+  useEffect(() => { if (live) toast('Updated live by an admin', 'info'); }, [live]);
+  useEffect(() => {
+    const f = () => setMode(wantsApp() ? 'app' : 'site');
+    addEventListener('hashchange', f); return () => removeEventListener('hashchange', f);
+  }, []);
+  // Hidden admin shortcut on the website and desktop: Ctrl/Cmd + Shift + A.
+  useEffect(() => {
+    const f = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'a') { e.preventDefault(); if (profile) setAdminGate(true); } };
+    addEventListener('keydown', f); return () => removeEventListener('keydown', f);
+  }, [profile]);
+
+  if (!ready) return <div className="boot"><Logo size={48} /></div>;
+
+  const banner = config.announcement.on && config.announcement.text
+    ? <div className={'banner ' + config.announcement.tone}>{config.announcement.text}</div> : null;
+
+  let body;
+  if (mode === 'site') body = <Landing goApp={m => { setAuthMode(m); location.hash = 'app'; setMode('app'); scrollTo(0, 0); }} />;
+  else if (!profile) body = <Auth key={authMode} initial={authMode} onBack={isNative ? undefined : () => { history.replaceState(null, '', location.pathname + location.search.replace(/[?&]app\b/, '')); setMode('site'); }} />;
+  else if (config.maintenance.on && !profile.is_admin) body = <div className="maint"><Logo size={56} /><h2>{config.appName}</h2><p>{config.maintenance.text}</p></div>;
+  else body = <Shell theme={theme} setTheme={setTheme} onSite={isNative ? undefined : () => { location.hash = ''; setMode('site'); }} />;
+
+  return <>{banner}{body}<AdminGate /><AdminPanel /><Toasts /></>;
+}
+
+type Tab = 'new' | 'previous' | 'profile';
+const ICONS: Record<Tab, JSX.Element> = {
+  new: <path d="M12 5v14M5 12h14" />,
+  previous: <><path d="M4 6h16M4 12h16M4 18h10" /></>,
+  profile: <><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></>,
+};
+
+function Shell({ theme, setTheme, onSite }: { theme: string; setTheme: (t: string) => void; onSite?: () => void }) {
+  const { config, setAdminGate, profile } = useApp();
+  const [tab, setTab] = useState<Tab>('new');
+  const [open, setOpen] = useState<{ q: Questionnaire; step?: 'questions' | 'results'; views?: string[] } | null>(null);
+  const [refresh, setRefresh] = useState(0);
+  const secret = useSecretTaps(() => setAdminGate(true));
+  const tabs: [Tab, string][] = [['new', 'New'], ['previous', 'Previous questionnaires'], ['profile', 'Profile']];
+
+  return (
+    <div className={"shell" + (open ? " in-assess" : "")}>
+      <aside className="side">
+        <div className="brand" onClick={secret}><Logo /><span>{config.appName}</span></div>
+        <nav className="tabbar">
+          {tabs.map(([t, l]) => (
+            <button key={t} className={tab === t && !open ? 'on' : ''} onClick={() => { setOpen(null); setTab(t); tap(); }}>
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{ICONS[t]}</svg>
+              <span>{t === 'previous' ? <><span className="lg-only">Previous questionnaires</span><span className="sm-only">Previous</span></> : l}</span>
+            </button>
+          ))}
+        </nav>
+        <div className="side-foot">
+          {profile?.is_admin && <button className="link" onClick={() => setAdminGate(true)}>Admin</button>}
+          {onSite && <button className="link" onClick={onSite}>Website</button>}
+        </div>
+      </aside>
+      <header className="m-head"><span className="brand" onClick={secret}><Logo size={24} /><span>{config.appName}</span></span></header>
+      <main className="main">
+        {open
+          ? <Assessment key={open.q.id} initial={open.q} startStep={open.step} views={open.views} onClose={() => { setOpen(null); setTab('previous'); setRefresh(r => r + 1); }} />
+          : <div key={tab} className="tab-page">
+              {tab === 'new' && <Home open={(q, step, views) => setOpen({ q, step, views })} />}
+              {tab === 'previous' && <Previous refreshKey={refresh} open={(q, step) => setOpen({ q, step })} />}
+              {tab === 'profile' && <Profile theme={theme} setTheme={setTheme} />}
+            </div>}
+      </main>
+    </div>
+  );
+}

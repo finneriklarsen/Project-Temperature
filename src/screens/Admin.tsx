@@ -1,0 +1,189 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { backend } from '../backend';
+import { Sheet, fmtDate } from '../components/ui';
+import { AREAS, PHASES, progress, selectGroups } from '../lib/bank';
+import { useApp } from '../lib/store';
+import type { AppConfig, Profile, Question, Questionnaire } from '../lib/types';
+
+/** Opens the panel for admins; in demo mode asks for the demo passcode. Non-admins on a live backend see nothing. */
+export function AdminGate() {
+  const { adminGate, setAdminGate, profile, setAdminOpen, refreshProfile, toast } = useApp();
+  const [code, setCode] = useState('');
+  useEffect(() => {
+    if (!adminGate) return;
+    if (profile?.is_admin) { setAdminGate(false); setAdminOpen(true); }
+    else if (!backend.unlockAdmin) setAdminGate(false);
+  }, [adminGate]);
+  if (!adminGate || profile?.is_admin || !backend.unlockAdmin) return null;
+  return (
+    <Sheet open onClose={() => setAdminGate(false)} title="Restricted">
+      <form onSubmit={async e => {
+        e.preventDefault();
+        if (await backend.unlockAdmin!(code)) { await refreshProfile(); setAdminGate(false); setAdminOpen(true); toast('Admin access unlocked.', 'ok'); }
+        else toast('Incorrect passcode.', 'err');
+        setCode('');
+      }}>
+        <label className="field"><span>Passcode</span><input type="password" value={code} onChange={e => setCode(e.target.value)} autoFocus /></label>
+        <p className="mut small">Demo mode. The passcode is set by VITE_DEMO_ADMIN_CODE (default: mpt-admin).</p>
+        <button className="btn p wide">Unlock</button>
+      </form>
+    </Sheet>
+  );
+}
+
+type Tab = 'live' | 'questions' | 'users' | 'activity';
+
+export function AdminPanel() {
+  const { adminOpen, setAdminOpen, profile } = useApp();
+  const [tab, setTab] = useState<Tab>('live');
+  if (!adminOpen || !profile?.is_admin) return null;
+  const tabs: [Tab, string][] = [['live', 'Live settings'], ['questions', 'Question bank'], ['users', 'Users'], ['activity', 'Activity']];
+  return (
+    <div className="admin">
+      <header className="admin-h">
+        <div><span className="live-dot" />Admin · changes go live instantly</div>
+        <button className="icon-btn" onClick={() => setAdminOpen(false)} aria-label="Close admin">✕</button>
+      </header>
+      <nav className="tabs admin-tabs">{tabs.map(([t, l]) => <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{l}</button>)}</nav>
+      <div className="admin-body fade-up" key={tab}>
+        {tab === 'live' && <LiveSettings />}
+        {tab === 'questions' && <QuestionBank />}
+        {tab === 'users' && <Users />}
+        {tab === 'activity' && <Activity />}
+      </div>
+    </div>
+  );
+}
+
+function LiveSettings() {
+  const { config, updateConfig, toast } = useApp();
+  const [c, setC] = useState<AppConfig>(config);
+  const t = useRef<number>();
+  useEffect(() => setC(config), [config]);
+  const change = (patch: (c: AppConfig) => AppConfig) => {
+    const next = patch(structuredClone(c)); setC(next);
+    clearTimeout(t.current);
+    t.current = window.setTimeout(() => updateConfig(next).catch(e => toast(e.message, 'err')), 350);
+  };
+  const Toggle = ({ on, set, label }: { on: boolean; set: (v: boolean) => void; label: string }) => (
+    <label className="toggle"><span>{label}</span><input type="checkbox" checked={on} onChange={e => set(e.target.checked)} /><i /></label>
+  );
+  return (
+    <>
+      <section className="card">
+        <h4>Branding</h4>
+        <label className="field"><span>App name</span><input value={c.appName} onChange={e => change(x => ({ ...x, appName: e.target.value }))} /></label>
+        <label className="field"><span>Accent colour</span>
+          <div className="row"><input type="color" value={c.accent} onChange={e => change(x => ({ ...x, accent: e.target.value }))} />
+            {['#FFD100', '#3DDC97', '#4F8CFF', '#FF6B4A', '#B48CFF'].map(s => <button key={s} className="swatch" style={{ background: s }} aria-label={s} onClick={() => change(x => ({ ...x, accent: s }))} />)}</div>
+        </label>
+      </section>
+      <section className="card">
+        <h4>Announcement banner</h4>
+        <Toggle label="Show banner to everyone" on={c.announcement.on} set={v => change(x => ({ ...x, announcement: { ...x.announcement, on: v } }))} />
+        <label className="field"><span>Message</span><input value={c.announcement.text} placeholder="e.g. New Support phase questions added" onChange={e => change(x => ({ ...x, announcement: { ...x.announcement, text: e.target.value } }))} /></label>
+        <div className="seg small">{(['info', 'warn'] as const).map(v => <button key={v} className={c.announcement.tone === v ? 'on' : ''} onClick={() => change(x => ({ ...x, announcement: { ...x.announcement, tone: v } }))}>{v === 'info' ? 'Info' : 'Warning'}</button>)}</div>
+      </section>
+      <section className="card">
+        <h4>Scoring rule</h4>
+        <p className="mut small">Deliverable status uses the average of its answered questions (1, 3 or 5).</p>
+        <label className="field"><span>Green when average ≥ {c.scoring.greenMin.toFixed(2)}</span><input type="range" min="3" max="5" step="0.01" value={c.scoring.greenMin} onChange={e => change(x => ({ ...x, scoring: { ...x.scoring, greenMin: +e.target.value } }))} /></label>
+        <label className="field"><span>Red when average ≤ {c.scoring.redMax.toFixed(2)}</span><input type="range" min="1" max="3" step="0.01" value={c.scoring.redMax} onChange={e => change(x => ({ ...x, scoring: { ...x.scoring, redMax: +e.target.value } }))} /></label>
+      </section>
+      <section className="card">
+        <h4>Features</h4>
+        <Toggle label="Excel export" on={c.features.excelExport} set={v => change(x => ({ ...x, features: { ...x.features, excelExport: v } }))} />
+        <Toggle label="Intervention catalogue (placeholder)" on={c.features.interventionCatalogue} set={v => change(x => ({ ...x, features: { ...x.features, interventionCatalogue: v } }))} />
+        <Toggle label="Allow new sign-ups" on={c.features.signups} set={v => change(x => ({ ...x, features: { ...x.features, signups: v } }))} />
+      </section>
+      <section className="card">
+        <h4>Website hero</h4>
+        <label className="field"><span>Headline</span><input value={c.landing.title} onChange={e => change(x => ({ ...x, landing: { ...x.landing, title: e.target.value } }))} /></label>
+        <label className="field"><span>Subtitle</span><textarea value={c.landing.subtitle} onChange={e => change(x => ({ ...x, landing: { ...x.landing, subtitle: e.target.value } }))} /></label>
+        <label className="field"><span>Button</span><input value={c.landing.cta} onChange={e => change(x => ({ ...x, landing: { ...x.landing, cta: e.target.value } }))} /></label>
+      </section>
+      <section className="card warnbox">
+        <h4>Maintenance mode</h4>
+        <Toggle label="Lock the app for non-admins" on={c.maintenance.on} set={v => change(x => ({ ...x, maintenance: { ...x.maintenance, on: v } }))} />
+        <label className="field"><span>Message</span><input value={c.maintenance.text} onChange={e => change(x => ({ ...x, maintenance: { ...x.maintenance, text: e.target.value } }))} /></label>
+      </section>
+    </>
+  );
+}
+
+function QuestionBank() {
+  const { questions, toast } = useApp();
+  const [ph, setPh] = useState(PHASES[0]);
+  const [find, setFind] = useState('');
+  const [edit, setEdit] = useState<Question | null>(null);
+  const list = useMemo(() => questions.filter(q => q.ph === ph && (q.q + q.d).toLowerCase().includes(find.toLowerCase())), [questions, ph, find]);
+  const save = async (q: Question) => { try { await backend.saveQuestion(q); toast('Saved. Live for everyone.', 'ok'); setEdit(null); } catch (e: any) { toast(e.message, 'err'); } };
+  const add = () => {
+    const last = questions.filter(q => q.ph === ph).slice(-1)[0];
+    setEdit({ id: Math.max(...questions.map(q => q.id)) + 1, ph, ar: last?.ar || AREAS[0], sub: last?.sub || '', d: '', q: '', active: true });
+  };
+  return (
+    <>
+      <div className="chips scroll-x">{PHASES.map(p => <button key={p} className={'tag' + (ph === p ? ' on' : '')} onClick={() => setPh(p)}>{p}</button>)}</div>
+      <div className="search"><input type="search" placeholder="Search questions" value={find} onChange={e => setFind(e.target.value)} /><button className="btn p" onClick={add}>Add</button></div>
+      <p className="mut small">{list.length} questions. Tap one to edit or hide it.</p>
+      {list.map(q => (
+        <button key={q.id} className={'card qedit' + (q.active === false ? ' off' : '')} onClick={() => setEdit({ ...q })}>
+          <small>{q.sub} · {q.d}</small><span>{q.q}</span>
+        </button>
+      ))}
+      <Sheet open={!!edit} onClose={() => setEdit(null)} title={edit && questions.some(q => q.id === edit.id) ? 'Edit question' : 'New question'}>
+        {edit && <>
+          <label className="field"><span>Area</span><select value={edit.ar} onChange={e => setEdit({ ...edit, ar: e.target.value })}>{AREAS.map(a => <option key={a}>{a}</option>)}</select></label>
+          <label className="field"><span>Workstream</span><input list="subs" value={edit.sub} onChange={e => setEdit({ ...edit, sub: e.target.value })} /></label>
+          <datalist id="subs">{[...new Set(questions.map(q => q.sub))].map(s => <option key={s} value={s} />)}</datalist>
+          <label className="field"><span>Deliverable</span><input value={edit.d} onChange={e => setEdit({ ...edit, d: e.target.value })} /></label>
+          <label className="field"><span>Question</span><textarea rows={4} value={edit.q} onChange={e => setEdit({ ...edit, q: e.target.value })} /></label>
+          <label className="toggle"><span>Active</span><input type="checkbox" checked={edit.active !== false} onChange={e => setEdit({ ...edit, active: e.target.checked })} /><i /></label>
+          <button className="btn p wide" disabled={!edit.q.trim() || !edit.d.trim() || !edit.sub.trim()} onClick={() => save({ ...edit, q: edit.q.trim(), d: edit.d.trim(), sub: edit.sub.trim() })}>Save and publish</button>
+        </>}
+      </Sheet>
+    </>
+  );
+}
+
+function Users() {
+  const { profile, toast } = useApp();
+  const [users, setUsers] = useState<Profile[]>([]);
+  const load = () => backend.listUsers().then(setUsers).catch(e => toast(e.message, 'err'));
+  useEffect(() => { load(); }, []);
+  return (
+    <>
+      <p className="mut small">{users.length} accounts. Admins can open this panel from the app and the website.</p>
+      {users.map(u => (
+        <div key={u.id} className="card urow">
+          <div className="avatar sm">{(u.full_name || u.email).slice(0, 1).toUpperCase()}</div>
+          <div><b>{u.full_name || u.email}</b><small>{u.email}{u.created_at ? ` · joined ${fmtDate(u.created_at)}` : ''}</small></div>
+          <label className="toggle compact"><span>Admin</span><input type="checkbox" checked={u.is_admin} disabled={u.id === profile?.id}
+            onChange={async e => { await backend.setAdmin(u.id, e.target.checked); load(); }} /><i /></label>
+        </div>
+      ))}
+    </>
+  );
+}
+
+function Activity() {
+  const { bank } = useApp();
+  const [all, setAll] = useState<Questionnaire[]>([]);
+  useEffect(() => { backend.listQuestionnaires(true).then(setAll); }, []);
+  const answered = all.reduce((n, q) => n + Object.keys(q.answers).length, 0);
+  return (
+    <>
+      <div className="stats">
+        <div className="card"><b>{all.length}</b><small>questionnaires</small></div>
+        <div className="card"><b>{new Set(all.map(q => q.user_id)).size}</b><small>active users</small></div>
+        <div className="card"><b>{answered}</b><small>answers given</small></div>
+      </div>
+      <h4>Latest</h4>
+      {all.slice(0, 30).map(q => {
+        const p = progress(selectGroups(bank, q), q.answers);
+        return <div key={q.id} className="card urow"><div><b>{q.name}</b><small>{q.owner_email} · {p.pct}% · {fmtDate(q.updated_at)}</small></div></div>;
+      })}
+    </>
+  );
+}

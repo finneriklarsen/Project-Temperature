@@ -1,0 +1,8 @@
+node_modules
+dist
+.env
+preview/app
+preview/out
+ios/App/Pods
+android/.gradle
+android/app/build

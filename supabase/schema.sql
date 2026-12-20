@@ -1,0 +1,109 @@
+-- MPT Assurance: Supabase schema. Run in Supabase -> SQL Editor, then run seed.sql.
+
+-- Profiles (one per auth user) ------------------------------------------------
+create table if not exists public.profiles (
+  id uuid primary key references auth.users on delete cascade,
+  email text not null,
+  full_name text,
+  is_admin boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+create or replace function public.is_admin() returns boolean
+language sql stable security definer set search_path = public as $$
+  select coalesce((select is_admin from public.profiles where id = auth.uid()), false)
+$$;
+
+create or replace function public.handle_new_user() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.profiles (id, email, full_name)
+  values (new.id, new.email, new.raw_user_meta_data->>'full_name')
+  on conflict (id) do nothing;
+  return new;
+end $$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+-- Users cannot make themselves admin; only an existing admin can.
+create or replace function public.guard_admin_flag() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.is_admin is distinct from old.is_admin and not public.is_admin() then
+    raise exception 'Only admins can change admin access';
+  end if;
+  return new;
+end $$;
+drop trigger if exists guard_admin_flag on public.profiles;
+create trigger guard_admin_flag before update on public.profiles
+  for each row execute function public.guard_admin_flag();
+
+alter table public.profiles enable row level security;
+drop policy if exists "read own or admin" on public.profiles;
+create policy "read own or admin" on public.profiles for select using (id = auth.uid() or public.is_admin());
+drop policy if exists "update own or admin" on public.profiles;
+create policy "update own or admin" on public.profiles for update using (id = auth.uid() or public.is_admin());
+
+-- Questionnaires ("Previous questionnaires") ---------------------------------
+create table if not exists public.questionnaires (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users on delete cascade default auth.uid(),
+  owner_email text,
+  name text not null,
+  survey_type text not null check (survey_type in ('e2e','phase','focus')),
+  phases text[] not null default '{}',
+  domains int[] not null default '{}',
+  answers jsonb not null default '{}',
+  remarks jsonb not null default '{}',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists questionnaires_user_idx on public.questionnaires (user_id, updated_at desc);
+
+alter table public.questionnaires enable row level security;
+drop policy if exists "owner read" on public.questionnaires;
+create policy "owner read" on public.questionnaires for select using (user_id = auth.uid() or public.is_admin());
+drop policy if exists "owner insert" on public.questionnaires;
+create policy "owner insert" on public.questionnaires for insert with check (user_id = auth.uid());
+drop policy if exists "owner update" on public.questionnaires;
+create policy "owner update" on public.questionnaires for update using (user_id = auth.uid()) with check (user_id = auth.uid());
+drop policy if exists "owner delete" on public.questionnaires;
+create policy "owner delete" on public.questionnaires for delete using (user_id = auth.uid());
+
+-- Live app settings (edited from the hidden admin panel) ---------------------
+create table if not exists public.app_config (
+  key text primary key,
+  value jsonb not null,
+  updated_at timestamptz not null default now()
+);
+alter table public.app_config enable row level security;
+drop policy if exists "anyone reads config" on public.app_config;
+create policy "anyone reads config" on public.app_config for select using (true);
+drop policy if exists "admins write config" on public.app_config;
+create policy "admins write config" on public.app_config for all using (public.is_admin()) with check (public.is_admin());
+
+-- Question bank (editable live by admins) ------------------------------------
+create table if not exists public.questions (
+  id int primary key,
+  ph text not null,
+  ar text not null,
+  sub text not null,
+  d text not null,
+  q text not null,
+  active boolean not null default true
+);
+alter table public.questions enable row level security;
+drop policy if exists "anyone reads questions" on public.questions;
+create policy "anyone reads questions" on public.questions for select using (true);
+drop policy if exists "admins write questions" on public.questions;
+create policy "admins write questions" on public.questions for all using (public.is_admin()) with check (public.is_admin());
+
+-- Realtime: push admin changes to every open app and website instantly.
+do $$ begin
+  alter publication supabase_realtime add table public.app_config;
+exception when duplicate_object then null; end $$;
+do $$ begin
+  alter publication supabase_realtime add table public.questions;
+exception when duplicate_object then null; end $$;

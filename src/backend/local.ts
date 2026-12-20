@@ -1,0 +1,107 @@
+// Demo backend: everything lives in this browser (localStorage, or memory if storage is blocked).
+// Email confirmation is simulated: the code that would be emailed is shown on screen.
+import type { AppConfig, Profile, Question, Questionnaire } from '../lib/types';
+import { type Backend, uid } from './types';
+
+const mem: Record<string, string> = {};
+const get = <T,>(k: string, d: T): T => {
+  try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return mem[k] ? JSON.parse(mem[k]) : d; }
+};
+const set = (k: string, v: unknown) => {
+  const s = JSON.stringify(v);
+  try { localStorage.setItem(k, s); } catch { mem[k] = s; }
+};
+
+interface LUser extends Profile { pass: string; confirmed: boolean }
+const K = { users: 'mpt.users', codes: 'mpt.codes', session: 'mpt.session', qs: 'mpt.questionnaires', config: 'mpt.config', bank: 'mpt.bank' };
+
+async function hash(s: string) {
+  try {
+    const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('mpt:' + s));
+    return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+  } catch { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return 'h' + h; }
+}
+const code = () => String(Math.floor(100000 + Math.random() * 900000));
+const strip = ({ pass, confirmed, ...p }: LUser): Profile => p;
+const wait = (ms = 250) => new Promise(r => setTimeout(r, ms));
+
+export function createLocalBackend(adminCode: string): Backend {
+  const authL = new Set<(p: Profile | null) => void>();
+  const dataL = new Set<(w: 'config' | 'questions') => void>();
+  let bc: BroadcastChannel | null = null;
+  try { bc = new BroadcastChannel('mpt-live'); bc.onmessage = e => { dataL.forEach(f => f(e.data)); }; } catch { /* no BroadcastChannel */ }
+  const emit = (w: 'config' | 'questions') => { dataL.forEach(f => f(w)); bc?.postMessage(w); };
+  const users = () => get<LUser[]>(K.users, []);
+  const me = () => users().find(u => u.id === get<string | null>(K.session, null)) || null;
+  const notify = () => { const u = me(); authL.forEach(f => f(u ? strip(u) : null)); };
+  const putUser = (u: LUser) => set(K.users, users().map(x => (x.id === u.id ? u : x)));
+  const issue = (email: string) => { const c = code(); set(K.codes, { ...get<Record<string, string>>(K.codes, {}), [email]: c }); return c; };
+
+  return {
+    mode: 'demo',
+    async getProfile() { const u = me(); return u ? strip(u) : null; },
+    onAuthChange(cb) { authL.add(cb); return () => authL.delete(cb); },
+    async signUp(email, password, full_name) {
+      await wait();
+      email = email.trim().toLowerCase();
+      const ex = users().find(u => u.email === email);
+      if (ex?.confirmed) throw new Error('An account with this email already exists. Log in instead.');
+      const u: LUser = ex || { id: uid(), email, full_name, is_admin: false, created_at: new Date().toISOString(), pass: '', confirmed: false };
+      u.pass = await hash(password); u.full_name = full_name;
+      set(K.users, ex ? users().map(x => (x.id === u.id ? u : x)) : [...users(), u]);
+      return { needsConfirmation: true, demoCode: issue(email) };
+    },
+    async verifyEmail(email, c) {
+      await wait();
+      email = email.trim().toLowerCase();
+      if (get<Record<string, string>>(K.codes, {})[email] !== c.trim()) throw new Error('That code is not right. Check the email and try again.');
+      const u = users().find(x => x.email === email);
+      if (!u) throw new Error('No account found for this email.');
+      u.confirmed = true; putUser(u); set(K.session, u.id); notify();
+    },
+    async resendConfirmation(email) { await wait(); return { demoCode: issue(email.trim().toLowerCase()) }; },
+    async signIn(email, password) {
+      await wait();
+      const u = users().find(x => x.email === email.trim().toLowerCase());
+      if (!u || u.pass !== (await hash(password))) throw new Error('Email or password is incorrect.');
+      if (!u.confirmed) { const e: any = new Error('Please confirm your email first.'); e.code = 'email_not_confirmed'; throw e; }
+      set(K.session, u.id); notify();
+    },
+    async resetPassword() { await wait(); },
+    async signOut() { set(K.session, null); notify(); },
+    async listQuestionnaires(all) {
+      const u = me(); if (!u) return [];
+      const list = get<Questionnaire[]>(K.qs, []);
+      return (all && u.is_admin ? list : list.filter(q => q.user_id === u.id)).sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+    },
+    async saveQuestionnaire(q) {
+      const u = me(); if (!u) throw new Error('Not signed in');
+      const list = get<Questionnaire[]>(K.qs, []);
+      const rec = { ...q, user_id: q.user_id || u.id, owner_email: q.owner_email || u.email, updated_at: new Date().toISOString() };
+      set(K.qs, list.some(x => x.id === q.id) ? list.map(x => (x.id === q.id ? rec : x)) : [...list, rec]);
+      return rec;
+    },
+    async deleteQuestionnaire(id) { set(K.qs, get<Questionnaire[]>(K.qs, []).filter(q => q.id !== id)); },
+    async getConfig() { return get<Partial<AppConfig> | null>(K.config, null); },
+    async setConfig(c) { set(K.config, c); emit('config'); },
+    async getQuestions() { return get<Question[] | null>(K.bank, null); },
+    async saveQuestion(q) {
+      const { default: base } = await import('../data/questions.json');
+      const bank = get<Question[] | null>(K.bank, null) || (base as Question[]);
+      set(K.bank, bank.some(x => x.id === q.id) ? bank.map(x => (x.id === q.id ? q : x)) : [...bank, q]);
+      emit('questions');
+    },
+    subscribe(cb) {
+      dataL.add(cb);
+      const onStorage = (e: StorageEvent) => { if (e.key === K.config) cb('config'); if (e.key === K.bank) cb('questions'); };
+      addEventListener('storage', onStorage);
+      return () => { dataL.delete(cb); removeEventListener('storage', onStorage); };
+    },
+    async listUsers() { return users().map(strip); },
+    async setAdmin(id, on) { const u = users().find(x => x.id === id); if (u) { u.is_admin = on; putUser(u); notify(); } },
+    async unlockAdmin(c) {
+      const u = me(); if (!u || c !== adminCode) return false;
+      u.is_admin = true; putUser(u); notify(); return true;
+    },
+  };
+}

@@ -1,0 +1,82 @@
+// Production backend: Supabase Auth (email confirmation), Postgres with row level security, and Realtime.
+import { createClient } from '@supabase/supabase-js';
+import type { AppConfig, Profile, Question, Questionnaire } from '../lib/types';
+import type { Backend } from './types';
+
+export function createSupabaseBackend(url: string, key: string, siteUrl: string): Backend {
+  const sb = createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+
+  const profile = async (): Promise<Profile | null> => {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) return null;
+    const { data } = await sb.from('profiles').select('*').eq('id', session.user.id).maybeSingle();
+    return data || { id: session.user.id, email: session.user.email || '', is_admin: false };
+  };
+  const ok = <T,>(r: { data: T; error: any }) => { if (r.error) throw new Error(r.error.message); return r.data; };
+
+  return {
+    mode: 'supabase',
+    getProfile: profile,
+    onAuthChange(cb) {
+      const { data } = sb.auth.onAuthStateChange(() => { setTimeout(async () => cb(await profile()), 0); });
+      return () => data.subscription.unsubscribe();
+    },
+    async signUp(email, password, full_name) {
+      const { data, error } = await sb.auth.signUp({ email, password, options: { data: { full_name }, emailRedirectTo: siteUrl } });
+      if (error) throw new Error(error.message);
+      // Supabase returns a user with no identities when the email is already registered.
+      if (data.user && data.user.identities?.length === 0) throw new Error('An account with this email already exists. Log in instead.');
+      return { needsConfirmation: !data.session };
+    },
+    async verifyEmail(email, token) {
+      const { error } = await sb.auth.verifyOtp({ email, token: token.trim(), type: 'signup' });
+      if (error) throw new Error(error.message);
+    },
+    async resendConfirmation(email) {
+      const { error } = await sb.auth.resend({ type: 'signup', email, options: { emailRedirectTo: siteUrl } });
+      if (error) throw new Error(error.message);
+      return {};
+    },
+    async signIn(email, password) {
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) { const e: any = new Error(error.message); e.code = (error as any).code; throw e; }
+    },
+    async resetPassword(email) {
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: siteUrl });
+      if (error) throw new Error(error.message);
+    },
+    async signOut() { await sb.auth.signOut(); },
+    async listQuestionnaires(all) {
+      const p = await profile(); if (!p) return [];
+      let q = sb.from('questionnaires').select('*').order('updated_at', { ascending: false });
+      if (!all) q = q.eq('user_id', p.id);
+      return ok(await q) as Questionnaire[];
+    },
+    async saveQuestionnaire(q) {
+      const p = await profile(); if (!p) throw new Error('Not signed in');
+      const rec = { ...q, user_id: q.user_id || p.id, owner_email: q.owner_email || p.email, updated_at: new Date().toISOString() };
+      return ok(await sb.from('questionnaires').upsert(rec).select().single()) as Questionnaire;
+    },
+    async deleteQuestionnaire(id) { ok(await sb.from('questionnaires').delete().eq('id', id)); },
+    async getConfig() {
+      const { data } = await sb.from('app_config').select('value').eq('key', 'main').maybeSingle();
+      return (data?.value as Partial<AppConfig>) || null;
+    },
+    async setConfig(c) { ok(await sb.from('app_config').upsert({ key: 'main', value: c, updated_at: new Date().toISOString() })); },
+    async getQuestions() {
+      const { data, error } = await sb.from('questions').select('*').order('id');
+      if (error || !data?.length) return null;
+      return data as Question[];
+    },
+    async saveQuestion(q) { ok(await sb.from('questions').upsert(q)); },
+    subscribe(cb) {
+      const ch = sb.channel('live')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'app_config' }, () => cb('config'))
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'questions' }, () => cb('questions'))
+        .subscribe();
+      return () => { sb.removeChannel(ch); };
+    },
+    async listUsers() { return ok(await sb.from('profiles').select('*').order('created_at', { ascending: false })) as Profile[]; },
+    async setAdmin(id, on) { ok(await sb.from('profiles').update({ is_admin: on }).eq('id', id)); },
+  };
+}

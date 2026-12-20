@@ -1,0 +1,58 @@
+import { useEffect, useState } from 'react';
+import { backend } from '../backend';
+import { DOMAINS, PHASES } from '../lib/bank';
+import { tap } from '../lib/platform';
+import { useApp } from '../lib/store';
+import { uid } from '../backend/types';
+import type { Questionnaire, SurveyType } from '../lib/types';
+import { Setup, type Draft } from './Setup';
+import { fmtDate } from '../components/ui';
+
+export function Home({ open }: { open: (q: Questionnaire, step?: 'questions' | 'results', views?: string[]) => void }) {
+  const { profile, toast } = useApp();
+  const [draft, setDraft] = useState<Draft>({ name: '', survey_type: 'e2e', phases: PHASES, domains: DOMAINS.map(d => d.id) });
+  const [type, setType] = useState<SurveyType | 'results'>('e2e');
+  const [saved, setSaved] = useState<Questionnaire[]>([]);
+  const [pick, setPick] = useState('');
+  const [views, setViews] = useState(['wheel', 'obs']);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => { if (type === 'results') backend.listQuestionnaires().then(l => { setSaved(l); setPick(p => p || l[0]?.id || ''); }); }, [type]);
+
+  const start = async () => {
+    if (!draft.name.trim()) { toast('Give the questionnaire a name so you can find it later.', 'err'); document.getElementById('qname')?.focus(); return; }
+    setBusy(true); tap('medium');
+    const now = new Date().toISOString();
+    const q: Questionnaire = { id: uid(), user_id: profile!.id, owner_email: profile!.email, name: draft.name.trim(), survey_type: type as SurveyType,
+      phases: draft.phases, domains: draft.domains, answers: {}, remarks: {}, created_at: now, updated_at: now };
+    try { open(await backend.saveQuestionnaire(q)); setDraft({ ...draft, name: '' }); } catch (e: any) { toast(e.message, 'err'); } finally { setBusy(false); }
+  };
+
+  const first = (profile?.full_name || '').split(' ')[0];
+  return (
+    <div className="pad page">
+      <h1 className="hello fade-up">{first ? `Hi ${first},` : 'New review'}<br /><span className="mut">what are we assessing today?</span></h1>
+      <Setup draft={draft} setDraft={setDraft} type={type} setType={setType} />
+      {type === 'results' ? (
+        <section className="fade-up">
+          <h4>Saved questionnaire</h4>
+          {saved.length ? (
+            <div className="list">{saved.map(s => (
+              <button key={s.id} className={'type' + (pick === s.id ? ' on' : '')} onClick={() => setPick(s.id)}><b>{s.name}</b><small>Updated {fmtDate(s.updated_at)}</small></button>
+            ))}</div>
+          ) : <p className="empty">No saved questionnaires yet.</p>}
+          <h4>Reports</h4>
+          <div className="chips">
+            {[['wheel', 'Confidence wheel'], ['obs', 'Observations']].map(([v, l]) => (
+              <button key={v} className={'tag' + (views.includes(v) ? ' on' : '')} onClick={() => setViews(views.includes(v) ? views.filter(x => x !== v) : [...views, v])}>{l}</button>
+            ))}
+            <button className="tag" disabled title="No data supplied yet">Intervention catalogue</button>
+          </div>
+          <button className="btn p wide" disabled={!pick} onClick={() => { const s = saved.find(x => x.id === pick); if (s) open(s, 'results', views); }}>Show results</button>
+        </section>
+      ) : (
+        <button className="btn p wide" onClick={start} disabled={busy}>{busy ? <span className="spin" /> : 'Create questionnaire'}</button>
+      )}
+    </div>
+  );
+}

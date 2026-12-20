@@ -1,0 +1,54 @@
+export type Score = 1 | 3 | 5;
+export type Rag = 'R' | 'A' | 'G';
+export type SurveyType = 'e2e' | 'phase' | 'focus';
+
+export interface Question { id: number; ph: string; ar: string; sub: string; d: string; q: string; active?: boolean }
+
+export interface Deliverable { i: number; k: string; ph: string; ar: string; sub: string; d: string; qs: number[] }
+
+export interface Questionnaire {
+  id: string;
+  user_id: string;
+  owner_email?: string;
+  name: string;
+  survey_type: SurveyType;
+  phases: string[];
+  domains: number[];
+  answers: Record<string, Score>;
+  remarks: Record<string, string>;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Profile { id: string; email: string; full_name?: string; is_admin: boolean; created_at?: string }
+
+export interface AppConfig {
+  appName: string;
+  accent: string;
+  announcement: { on: boolean; text: string; tone: 'info' | 'warn' };
+  maintenance: { on: boolean; text: string };
+  scoring: { greenMin: number; redMax: number };
+  features: { interventionCatalogue: boolean; excelExport: boolean; signups: boolean };
+  landing: { title: string; subtitle: string; cta: string };
+}
+
+export const DEFAULT_CONFIG: AppConfig = {
+  appName: 'MPT Assurance',
+  accent: '#FFD100',
+  announcement: { on: false, text: '', tone: 'info' },
+  maintenance: { on: false, text: 'We are making improvements. Back shortly.' },
+  scoring: { greenMin: 4.33, redMax: 2.34 },
+  features: { interventionCatalogue: false, excelExport: true, signups: true },
+  landing: {
+    title: 'Programme assurance, made clear.',
+    subtitle: 'Score every phase and workstream in minutes. See confidence at a glance, share the findings and keep every review on record.',
+    cta: 'Start free',
+  },
+};
+
+export function mergeConfig(c: Partial<AppConfig> | null | undefined): AppConfig {
+  const d = DEFAULT_CONFIG as any, o: any = c || {};
+  const out: any = {};
+  for (const k of Object.keys(d)) out[k] = typeof d[k] === 'object' ? { ...d[k], ...(o[k] || {}) } : (o[k] ?? d[k]);
+  return out;
+}
