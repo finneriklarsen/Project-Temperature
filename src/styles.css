@@ -1,6 +1,6 @@
 :root{
   color-scheme:light dark;
-  --y:#0F766E;--on-y:#fff;--y2:#A8DAD3;--navy:#12302D;--sand:#E8DCC6;--phase:light-dark(#2f3a40,#d9d3c7);--on-phase:light-dark(#fff,#1f2a29);--r:#D93025;--a:#F5A300;--g:#2E9E4F;
+  --y:#0F766E;--on-y:#fff;--y2:#A8DAD3;--navy:#12302D;--sand:#E8DCC6;--phase:light-dark(#4f46e5,#818cf8);--on-phase:light-dark(#fff,#1e1b4b);--r:#D93025;--a:#F5A300;--g:#2E9E4F;
   --bg:light-dark(#f7f3ec,#0e1514);--card:light-dark(#fffdf9,#16201f);--ink:light-dark(#1f2a29,#eee9df);
   --mut:light-dark(#6e6a60,#a59f92);--line:light-dark(#e6ded0,#263332);--soft:light-dark(#efe8dc,#1c2827);
   --shadow:0 1px 2px rgb(0 0 0/.04),0 8px 24px -12px rgb(0 0 0/.12);
