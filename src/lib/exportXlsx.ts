@@ -1,4 +1,5 @@
-import { PHASES, PHASE_COL, RAG_NAME, ROMAN, ROW_ORDER, SCORE_RAG, areaLabel, status, statusText, type Bank, type Scoring } from './bank';
+import { RAG_NAME, SCORE_RAG, areaLabel, status, statusText, type Bank, type Scoring } from './bank';
+import { RAG_HEADERS, ragAreas } from '../components/RagGrid';
 import type { Deliverable, Questionnaire, Rag } from './types';
 import { saveFile } from './platform';
 
@@ -20,19 +21,42 @@ export async function exportXlsx(q: Questionnaire, groups: Deliverable[], bank: 
   }));
   hd(ws);
 
-  ws = wb.addWorksheet('RAG Status');
-  ws.columns = [{ header: '', width: 36 }, ...PHASES.map(p => ({ header: PHASE_COL[p], width: 34 }))];
-  ROW_ORDER.forEach((a, i) => {
-    const L = PHASES.map(p => bank.groups.filter(g => g.ph === p && g.ar === a)), sb = bank.subs(a).map((x, j) => `${ROMAN[j]}. ${x}`);
-    const n = Math.max(sb.length + 1, ...L.map(x => x.length));
-    for (let k = 0; k < n; k++) {
-      const r = ws.addRow([k ? sb[k - 1] || '' : `${i + 1}. ${areaLabel(a)}`, ...L.map(x => (x[k] ? x[k].d : ''))]);
-      r.getCell(1).font = { bold: !k, italic: !!k };
-      L.forEach((x, m) => { if (x[k]) { const c = r.getCell(m + 2), s = status(x[k], A, sc); wrap(c); if (s) paint(c, s); else c.fill = fill('FFD9D9D4'); } });
-    }
-    ws.addRow([]);
+  // RAG Status: same grid as the workbook's tab (widths, heights, grey ground, rotated area labels, boxed deliverables).
+  ws = wb.addWorksheet('RAG Status', { views: [{ showGridLines: false }] });
+  const grey = fill('FFF2F2F2'), thin = { style: 'thin' as const, color: { argb: 'FF000000' } };
+  const box = { top: thin, left: thin, bottom: thin, right: thin };
+  const COLS = ['D', 'F', 'H', 'J', 'L', 'N', 'P'];
+  ['A', 'B', 'C', ...COLS.flatMap(c => [c, String.fromCharCode(c.charCodeAt(0) + 1)])].forEach(c => {
+    ws.getColumn(c).width = c === 'B' ? 13.7 : COLS.includes(c) ? 26.7 : 1.7;
   });
-  hd(ws);
+  const areas = ragAreas(bank);
+  const last = 3 + areas.reduce((n, a) => n + a.rows + 2, 0) + 1;
+  for (let r = 1; r <= last; r++) for (let c = 1; c <= 17; c++) ws.getCell(r, c).fill = grey;
+  [1, 3].forEach(r => (ws.getRow(r).height = 10)); ws.getRow(2).height = 20;
+  RAG_HEADERS.forEach((h, i) => {
+    const c = ws.getCell(`${COLS[i]}2`); c.value = h; c.border = box; c.fill = fill('FFFFFFFF');
+    c.font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FF646464' } }; c.alignment = { horizontal: 'center', vertical: 'middle' };
+  });
+  for (let c = 1; c <= 17; c++) ws.getCell(3, c).border = { bottom: thin };
+  let row = 4;
+  areas.forEach(a => {
+    for (let k = 0; k < a.rows; k++) ws.getRow(row + k).height = 38;
+    ws.mergeCells(`B${row}:B${row + a.rows - 1}`);
+    const lc = ws.getCell(`B${row}`); lc.value = a.label.join('\n'); lc.fill = fill('FFFFFFFF'); lc.border = box;
+    lc.font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FF646464' } };
+    lc.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true, textRotation: 90 };
+    a.cols.forEach((cells, ci) => cells.forEach((cell, k) => {
+      const c = ws.getCell(`${COLS[ci]}${row + k}`), s = cell.g ? status(cell.g, A, sc) : null;
+      c.value = cell.label; c.border = box; c.fill = fill('FFFFFFFF');
+      c.font = { name: 'Arial', size: 9, bold: true }; c.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+      if (s) { paint(c, s); c.font = { ...c.font, name: 'Arial', size: 9 }; }
+    }));
+    row += a.rows;
+    ws.getRow(row).height = 10; ws.getRow(row + 1).height = 10;
+    for (let c = 1; c <= 17; c++) ws.getCell(row + 1, c).border = { top: thin };
+    row += 2;
+  });
+  ws.pageSetup = { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 1 };
 
   ws = wb.addWorksheet('Observations');
   ws.columns = ([['Phase', 16], ['Area', 22], ['Deliverable', 36], ['Status', 10], ['Score', 12], ['Remarks', 70]] as const).map(([header, width]) => ({ header, width }));

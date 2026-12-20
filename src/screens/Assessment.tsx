@@ -102,7 +102,7 @@ function Results({ q, groups, views }: { q: Questionnaire; groups: ReturnType<ty
       <div className="pad fade-up">
         <div className="tabs">{tabs.map(([v, l]) => <button key={v} className={view === v ? 'on' : ''} onClick={() => setView(v)}>{l}</button>)}</div>
         <Legend />
-        {view === 'rag' && <><p className="mut small">The grid always shows every area, phase and deliverable. Faded items are outside this questionnaire's scope.</p><RagGrid bank={bank} answers={q.answers} scoring={sc} inScope={inScope} /></>}
+        {view === 'rag' && <><p className="mut small">Laid out like the workbook's RAG Status tab, with every area, phase and deliverable. Grey text marks deliverables outside this questionnaire's scope.</p><RagGrid bank={bank} answers={q.answers} scoring={sc} inScope={inScope} /></>}
         {view === 'wheel' && (
           <>
             <div className="chips scroll-x">{phases.map(p => <button key={p} className={'tag' + (ph === p ? ' on' : '')} onClick={() => setPh(p)}>{p}</button>)}</div>

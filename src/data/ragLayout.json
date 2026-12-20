@@ -1,0 +1,519 @@
+{
+ "headers": [
+  "A. Planning & Scoping",
+  "B. High Level Design",
+  "C. Detailed Design",
+  "D. Build",
+  "E. Test",
+  "F. Deploy",
+  "G. Support"
+ ],
+ "areas": [
+  {
+   "ar": "Business Solutions",
+   "label": [
+    "1.Business Solutions",
+    "i. Process & Design",
+    "ii. Solution Architecture",
+    "iii. Security & Controls",
+    "iv. Reporting & Information"
+   ],
+   "rows": 7,
+   "cols": {
+    "Scoping": [
+     {
+      "label": "Requirements Traceability Matrix (RTM)",
+      "d": "Requirements Traceability Matrix"
+     },
+     {
+      "label": "Business Process Master List",
+      "d": "Business Process Masterlist"
+     },
+     {
+      "label": "Solution Architecture",
+      "d": "Solution Architecture"
+     },
+     {
+      "label": "Risk & Controls Framework",
+      "d": "Risk and Control Framework"
+     }
+    ],
+    "High Level Design": [
+     {
+      "label": "Business Process Design",
+      "d": "Business Process Design"
+     },
+     {
+      "label": "Business Blueprint Mgmt Summary",
+      "d": "Business Blueprint Management Summary"
+     },
+     {
+      "label": "Solution Design",
+      "d": "Solution Design"
+     },
+     {
+      "label": "RICEFW Inventory",
+      "d": "RICEFW Inventory"
+     },
+     {
+      "label": "Roles & Access Mgmt Approach Document",
+      "d": "Roles and Access Management Approach Document"
+     },
+     {
+      "label": "Reporting Strategy",
+      "d": "Reporting Strategy"
+     },
+     {
+      "label": "Application Decommisioning Scope",
+      "d": "Application Decommission Scope"
+     }
+    ],
+    "Detailed Design": [
+     {
+      "label": "Detailed Process Design",
+      "d": "Detailed Process Design"
+     },
+     {
+      "label": "Reporting Detailed Data Model",
+      "d": "Reporting Detailed Data model"
+     },
+     {
+      "label": "Reporting Detailed Design Document",
+      "d": "Reporting Detailed Design Document"
+     },
+     {
+      "label": "Functional Specification",
+      "d": "Functional Specification"
+     },
+     {
+      "label": "Configuration Design",
+      "d": "Configuration Design"
+     },
+     {
+      "label": "Enterprise Role Matrix",
+      "d": "Enterprise Role Matrix"
+     }
+    ],
+    "Build": [
+     {
+      "label": "SoD Report on Roles",
+      "d": "SoD Report on Roles"
+     }
+    ],
+    "Test": [
+     {
+      "label": "Role & User Mgmt Process",
+      "d": "Role and User Management Process"
+     }
+    ],
+    "Implement": [
+     {
+      "label": "User Provisioning Worksheet",
+      "d": "User Provisioning Worksheet"
+     }
+    ],
+    "Support": []
+   }
+  },
+  {
+   "ar": "Technical Delivery",
+   "label": [
+    "2. Technical Delivery",
+    "i. Configuration & Dev",
+    "ii. Data Management",
+    "iii. Test",
+    "iv.Infrastructure"
+   ],
+   "rows": 7,
+   "cols": {
+    "Scoping": [
+     {
+      "label": "Data Standards, Data Policies & Data Procedures",
+      "d": "Data Standards, Data policies and Data procedures"
+     },
+     {
+      "label": "Data Governance & Data Mgmt Roadmap",
+      "d": "Data Governance and Data Management Roadmap"
+     },
+     {
+      "label": "Future-State Test Mgmt Requirements",
+      "d": "Future State Test Management Requirements"
+     },
+     {
+      "label": "Infrastructure Strategy",
+      "d": "Infrastructure Strategy"
+     },
+     {
+      "label": "Backup & Recovery\nBusiness Continuity Mgmt Approach",
+      "d": "Backup and recovery business continuity management approach"
+     },
+     {
+      "label": "Legacy Systems Landscape",
+      "d": "Legacy systems Landscape"
+     }
+    ],
+    "High Level Design": [
+     {
+      "label": "Data Migration Impact Assessment",
+      "d": "Data Migration Impact Assessment"
+     },
+     {
+      "label": "Test Strategy",
+      "d": "Test Strategy"
+     },
+     {
+      "label": "Conceptual Models & Diagrams",
+      "d": "Conceptual Models and Diagrams"
+     },
+     {
+      "label": "Infrastructure Environment Sizing",
+      "d": "Infrastructure Environment Sizing"
+     }
+    ],
+    "Detailed Design": [
+     {
+      "label": "Data Migration Procedures",
+      "d": "Data Migration Procedures"
+     },
+     {
+      "label": "Test Plan",
+      "d": "Test Plan"
+     },
+     {
+      "label": "Product Test & UAT Scenarios (Sys Integration)",
+      "d": "Production Test & UAT Scenarios (Sys Integration)"
+     }
+    ],
+    "Build": [
+     {
+      "label": "Test Data Requirements",
+      "d": "Test Data Requirements"
+     },
+     {
+      "label": "Updated Requirements Traceability Matrix",
+      "d": "Updated Requirements Traceability Matrix"
+     },
+     {
+      "label": "Core Business Configuration",
+      "d": "Core Business Configuration"
+     },
+     {
+      "label": "Technical Specifications",
+      "d": "Technical Specifications"
+     },
+     {
+      "label": "Unit Test Scripts & Results",
+      "d": "Unit Test Scripts and Results"
+     },
+     {
+      "label": "Assembly Test Plan",
+      "d": "Assembly Test Plan"
+     },
+     {
+      "label": "System Integation Test Plan",
+      "d": "SI Test Plan"
+     }
+    ],
+    "Test": [
+     {
+      "label": "Data Validation Report",
+      "d": "Data Validation Report"
+     },
+     {
+      "label": "Test Completion Reports",
+      "d": "Test Completion Reports"
+     },
+     {
+      "label": "Non Functional Test Plan",
+      "d": "Non-Functional Test Plan"
+     },
+     {
+      "label": "Regression Test Plan",
+      "d": "Regression Test Plan"
+     },
+     {
+      "label": "User Acceptance Test Plan",
+      "d": "User Acceptance Test Plan"
+     }
+    ],
+    "Implement": [
+     {
+      "label": "Timeline Report & Cutover Strategy",
+      "d": "Timeline Report and Cutover Strategy"
+     }
+    ],
+    "Support": []
+   }
+  },
+  {
+   "ar": "Implementation",
+   "label": [
+    "3. Implementation",
+    "i. People & Org. Change",
+    "ii. Service Introduction"
+   ],
+   "rows": 7,
+   "cols": {
+    "Scoping": [
+     {
+      "label": "Vision & Case for Change",
+      "d": "Vision and Case for Change"
+     },
+     {
+      "label": "Business Readiness Approach",
+      "d": "Business Readiness Approach"
+     },
+     {
+      "label": "Communications & Events Playbook",
+      "d": "Communications and Events Playbook"
+     },
+     {
+      "label": "Business Engagement Approach",
+      "d": "Business Engagement Approach"
+     },
+     {
+      "label": "End User Comms and Events",
+      "d": "End User Communications and Events"
+     },
+     {
+      "label": "Stakeholder Analysis",
+      "d": "Stakeholder analysis"
+     },
+     {
+      "label": "Release Plan & Roadmap",
+      "d": "Release Plan and Roadmap"
+     }
+    ],
+    "High Level Design": [
+     {
+      "label": "Change Readiness Assessment",
+      "d": "Change Readiness Assessment"
+     },
+     {
+      "label": "High Level Organisation Design",
+      "d": "High Level Organisation Design"
+     },
+     {
+      "label": "Training Strategy",
+      "d": "Training Strategy"
+     },
+     {
+      "label": "High Level Change Impacts",
+      "d": "High Level Change Impact Analysis"
+     },
+     {
+      "label": "Procedures Approach",
+      "d": "Procedures Approach"
+     },
+     {
+      "label": "Deployment Approach",
+      "d": "Deployment Approach"
+     },
+     {
+      "label": "Cutover Approach",
+      "d": "Cutover Approach"
+     }
+    ],
+    "Detailed Design": [
+     {
+      "label": "Detailed Organisation Design",
+      "d": "Detailed Organisation Design"
+     },
+     {
+      "label": "Detailed Change Impacts",
+      "d": "Detailed Change Impacts"
+     },
+     {
+      "label": "Training Needs Analysis",
+      "d": "Training Need Analysis"
+     },
+     {
+      "label": "Talent Management Approach",
+      "d": "Talent Management Approach"
+     },
+     {
+      "label": "Post Go-Live Support Model",
+      "d": "Post Go-Live Support Model"
+     },
+     {
+      "label": "Service Management Approach",
+      "d": "Service Management Approach"
+     }
+    ],
+    "Build": [
+     {
+      "label": "Org Implementation Plan",
+      "d": "Organisation Implementation Plan"
+     },
+     {
+      "label": "Training Material",
+      "d": "Training Material"
+     },
+     {
+      "label": "Draft Operating & BCM Procedures",
+      "d": "Draft operating and BCM procedures"
+     },
+     {
+      "label": "Business Readiness Testing Approach",
+      "d": "Business Readiness Testing Approach"
+     },
+     {
+      "label": "New Ways of Working",
+      "d": "New ways of working"
+     },
+     {
+      "label": "Cutover Simulation Plan",
+      "d": "Cutover Simulation Plan"
+     }
+    ],
+    "Test": [
+     {
+      "label": "End User Training Delivery",
+      "d": "End User Training Delivery"
+     },
+     {
+      "label": "Updated Training Material",
+      "d": "Updated Training Material"
+     },
+     {
+      "label": "Updated or New Oper & BCM Procedures",
+      "d": "Updated or New Operating and BCM procedures"
+     },
+     {
+      "label": "Career Path Framework",
+      "d": "Career Path Framework"
+     },
+     {
+      "label": "Business Assurance Check",
+      "d": "Business Assurance Check"
+     },
+     {
+      "label": "Roll Back Contingency Plan & Approach",
+      "d": "Roll Back Contingency Plan and Approach"
+     },
+     {
+      "label": "Cutover Go No-Go Check List",
+      "d": "Cutover Go/No-Go Checklist"
+     }
+    ],
+    "Implement": [
+     {
+      "label": "Training Feedback Evaluation",
+      "d": "Training Feedback Evaluation"
+     },
+     {
+      "label": "People Transition Plan",
+      "d": "People Transition Plan"
+     },
+     {
+      "label": "Business Readiness Testing",
+      "d": "Business Readiness Testing"
+     },
+     {
+      "label": "Performance Baseline & Transition Approach",
+      "d": "Performance Baseline and Transition Approach"
+     },
+     {
+      "label": "Go No-Go Criteria",
+      "d": "Go/No-go Criteria"
+     }
+    ],
+    "Support": [
+     {
+      "label": "Reinforcement Communications & Events",
+      "d": "Reinforcement Communications and Events"
+     },
+     {
+      "label": "Post Go-Live Support",
+      "d": "Post Go Live Support"
+     },
+     {
+      "label": "Refresher Training",
+      "d": "Refresher Training"
+     }
+    ]
+   }
+  },
+  {
+   "ar": "Program Management",
+   "label": [
+    "4. Program Management",
+    "i. Project Management",
+    "ii. Benefits Management"
+   ],
+   "rows": 5,
+   "cols": {
+    "Scoping": [
+     {
+      "label": "Project Plan",
+      "d": "Project Plan"
+     },
+     {
+      "label": "Project Charter",
+      "d": "Project Charter"
+     },
+     {
+      "label": "Project Organisation Structure",
+      "d": "Project Organisation Structure"
+     },
+     {
+      "label": "Project Governance Structure",
+      "d": "Project Governance Structure"
+     },
+     {
+      "label": "Business Benefits Mgmt Framework",
+      "d": "Business Benefits Management Framework"
+     }
+    ],
+    "High Level Design": [
+     {
+      "label": "Bottom Up Budget Estimate",
+      "d": "Bottom up Budget Estimate"
+     },
+     {
+      "label": "Updated Project Plan",
+      "d": "Updated Project Plan"
+     },
+     {
+      "label": "Business Benefits Mgmt Tracking Guide",
+      "d": "Business Benefits Management Tracking Guide"
+     }
+    ],
+    "Detailed Design": [
+     {
+      "label": "Updated Project Plan",
+      "d": "Updated Project Plan"
+     }
+    ],
+    "Build": [
+     {
+      "label": "Updated Project Plan",
+      "d": "Updated Project Plan"
+     }
+    ],
+    "Test": [
+     {
+      "label": "Updated Project Plan",
+      "d": "Updated Project Plan"
+     },
+     {
+      "label": "Benefits Tracking",
+      "d": "Benefits Tracking"
+     }
+    ],
+    "Implement": [
+     {
+      "label": "Updated Project Plan",
+      "d": "Updated Project Plan"
+     }
+    ],
+    "Support": [
+     {
+      "label": "Project Closure Report",
+      "d": "Project Closure Report"
+     }
+    ]
+   }
+  }
+ ]
+}
