@@ -56,6 +56,20 @@ With no Supabase keys in `.env`, the app runs in **demo mode**: accounts and que
    ```
    After that you can grant admin to others from the admin panel.
 
+## Website hosting (GitHub Pages)
+
+`.github/workflows/deploy-website.yml` builds the site and publishes it on every push to `main`.
+One-time setup in the repository on GitHub:
+1. GitHub Pages needs a public repository on a free account (private repositories need GitHub Pro or Team).
+   To make it public: Settings → General → Danger Zone → Change visibility.
+2. Settings → Pages → Build and deployment → Source: **GitHub Actions**.
+3. Actions tab → *Deploy website* → **Run workflow** (or push any change).
+
+The site then appears at `https://<your-username>.github.io/mpt-assurance/`, and the app at `…/mpt-assurance/?app`.
+Without Supabase variables it runs in demo mode. To go live, add `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`
+and `VITE_SITE_URL` as repository variables (Settings → Secrets and variables → Actions → Variables).
+A custom domain can be added under Settings → Pages.
+
 ## Commands
 
 ```bash
