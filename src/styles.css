@@ -398,3 +398,6 @@ input[type=color]::-webkit-color-swatch-wrapper{padding:0}input[type=color]::-we
 .wkey-row small{flex:none;font-size:12px}
 .wkey-n{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12.5px;font-weight:700;color:#fff;background:#8a8a85}
 .wkey-n.G{background:var(--g)}.wkey-n.R{background:var(--r)}.wkey-n.A{background:var(--a);color:var(--navy)}
+
+.deck-list{margin:4px 0 16px;padding-left:20px;display:grid;gap:6px}.deck-list li::marker{color:var(--y)}
+.btn-row{display:grid;gap:10px;margin-top:12px}

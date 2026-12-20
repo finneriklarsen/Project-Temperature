@@ -32,11 +32,24 @@ export function Assessment({ initial, startStep = 'questions', views, onClose }:
   const prevPct = useRef(prog.pct);
   useEffect(() => {
     if (prog.pct === 100 && prevPct.current < 100 && step === 'questions') {
-      toast('Questionnaire complete. Here is your RAG status.', 'ok');
+      toast(q.deck && config.features.pptExport ? 'Questionnaire complete. Building your PowerPoint presentation…' : 'Questionnaire complete. Here is your RAG status.', 'ok');
       setTimeout(() => { setStep('results'); scrollTo({ top: 0, behavior: 'smooth' }); }, 700);
+      if (q.deck && config.features.pptExport) setTimeout(() => makeDeck(q), 900);
     }
     prevPct.current = prog.pct;
   }, [prog.pct]);
+
+  // PowerPoint presentation: built on the device, then downloaded (web) or shared (app).
+  const [deckBusy, setDeckBusy] = useState(false);
+  const makeDeck = async (cur: Questionnaire) => {
+    if (IS_PREVIEW) return toast('PowerPoint export works in the installed app and website. Downloads are blocked in this preview.');
+    setDeckBusy(true);
+    try {
+      const { exportPptx } = await import('../lib/exportPptx');
+      await exportPptx(cur, selectGroups(bank, cur), bank, sc);
+      toast('PowerPoint presentation ready.', 'ok');
+    } catch (e: any) { toast('Could not create the presentation: ' + (e.message || 'error'), 'err'); } finally { setDeckBusy(false); }
+  };
 
   // Debounced autosave of every change.
   const ro = !!q.locked;
@@ -95,7 +108,7 @@ export function Assessment({ initial, startStep = 'questions', views, onClose }:
       <div className="a-body" key={step}>
         {step === 'setup' && <SetupStep q={q} update={update} ro={ro} next={() => setStep('questions')} />}
         {step === 'questions' && <Questions q={q} update={update} ro={ro} groups={groups} focus={focus} onDone={() => setStep('results')} />}
-        {step === 'results' && <Results q={q} groups={groups} views={views} onEdit={ro ? undefined : g => { setFocus(g); setStep('questions'); }} />}
+        {step === 'results' && <Results q={q} groups={groups} views={views} onDeck={() => makeDeck(q)} deckBusy={deckBusy} onEdit={ro ? undefined : g => { setFocus(g); setStep('questions'); }} />}
       </div>
     </div>
   );
@@ -116,7 +129,7 @@ function SetupStep({ q, update, next, ro }: { q: Questionnaire; update: (p: Part
     );
   }
 
-function Results({ q, groups, views, onEdit }: { q: Questionnaire; groups: ReturnType<typeof selectGroups>; views?: string[]; onEdit?: (g: Deliverable) => void }) {
+function Results({ q, groups, views, onEdit, onDeck, deckBusy }: { q: Questionnaire; groups: ReturnType<typeof selectGroups>; views?: string[]; onEdit?: (g: Deliverable) => void; onDeck: () => void; deckBusy: boolean }) {
     const [pick, setPick] = useState<{ g: Deliverable; label?: string } | null>(null);
     const [phone, setPhone] = useState(() => matchMedia('(max-width: 699px)').matches);
     useEffect(() => { const m = matchMedia('(max-width: 699px)'), f = () => setPhone(m.matches); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, []);
@@ -169,7 +182,10 @@ function Results({ q, groups, views, onEdit }: { q: Questionnaire; groups: Retur
         <Detail g={pick?.g || null} label={pick?.label} answers={q.answers} remarks={q.remarks} bank={bank} scoring={sc} onClose={() => setPick(null)}
           onEdit={onEdit && (g => { setPick(null); onEdit(g); })} />
         {config.features.interventionCatalogue && <div className="card mut">Intervention catalog: coming soon.</div>}
-        {config.features.excelExport && <button className="btn p wide" onClick={doExport} disabled={busy}>{busy ? <span className="spin" /> : 'Export to Excel'}</button>}
+        <div className="btn-row">
+          {config.features.pptExport && <button className="btn p wide" onClick={onDeck} disabled={deckBusy}>{deckBusy ? <span className="spin" /> : 'Create PowerPoint presentation'}</button>}
+          {config.features.excelExport && <button className={'btn wide' + (config.features.pptExport ? '' : ' p')} onClick={doExport} disabled={busy}>{busy ? <span className="spin" /> : 'Export to Excel'}</button>}
+        </div>
       </div>
     );
   }

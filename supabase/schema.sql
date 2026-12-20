@@ -131,3 +131,6 @@ create trigger guard_locked_questionnaire before update or delete on public.ques
 
 drop policy if exists "admin update" on public.questionnaires;
 create policy "admin update" on public.questionnaires for update using (public.is_admin());
+
+-- PowerPoint: remember whether the user asked for a presentation when the questionnaire is complete.
+alter table public.questionnaires add column if not exists deck boolean not null default false;

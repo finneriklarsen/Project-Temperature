@@ -6,10 +6,10 @@ import { useApp } from '../lib/store';
 import { normName, uid } from '../backend/types';
 import type { Questionnaire, SurveyType } from '../lib/types';
 import { Setup, type Draft } from './Setup';
-import { fmtDate } from '../components/ui';
+import { Sheet, fmtDate } from '../components/ui';
 
 export function Home({ open }: { open: (q: Questionnaire, step?: 'questions' | 'results', views?: string[]) => void }) {
-  const { profile, toast } = useApp();
+  const { profile, toast, config } = useApp();
   const [draft, setDraft] = useState<Draft>({ name: '', survey_type: 'e2e', phases: PHASES, domains: DOMAINS.map(d => d.id) });
   const [type, setType] = useState<SurveyType | 'results'>('e2e');
   const [saved, setSaved] = useState<Questionnaire[]>([]);
@@ -22,13 +22,18 @@ export function Home({ open }: { open: (q: Questionnaire, step?: 'questions' | '
   const dup = !!draft.name.trim() && names.some(n => normName(n) === normName(draft.name));
   useEffect(() => { if (type === 'results') backend.listQuestionnaires().then(l => { setSaved(l); setPick(p => p || l[0]?.id || ''); }); }, [type]);
 
+  const [askDeck, setAskDeck] = useState(false);
   const start = async () => {
     if (dup) { toast('You already have a questionnaire with this name. Choose another.', 'err'); document.getElementById('qname')?.focus(); return; }
     if (!draft.name.trim()) { toast('Give the questionnaire a name so you can find it later.', 'err'); document.getElementById('qname')?.focus(); return; }
-    setBusy(true); tap('medium');
+    if (config.features.pptExport && !askDeck) { setAskDeck(true); return; }
+    create(false);
+  };
+  const create = async (deck: boolean) => {
+    setAskDeck(false); setBusy(true); tap('medium');
     const now = new Date().toISOString();
     const q: Questionnaire = { id: uid(), user_id: profile!.id, owner_email: profile!.email, name: draft.name.trim().replace(/\s+/g, ' '), survey_type: type as SurveyType,
-      phases: draft.phases, domains: draft.domains, answers: {}, remarks: {}, created_at: now, updated_at: now };
+      phases: draft.phases, domains: draft.domains, answers: {}, remarks: {}, deck, created_at: now, updated_at: now };
     try { const r = await backend.saveQuestionnaire(q); setNames(n => [...n, r.name]); open(r); setDraft({ ...draft, name: '' }); } catch (e: any) { toast(e.message, 'err'); } finally { setBusy(false); }
   };
 
@@ -58,6 +63,17 @@ export function Home({ open }: { open: (q: Questionnaire, step?: 'questions' | '
       ) : (
         <button className="btn p wide" onClick={start} disabled={busy}>{busy ? <span className="spin" /> : 'Create questionnaire'}</button>
       )}
+      <Sheet open={askDeck} onClose={() => setAskDeck(false)} title="Create a PowerPoint presentation?">
+        <p className="mut">When you finish this questionnaire, we can build a presentation for you with:</p>
+        <ul className="deck-list">
+          <li>a headline of what you selected for this review</li>
+          <li>the RAG status and a confidence wheel for each phase</li>
+          <li>a plan for every Red and Amber item, with specific recommended actions</li>
+        </ul>
+        <button className="btn p wide" onClick={() => create(true)}>Yes, create it when I finish</button>
+        <button className="btn wide" onClick={() => create(false)}>No thanks</button>
+        <p className="mut small">You can also create it any time from the results.</p>
+      </Sheet>
     </div>
   );
 }

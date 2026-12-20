@@ -15,13 +15,14 @@ Built with React + TypeScript (Vite), Capacitor 7 and Supabase.
 - **Sign up / log in with email confirmation.** Sign-up sends a 6-digit code (and a link) to the user's email; they can't log in until it's confirmed. Password reset by email.
 - **New questionnaire:** name it, pick survey type (End to end, Phase or stage, Focus area, Results), phases and work domains.
 - **Questionnaire:** grouped by phase → area → deliverable; score 1 / 3 / 5 (Red / Amber / Green); remarks per deliverable. Saves automatically as you go.
-- **Results:** full RAG status grid (always every area, phase and deliverable), a confidence wheel per phase (save as PNG), observations sorted Red → Amber → Green, Excel export (3 sheets). On phones, exports open the share sheet.
+- **Results:** full RAG status grid (always every area, phase and deliverable), a confidence wheel per phase (save as PNG), observations sorted Red → Amber → Green, Excel export (3 sheets) and a PowerPoint presentation. On phones, exports open the share sheet.
+- **PowerPoint:** when a questionnaire is created the user is asked whether they want a presentation; if yes, it is built automatically when the last question is answered (and can be built any time from Results). It holds a headline of what was selected, a RAG overview, RAG status and a confidence wheel per phase, a plan table for every Red and Amber deliverable, specific recommended actions (generated from the weak answers by `src/lib/actions.ts`) and next steps.
 - **Previous questionnaires tab:** every named questionnaire, with search, sort, progress ring and RAG bar. Continue, view results, rename, duplicate or delete.
 - **Hidden admin panel** (app and website), with changes pushed live to everyone:
   - Branding: app name and accent color
   - Announcement banner (info or warning)
   - Scoring thresholds for the deliverable RAG rule
-  - Feature switches: Excel export, sign-ups, intervention catalog placeholder
+  - Feature switches: Excel export, PowerPoint presentation, sign-ups, intervention catalog placeholder
   - Website hero text
   - Maintenance mode (locks the app for non-admins)
   - Question bank editor: edit, hide or add questions
@@ -103,6 +104,8 @@ src/
   data/questions.json     303 questions parsed from the workbook
   lib/bank.ts             filtering, domain mapping, scoring rule, progress
   lib/exportXlsx.ts       Excel export (Questionnaire, RAG Status, Observations)
+  lib/exportPptx.tsx      PowerPoint presentation (pptxgenjs)
+  lib/actions.ts          Turns weak answers into recommended actions
   lib/store.tsx           app state, live config and question bank
   backend/                demo (local) and Supabase backends behind one interface
   components/             Wheel (SVG), RagGrid, UI pieces
