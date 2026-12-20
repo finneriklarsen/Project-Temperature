@@ -1,6 +1,8 @@
 import { forwardRef } from 'react';
 import { AREAS, areaLabel, status, statusText, type Scoring } from '../lib/bank';
 import type { Deliverable, Score } from '../lib/types';
+import cn400 from '@fontsource/comic-neue/files/comic-neue-latin-400-normal.woff2?url';
+import cn700 from '@fontsource/comic-neue/files/comic-neue-latin-700-normal.woff2?url';
 
 const pt = (r: number, a: number) => [300 + r * Math.cos((a * Math.PI) / 180), 300 + r * Math.sin((a * Math.PI) / 180)];
 const P = (p: number[]) => p.map(n => n.toFixed(2)).join(' ');
@@ -102,6 +104,14 @@ export function WheelKey({ phase, groups, answers, scoring, onPick }: Omit<Props
 }
 
 /** Render an SVG element to a PNG ArrayBuffer (for sharing a wheel). */
+let faces: Promise<string> | null = null;
+const dataUrl = (u: string) => fetch(u).then(r => r.blob()).then(b => new Promise<string>(ok => { const f = new FileReader(); f.onload = () => ok(String(f.result)); f.readAsDataURL(b); }));
+function fontFaces() {
+  faces ??= Promise.all([[cn400, 400], [cn700, 700]].map(async ([u, w]) =>
+    `@font-face{font-family:'Comic Neue';font-weight:${w};src:url(${await dataUrl(String(u))}) format('woff2')}`)).then(a => a.join('')).catch(() => '');
+  return faces;
+}
+
 export async function svgToPng(svg: SVGSVGElement, size = 1800): Promise<ArrayBuffer> {
   const clone = svg.cloneNode(true) as SVGSVGElement;
   const cs = getComputedStyle(document.documentElement);
@@ -112,8 +122,11 @@ export async function svgToPng(svg: SVGSVGElement, size = 1800): Promise<ArrayBu
   });
   clone.querySelectorAll('.wseg').forEach(s => { (s as SVGElement).style.animation = 'none'; });
   clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-  // Web fonts cannot load inside an SVG image, so name installed fonts of the same style.
-  clone.setAttribute('font-family', "Cavolini, 'Comic Sans MS', 'Comic Neue', sans-serif");
+  // An SVG drawn as an image cannot fetch web fonts, so Comic Neue is embedded in it.
+  clone.setAttribute('font-family', "'Comic Neue', sans-serif");
+  const style = document.createElementNS('http://www.w3.org/2000/svg', 'style');
+  style.textContent = await fontFaces();
+  clone.insertBefore(style, clone.firstChild);
   clone.setAttribute('width', String(size)); clone.setAttribute('height', String(size));
   const url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(clone));
   const img = new Image(); img.src = url; await img.decode();

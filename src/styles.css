@@ -6,7 +6,7 @@
   --shadow:0 1px 2px rgb(0 0 0/.04),0 8px 24px -12px rgb(0 0 0/.12);
   --ease:cubic-bezier(.2,.8,.2,1);
   --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);
-  --font:Cavolini,'Comic Neue','Comic Sans MS',system-ui,sans-serif;--hfont:var(--font);
+  --font:'Comic Neue',system-ui,sans-serif;--hfont:var(--font);
 }
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
