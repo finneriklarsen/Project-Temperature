@@ -15,6 +15,8 @@ const C = {
 const TINT: Record<Rag | 'N', string> = { R: 'FBE3E1', A: 'FEF0D2', G: 'E3F2E7', N: 'FFFDF9' };
 const ON: Record<Rag, string> = { R: 'FFFFFF', A: '1F2A29', G: 'FFFFFF' };
 const FONT = 'Comic Sans MS';
+// Comic Sans runs wide, so every size is scaled down to keep text inside its box.
+const fs = (n: number) => Math.round(n * 0.85 * 2) / 2;
 const TYPE_LABEL: Record<string, [string, string]> = {
   e2e: ['End to end project', 'Every phase and every domain'],
   phase: ['Phase or stage', 'Selected phases and domains'],
@@ -68,10 +70,10 @@ export async function exportPptx(q: Questionnaire, groups: Deliverable[], bank: 
   const slide = (kicker: string, title: string) => {
     const s = pptx.addSlide(); page++;
     s.background = { color: C.bg };
-    s.addText(kicker.toUpperCase(), { x: 0.6, y: 0.35, w: 9, h: 0.3, fontFace: FONT, fontSize: 11, bold: true, color: C.teal, charSpacing: 2 });
-    s.addText(title, { x: 0.6, y: 0.62, w: W - 1.2, h: 0.65, fontFace: FONT, fontSize: 26, bold: true, color: C.ink });
-    s.addText(`Project Temperature · ${q.name}`, { x: 0.6, y: 7.05, w: 8, h: 0.3, fontFace: FONT, fontSize: 9, color: C.mut });
-    s.addText(String(page), { x: W - 1.1, y: 7.05, w: 0.5, h: 0.3, fontFace: FONT, fontSize: 9, color: C.mut, align: 'right' });
+    s.addText(kicker.toUpperCase(), { x: 0.6, y: 0.35, w: 9, h: 0.3, fontFace: FONT, fontSize: fs(11), bold: true, color: C.teal, charSpacing: 2 });
+    s.addText(title, { x: 0.6, y: 0.62, w: W - 1.2, h: 0.65, fontFace: FONT, fontSize: fs(26), bold: true, color: C.ink });
+    s.addText(`Project Temperature · ${q.name}`, { x: 0.6, y: 7.05, w: 8, h: 0.3, fontFace: FONT, fontSize: fs(9), color: C.mut });
+    s.addText(String(page), { x: W - 1.1, y: 7.05, w: 0.5, h: 0.3, fontFace: FONT, fontSize: fs(9), color: C.mut, align: 'right' });
     return s;
   };
   const badge = (s: any, phase: string, x: number, y: number, d = 0.4) => {
@@ -82,8 +84,8 @@ export async function exportPptx(q: Questionnaire, groups: Deliverable[], bank: 
     ([['G', cnt.G], ['A', cnt.A], ['R', cnt.R], ['N', cnt.N]] as [Rag | 'N', number][]).forEach(([k, n], i) => {
       const cx = x + i * 1.75;
       s.addShape(pptx.ShapeType.roundRect, { x: cx, y, w: 1.6, h: 0.9, rectRadius: 0.12, fill: { color: dark ? '1A3B37' : C.card }, line: { color: dark ? '24504A' : C.line } });
-      s.addText(String(n), { x: cx + 0.15, y: y + 0.05, w: 1.3, h: 0.5, fontFace: FONT, fontSize: 24, bold: true, color: k === 'N' ? (dark ? 'FFFFFF' : C.ink) : C[k] });
-      s.addText(k === 'N' ? 'Unscored' : RAG_NAME[k], { x: cx + 0.15, y: y + 0.52, w: 1.3, h: 0.3, fontFace: FONT, fontSize: 11, color: dark ? C.sand : C.mut });
+      s.addText(String(n), { x: cx + 0.15, y: y + 0.05, w: 1.3, h: 0.5, fontFace: FONT, fontSize: fs(24), bold: true, color: k === 'N' ? (dark ? 'FFFFFF' : C.ink) : C[k] });
+      s.addText(k === 'N' ? 'Unscored' : RAG_NAME[k], { x: cx + 0.15, y: y + 0.52, w: 1.3, h: 0.3, fontFace: FONT, fontSize: fs(11), color: dark ? C.sand : C.mut });
     });
   };
 
@@ -93,9 +95,9 @@ export async function exportPptx(q: Questionnaire, groups: Deliverable[], bank: 
     s.background = { color: C.dark };
     s.addShape(pptx.ShapeType.ellipse, { x: 8.9, y: -1.2, w: 6, h: 6, fill: { color: C.soft, transparency: 75 }, line: { color: C.soft, transparency: 100 } });
     s.addShape(pptx.ShapeType.ellipse, { x: 10.4, y: 0.3, w: 3, h: 3, fill: { color: C.teal, transparency: 30 }, line: { color: C.teal, transparency: 100 } });
-    s.addText('ASSURANCE REVIEW', { x: 0.8, y: 1.6, w: 8, h: 0.4, fontFace: FONT, fontSize: 14, bold: true, color: C.soft, charSpacing: 3 });
-    s.addText(q.name, { x: 0.8, y: 2.05, w: 9.5, h: 1.4, fontFace: FONT, fontSize: 44, bold: true, color: 'FFFFFF', valign: 'top', fit: 'shrink' });
-    s.addText(`Project Temperature results · ${date}`, { x: 0.8, y: 3.5, w: 9, h: 0.4, fontFace: FONT, fontSize: 16, color: C.sand });
+    s.addText('ASSURANCE REVIEW', { x: 0.8, y: 1.6, w: 8, h: 0.4, fontFace: FONT, fontSize: fs(14), bold: true, color: C.soft, charSpacing: 3 });
+    s.addText(q.name, { x: 0.8, y: 2.05, w: 9.5, h: 1.4, fontFace: FONT, fontSize: fs(44), bold: true, color: 'FFFFFF', valign: 'top', fit: 'shrink' });
+    s.addText(`Project Temperature results · ${date}`, { x: 0.8, y: 3.5, w: 9, h: 0.4, fontFace: FONT, fontSize: fs(16), color: C.sand });
     chips(s, 0.8, 5.3, true);
   }
 
@@ -107,7 +109,7 @@ export async function exportPptx(q: Questionnaire, groups: Deliverable[], bank: 
       : scored ? `All ${plural(scored, 'scored deliverable')} are Green` : 'No deliverables scored yet';
     const s = slide('Headline', head);
     s.addText(`${scored} of ${groups.length} deliverables scored · ${prog.done} of ${prog.total} questions answered (${prog.pct}%)`,
-      { x: 0.6, y: 1.3, w: 12, h: 0.35, fontFace: FONT, fontSize: 14, color: C.mut });
+      { x: 0.6, y: 1.3, w: 12, h: 0.35, fontFace: FONT, fontSize: fs(14), color: C.mut });
     const [tl, td] = TYPE_LABEL[q.survey_type] || [q.survey_type, ''];
     const domains = q.survey_type === 'e2e' ? ['All domains'] : DOMAINS.filter(d => q.domains.includes(d.id)).map(d => d.n);
     const cards: [string, string[]][] = [
@@ -118,13 +120,13 @@ export async function exportPptx(q: Questionnaire, groups: Deliverable[], bank: 
     cards.forEach(([t, lines], i) => {
       const x = 0.6 + i * 4.1;
       s.addShape(pptx.ShapeType.roundRect, { x, y: 1.9, w: 3.9, h: 3.0, rectRadius: 0.15, fill: { color: C.card }, line: { color: C.line } });
-      s.addText(t, { x: x + 0.25, y: 2.05, w: 3.4, h: 0.35, fontFace: FONT, fontSize: 12, bold: true, color: C.teal });
+      s.addText(t, { x: x + 0.25, y: 2.05, w: 3.4, h: 0.35, fontFace: FONT, fontSize: fs(12), bold: true, color: C.teal });
       s.addText(lines.map((l, j) => ({ text: l, options: { breakLine: j < lines.length - 1, bold: i === 0 && j === 0, color: i === 0 && j ? C.mut : C.ink } })),
         { x: x + 0.25, y: 2.45, w: 3.4, h: 2.3, fontFace: FONT, fontSize: lines.length > 7 ? 10 : 13, valign: 'top', paraSpaceAfter: 3, fit: 'shrink' });
     });
     // Stacked bar of the result
     const total = groups.length || 1; let x = 0.6;
-    s.addText('Result', { x: 0.6, y: 5.2, w: 3, h: 0.3, fontFace: FONT, fontSize: 12, bold: true, color: C.teal });
+    s.addText('Result', { x: 0.6, y: 5.2, w: 3, h: 0.3, fontFace: FONT, fontSize: fs(12), bold: true, color: C.teal });
     (['G', 'A', 'R', 'N'] as const).forEach(k => {
       const w = (12.1 * cnt[k]) / total; if (!w) return;
       s.addShape(pptx.ShapeType.rect, { x, y: 5.55, w, h: 0.32, fill: { color: k === 'N' ? C.line : C[k] }, line: { color: k === 'N' ? C.line : C[k] } });
@@ -154,7 +156,7 @@ export async function exportPptx(q: Questionnaire, groups: Deliverable[], bank: 
     s.addTable([head, ...body] as any, { x: 0.6, y: 1.5, w: W - 1.2, colW, rowH: 0.75, fontFace: FONT, fontSize: phases.length > 4 ? 10 : 12,
       valign: 'middle', border: { type: 'solid', pt: 1, color: C.line } });
     s.addText('Each cell counts the deliverables in that area and phase. The cell color shows the weakest result.',
-      { x: 0.6, y: 6.55, w: 12, h: 0.3, fontFace: FONT, fontSize: 10, color: C.mut });
+      { x: 0.6, y: 6.55, w: 12, h: 0.3, fontFace: FONT, fontSize: fs(10), color: C.mut });
   }
 
   // 4. RAG detail per phase, then its confidence wheel
@@ -162,17 +164,17 @@ export async function exportPptx(q: Questionnaire, groups: Deliverable[], bank: 
     const s = slide('RAG status', `${PHASE_COL[p]?.slice(3) || p}`);
     badge(s, p, 0.6, 1.4, 0.45);
     const pc = ragCounts(groups.filter(g => g.ph === p), A, sc);
-    s.addText(`${pc.G} Green · ${pc.A} Amber · ${pc.R} Red · ${pc.N} unscored`, { x: 1.2, y: 1.4, w: 9, h: 0.45, fontFace: FONT, fontSize: 13, color: C.mut, valign: 'middle' });
+    s.addText(`${pc.G} Green · ${pc.A} Amber · ${pc.R} Red · ${pc.N} unscored`, { x: 1.2, y: 1.4, w: 9, h: 0.45, fontFace: FONT, fontSize: fs(13), color: C.mut, valign: 'middle' });
     const areas = AREAS.filter(a => groups.some(g => g.ph === p && g.ar === a));
     const cw = (W - 1.2 - (areas.length - 1) * 0.25) / Math.max(areas.length, 1);
     areas.forEach((a, i) => {
       const x = 0.6 + i * (cw + 0.25), gs = groups.filter(g => g.ph === p && g.ar === a);
-      s.addText(areaLabel(a), { x, y: 2.05, w: cw, h: 0.35, fontFace: FONT, fontSize: 12, bold: true, color: C.teal });
+      s.addText(areaLabel(a), { x, y: 2.05, w: cw, h: 0.35, fontFace: FONT, fontSize: fs(12), bold: true, color: C.teal });
       const th = Math.min(0.62, (4.4 - (gs.length - 1) * 0.1) / gs.length);
       gs.forEach((g, j) => {
         const r = st(g), y = 2.5 + j * (th + 0.1);
         s.addShape(pptx.ShapeType.roundRect, { x, y, w: cw, h: th, rectRadius: 0.08, fill: { color: r ? C[r] : C.none }, line: { color: r ? C[r] : C.line } });
-        s.addText(clip(g.d, 60), { x: x + 0.12, y, w: cw - 0.24, h: th, fontFace: FONT, fontSize: 10.5, bold: !!r, color: r ? ON[r] : C.mut, valign: 'middle', margin: 0 });
+        s.addText(clip(g.d, 60), { x: x + 0.12, y, w: cw - 0.24, h: th, fontFace: FONT, fontSize: fs(10.5), bold: !!r, color: r ? ON[r] : C.mut, valign: 'middle', margin: 0 });
       });
     });
 
@@ -189,7 +191,7 @@ export async function exportPptx(q: Questionnaire, groups: Deliverable[], bank: 
         gs.filter(g => st(g) === 'R' || st(g) === 'A').forEach(g =>
           lines.push({ text: `${st(g) === 'R' ? 'Red' : 'Amber'}: ${g.d}`, options: { color: st(g) === 'R' ? C.R : 'B47A00', breakLine: true, bullet: { indent: 12 } } }));
       }
-      w2.addText(lines, { x: 6.6, y: 1.45, w: 6.1, h: 5.3, fontFace: FONT, fontSize: 12, valign: 'top', fit: 'shrink' });
+      w2.addText(lines, { x: 6.6, y: 1.45, w: 6.1, h: 5.3, fontFace: FONT, fontSize: fs(12), valign: 'top', fit: 'shrink' });
     }
   }
 
@@ -207,47 +209,60 @@ export async function exportPptx(q: Questionnaire, groups: Deliverable[], bank: 
           PLAN[r].priority, `${g.sub} lead`, PLAN[r].target].map(c => (typeof c === 'string' ? { text: c, options: { fill: { color: C.card } } } : c));
       });
       s.addTable([head, ...rows] as any, { x: 0.6, y: 1.45, w: W - 1.2, colW: [0.4, 3.0, 1.35, 2.25, 0.85, 0.85, 2.35, 1.38],
-        fontFace: FONT, fontSize: 10, color: C.ink, valign: 'middle', rowH: 0.46, border: { type: 'solid', pt: 1, color: C.line } });
+        fontFace: FONT, fontSize: fs(10), color: C.ink, valign: 'middle', rowH: 0.46, border: { type: 'solid', pt: 1, color: C.line } });
     }
 
-    // 6. Recommendations, two deliverables per slide
-    for (let i = 0; i < flagged.length; i += 2) {
-      const s = slide(aiBy.size ? 'Recommendations · AI-written' : 'Recommendations', flagged.length > 2 ? `Specific actions (${i / 2 + 1} of ${Math.ceil(flagged.length / 2)})` : 'Specific actions');
-      flagged.slice(i, i + 2).forEach((g, j) => {
-        const r = st(g) as 'R' | 'A', y = 1.45 + j * 2.8;
-        s.addShape(pptx.ShapeType.roundRect, { x: 0.6, y, w: W - 1.2, h: 2.6, rectRadius: 0.12, fill: { color: C.card }, line: { color: C.line } });
-        s.addShape(pptx.ShapeType.rect, { x: 0.6, y: y + 0.12, w: 0.09, h: 2.36, fill: { color: C[r] }, line: { color: C[r] } });
+    // 6. Recommendations: two deliverables per slide when both fit, otherwise one per slide with a taller box.
+    const BODY = fs(9.5);
+    const chars = (wIn: number) => Math.floor((wIn * 72) / (BODY * 0.6)); // Comic Sans averages ~0.6 em per character
+    const height = (paras: string[], wIn: number) => paras.reduce((h, t) => h + Math.max(1, Math.ceil(t.length / chars(wIn))) * BODY * 1.2 + 3, 0);
+    const cards = flagged.map(g => {
+      const r = st(g) as 'R' | 'A';
+      // Weakest answers first; these are what the actions fix.
+      const weak = g.qs.filter(id => A[id] && A[id] < 5).sort((a, b) => (A[a] as number) - (A[b] as number));
+      const open = g.qs.filter(id => !A[id]);
+      const rec = aiBy.get(g.k);
+      const found: { text: string; options: any }[] = weak.map(id => ({ text: `${RAG_NAME[SCORE_RAG[A[id] as Score]]} (${A[id]}): ${clip(bank.byId.get(id)?.q || '', 200)}`,
+        options: { breakLine: true, bullet: { indent: 10 }, color: A[id] === 1 ? C.R : 'B47A00' } }));
+      if (rec?.finding) found.unshift({ text: rec.finding, options: { breakLine: true, color: C.ink, bold: true } });
+      const remark = q.remarks[g.k]?.trim();
+      if (remark) found.push({ text: `Reviewer note: ${clip(remark, 300)}`, options: { breakLine: true, bullet: { indent: 10 }, color: C.mut } });
+      if (!found.length) found.push({ text: 'No individual answer below Green.', options: { color: C.mut } });
+      const acts = rec?.actions.length ? rec.actions.map(a => `${a.action} (${a.owner}, ${a.timing.charAt(0).toLowerCase() + a.timing.slice(1)})`)
+        : weak.map(id => toAction(bank.byId.get(id)?.q || ''));
+      if (!rec && open.length) acts.push(`Complete the assessment: ${plural(open.length, 'question')} for this deliverable ${open.length === 1 ? 'is' : 'are'} still unanswered.`);
+      if (!rec) acts.push(r === 'R'
+        ? `Agree a recovery plan with the ${g.sub} lead this week and track it at every steering meeting until it is Green.`
+        : `Track progress with the ${g.sub} lead and confirm it is Green before the next gate.`);
+      const need = Math.max(height(found.map(f => f.text), 5.4), height(acts, 5.6)) / 72; // inches
+      return { g, r, found, acts, need };
+    });
+    const HALF = 1.4, FULL = 4.15;                       // text area height in inches
+    const pages: (typeof cards)[] = [];
+    for (let i = 0; i < cards.length;) {
+      const pair = cards.slice(i, i + 2);
+      if (pair.length === 2 && pair.every(c => c.need <= HALF)) { pages.push(pair); i += 2; } else { pages.push([cards[i]]); i += 1; }
+    }
+    pages.forEach((page, pi) => {
+      const s = slide(aiBy.size ? 'Recommendations · AI-written' : 'Recommendations', pages.length > 1 ? `Specific actions (${pi + 1} of ${pages.length})` : 'Specific actions');
+      const textH = page.length === 1 ? Math.min(FULL, Math.max(HALF, page[0].need * 1.25)) : HALF, boxH = textH + 1.2;
+      page.forEach(({ g, r, found, acts }, j) => {
+        const y = 1.45 + j * 2.8;
+        s.addShape(pptx.ShapeType.roundRect, { x: 0.6, y, w: W - 1.2, h: boxH, rectRadius: 0.12, fill: { color: C.card }, line: { color: C.line } });
+        s.addShape(pptx.ShapeType.rect, { x: 0.6, y: y + 0.12, w: 0.09, h: boxH - 0.24, fill: { color: C[r] }, line: { color: C[r] } });
         s.addShape(pptx.ShapeType.roundRect, { x: 0.9, y: y + 0.18, w: 0.95, h: 0.34, rectRadius: 0.17, fill: { color: C[r] }, line: { color: C[r] } });
-        s.addText(RAG_NAME[r], { x: 0.9, y: y + 0.18, w: 0.95, h: 0.34, fontFace: FONT, fontSize: 10, bold: true, color: ON[r], align: 'center', valign: 'middle', margin: 0 });
-        s.addText(g.d, { x: 1.95, y: y + 0.12, w: 7.5, h: 0.45, fontFace: FONT, fontSize: 15, bold: true, color: C.ink, valign: 'middle' });
-        s.addText(`${g.ph} · ${areaLabel(g.ar)} · ${g.sub}`, { x: 1.95, y: y + 0.52, w: 10, h: 0.3, fontFace: FONT, fontSize: 10, color: C.mut });
+        s.addText(RAG_NAME[r], { x: 0.9, y: y + 0.18, w: 0.95, h: 0.34, fontFace: FONT, fontSize: fs(10), bold: true, color: ON[r], align: 'center', valign: 'middle', margin: 0 });
+        s.addText(g.d, { x: 1.95, y: y + 0.12, w: 6.4, h: 0.45, fontFace: FONT, fontSize: fs(15), bold: true, color: C.ink, valign: 'middle', fit: 'shrink' });
+        s.addText(`${g.ph} · ${areaLabel(g.ar)} · ${g.sub}`, { x: 1.95, y: y + 0.52, w: 6.4, h: 0.3, fontFace: FONT, fontSize: fs(10), color: C.mut });
         s.addText(`Owner: ${g.sub} lead\nTarget: ${PLAN[r].target} · Review: ${PLAN[r].review.toLowerCase()}`,
-          { x: 7.4, y: y + 0.12, w: 5.2, h: 0.6, fontFace: FONT, fontSize: 9.5, color: C.teal, bold: true, align: 'right', valign: 'middle' });
-
-        // Weakest answers first; these are what the actions fix.
-        const weak = g.qs.filter(id => A[id] && A[id] < 5).sort((a, b) => (A[a] as number) - (A[b] as number));
-        const open = g.qs.filter(id => !A[id]);
-        const found = weak.map(id => ({ text: `${RAG_NAME[SCORE_RAG[A[id] as Score]]} (${A[id]}): ${clip(bank.byId.get(id)?.q || '', 150)}`,
-          options: { breakLine: true, bullet: { indent: 10 }, color: A[id] === 1 ? C.R : 'B47A00' } }));
-        const rec = aiBy.get(g.k);
-        if (rec?.finding) found.unshift({ text: clip(rec.finding, 260), options: { breakLine: true, color: C.ink, bold: true } as any });
-        const remark = q.remarks[g.k]?.trim();
-        if (remark) found.push({ text: `Reviewer note: ${clip(remark, 160)}`, options: { breakLine: true, bullet: { indent: 10 }, color: C.mut } });
-        s.addText('What we found', { x: 0.9, y: y + 0.85, w: 5.6, h: 0.3, fontFace: FONT, fontSize: 11, bold: true, color: C.ink });
-        s.addText(found.length ? found : [{ text: 'No individual answer below Green.', options: { color: C.mut } }],
-          { x: 0.9, y: y + 1.13, w: 5.6, h: 1.4, fontFace: FONT, fontSize: 9.5, valign: 'top', paraSpaceAfter: 3, fit: 'shrink' });
-
-        const acts = rec?.actions.length ? rec.actions.map(a => `${a.action} (${a.owner}, ${a.timing.charAt(0).toLowerCase() + a.timing.slice(1)})`)
-          : weak.map(id => toAction(bank.byId.get(id)?.q || ''));
-        if (!rec && open.length) acts.push(`Complete the assessment: ${plural(open.length, 'question')} for this deliverable ${open.length === 1 ? 'is' : 'are'} still unanswered.`);
-        if (!rec) acts.push(r === 'R'
-          ? `Agree a recovery plan with the ${g.sub} lead this week and track it at every steering meeting until it is Green.`
-          : `Track progress with the ${g.sub} lead and confirm it is Green before the next gate.`);
-        s.addText('Recommended actions', { x: 6.8, y: y + 0.85, w: 5.8, h: 0.3, fontFace: FONT, fontSize: 11, bold: true, color: C.ink });
-        s.addText(acts.map((t, k) => ({ text: clip(t, 230), options: { breakLine: k < acts.length - 1, bullet: { type: 'number' as const, indent: 14 } } })),
-          { x: 6.8, y: y + 1.13, w: 5.8, h: 1.4, fontFace: FONT, fontSize: 9.5, color: C.ink, valign: 'top', paraSpaceAfter: 3, fit: 'shrink' });
+          { x: 8.4, y: y + 0.12, w: 4.2, h: 0.6, fontFace: FONT, fontSize: fs(9.5), color: C.teal, bold: true, align: 'right', valign: 'middle' });
+        s.addText('What we found', { x: 0.9, y: y + 0.85, w: 5.6, h: 0.3, fontFace: FONT, fontSize: fs(11), bold: true, color: C.ink });
+        s.addText(found, { x: 0.9, y: y + 1.13, w: 5.6, h: textH, fontFace: FONT, fontSize: BODY, valign: 'top', paraSpaceAfter: 3, fit: 'shrink' });
+        s.addText('Recommended actions', { x: 6.8, y: y + 0.85, w: 5.8, h: 0.3, fontFace: FONT, fontSize: fs(11), bold: true, color: C.ink });
+        s.addText(acts.map((t, k) => ({ text: t, options: { breakLine: k < acts.length - 1, bullet: { type: 'number' as const, indent: 14 } } })),
+          { x: 6.8, y: y + 1.13, w: 5.8, h: textH, fontFace: FONT, fontSize: BODY, color: C.ink, valign: 'top', paraSpaceAfter: 3, fit: 'shrink' });
       });
-    }
+    });
   }
 
   // 7. Next steps
@@ -268,8 +283,8 @@ export async function exportPptx(q: Questionnaire, groups: Deliverable[], bank: 
     list.forEach((t, i) => {
       const y = 1.6 + i * 1.0;
       s.addShape(pptx.ShapeType.ellipse, { x: 0.6, y, w: 0.6, h: 0.6, fill: { color: C.teal }, line: { color: C.teal } });
-      s.addText(String(i + 1), { x: 0.6, y, w: 0.6, h: 0.6, fontFace: FONT, fontSize: 16, bold: true, color: 'FFFFFF', align: 'center', valign: 'middle', margin: 0 });
-      s.addText(t, { x: 1.45, y, w: 11, h: 0.6, fontFace: FONT, fontSize: 16, color: C.ink, valign: 'middle' });
+      s.addText(String(i + 1), { x: 0.6, y, w: 0.6, h: 0.6, fontFace: FONT, fontSize: fs(16), bold: true, color: 'FFFFFF', align: 'center', valign: 'middle', margin: 0 });
+      s.addText(t, { x: 1.45, y, w: 11, h: 0.6, fontFace: FONT, fontSize: fs(16), color: C.ink, valign: 'middle' });
     });
   }
 
