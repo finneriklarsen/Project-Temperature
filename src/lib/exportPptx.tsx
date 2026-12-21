@@ -214,15 +214,16 @@ export async function exportPptx(q: Questionnaire, groups: Deliverable[], bank: 
 
     // 6. Recommendations: two deliverables per slide when both fit, otherwise one per slide with a taller box.
     const BODY = fs(9.5);
-    const chars = (wIn: number) => Math.floor((wIn * 72) / (BODY * 0.6)); // Comic Sans averages ~0.6 em per character
-    const height = (paras: string[], wIn: number) => paras.reduce((h, t) => h + Math.max(1, Math.ceil(t.length / chars(wIn))) * BODY * 1.2 + 3, 0);
+    // Comic Sans averages ~0.6 em per character; allow for the bullet indent and ragged word wrap.
+    const chars = (wIn: number) => Math.floor(((wIn - 0.35) * 72) / (BODY * 0.6) * 0.85);
+    const height = (paras: string[], wIn: number) => paras.reduce((h, t) => h + Math.max(1, Math.ceil(t.length / chars(wIn))) * BODY * 1.4 + 4, 0) + 6;
     const cards = flagged.map(g => {
       const r = st(g) as 'R' | 'A';
       // Weakest answers first; these are what the actions fix.
       const weak = g.qs.filter(id => A[id] && A[id] < 5).sort((a, b) => (A[a] as number) - (A[b] as number));
       const open = g.qs.filter(id => !A[id]);
       const rec = aiBy.get(g.k);
-      const found: { text: string; options: any }[] = weak.map(id => ({ text: `${RAG_NAME[SCORE_RAG[A[id] as Score]]} (${A[id]}): ${clip(bank.byId.get(id)?.q || '', 200)}`,
+      const found: { text: string; options: any }[] = weak.map(id => ({ text: `${RAG_NAME[SCORE_RAG[A[id] as Score]]} (${A[id]}): ${clip(bank.byId.get(id)?.q || '', 400)}`,
         options: { breakLine: true, bullet: { indent: 10 }, color: A[id] === 1 ? C.R : 'B47A00' } }));
       if (rec?.finding) found.unshift({ text: rec.finding, options: { breakLine: true, color: C.ink, bold: true } });
       const remark = q.remarks[g.k]?.trim();
@@ -245,7 +246,7 @@ export async function exportPptx(q: Questionnaire, groups: Deliverable[], bank: 
     }
     pages.forEach((page, pi) => {
       const s = slide(aiBy.size ? 'Recommendations · AI-written' : 'Recommendations', pages.length > 1 ? `Specific actions (${pi + 1} of ${pages.length})` : 'Specific actions');
-      const textH = page.length === 1 ? Math.min(FULL, Math.max(HALF, page[0].need * 1.25)) : HALF, boxH = textH + 1.2;
+      const textH = page.length === 1 ? Math.min(FULL, Math.max(HALF, page[0].need * 1.1)) : HALF, boxH = textH + 1.2;
       page.forEach(({ g, r, found, acts }, j) => {
         const y = 1.45 + j * 2.8;
         s.addShape(pptx.ShapeType.roundRect, { x: 0.6, y, w: W - 1.2, h: boxH, rectRadius: 0.12, fill: { color: C.card }, line: { color: C.line } });
