@@ -86,5 +86,15 @@ export function createSupabaseBackend(url: string, key: string, siteUrl: string)
     },
     async listUsers() { return ok(await sb.from('profiles').select('*').order('created_at', { ascending: false })) as Profile[]; },
     async setAdmin(id, on) { ok(await sb.from('profiles').update({ is_admin: on }).eq('id', id)); },
+    async recommend(req) {
+      const { data, error } = await sb.functions.invoke('recommend', { body: req });
+      if (error) {
+        // The function answers errors as { error: "…" }; show that text rather than the generic HTTP message.
+        let msg = error.message;
+        try { const b = await (error as any).context?.json?.(); if (b?.error) msg = b.error; } catch { /* keep generic */ }
+        throw new Error(msg);
+      }
+      return data;
+    },
   };
 }

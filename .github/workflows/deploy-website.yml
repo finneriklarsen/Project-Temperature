@@ -28,11 +28,11 @@ jobs:
       - run: npm ci
       - run: npm run build
         env:
-          # Leave these unset to run the site in demo mode. Add them as repository
-          # variables (Settings -> Secrets and variables -> Actions -> Variables) to go live.
-          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
-          VITE_SITE_URL: ${{ vars.VITE_SITE_URL }}
+          # Live Supabase project. The anon key is public by design (row level security protects the data).
+          # Repository variables of the same name override these.
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || 'https://akpxdzugszgmehbcfqno.supabase.co' }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFrcHhkenVnc3pnbWVoYmNmcW5vIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4Njc1ODQsImV4cCI6MjExMzQ0MzU4NH0.sH9btJUEYfSF7D-y4kVZRSTC5emjKwE7kH67Yxj0gEQ' }}
+          VITE_SITE_URL: ${{ vars.VITE_SITE_URL || 'https://finneriklarsen.github.io/Project-Temperature/' }}
       - run: touch dist/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:

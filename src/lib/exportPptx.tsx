@@ -1,12 +1,12 @@
 // PowerPoint report for a questionnaire: headline, RAG status, confidence wheels and a plan for Red and Amber items.
-// Built on the device with pptxgenjs; nothing is sent to a server.
+// Built on the device with pptxgenjs. When AI recommendations are passed in, they replace the rule-based actions.
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import { AREAS, DOMAINS, PHASES, PHASE_COL, RAG_NAME, ROW_ORDER, SCORE_RAG, areaLabel, progress, ragCounts, status, type Bank, type Scoring } from './bank';
 import { toAction } from './actions';
 import { saveFile } from './platform';
 import { svgToPng, Wheel } from '../components/Wheel';
-import type { Deliverable, Questionnaire, Rag, Score } from './types';
+import type { AiRecs, Deliverable, Questionnaire, Rag, Score } from './types';
 
 const C = {
   dark: '12302D', teal: '0F766E', soft: 'A8DAD3', sand: 'E8DCC6', bg: 'F7F3EC', card: 'FFFDF9', ink: '1F2A29', mut: '6E6A60',
@@ -46,7 +46,8 @@ async function wheelPng(phase: string, groups: Deliverable[], answers: Record<st
   } finally { root.unmount(); host.remove(); }
 }
 
-export async function exportPptx(q: Questionnaire, groups: Deliverable[], bank: Bank, sc: Scoring) {
+export async function exportPptx(q: Questionnaire, groups: Deliverable[], bank: Bank, sc: Scoring, ai?: AiRecs | null) {
+  const aiBy = new Map((ai?.items || []).map(r => [r.key, r]));
   const PptxGenJS = (await import('pptxgenjs')).default;
   const pptx = new PptxGenJS();
   pptx.layout = 'LAYOUT_WIDE'; // 13.33 × 7.5 in
@@ -211,7 +212,7 @@ export async function exportPptx(q: Questionnaire, groups: Deliverable[], bank: 
 
     // 6. Recommendations, two deliverables per slide
     for (let i = 0; i < flagged.length; i += 2) {
-      const s = slide('Recommendations', flagged.length > 2 ? `Specific actions (${i / 2 + 1} of ${Math.ceil(flagged.length / 2)})` : 'Specific actions');
+      const s = slide(aiBy.size ? 'Recommendations · AI-written' : 'Recommendations', flagged.length > 2 ? `Specific actions (${i / 2 + 1} of ${Math.ceil(flagged.length / 2)})` : 'Specific actions');
       flagged.slice(i, i + 2).forEach((g, j) => {
         const r = st(g) as 'R' | 'A', y = 1.45 + j * 2.8;
         s.addShape(pptx.ShapeType.roundRect, { x: 0.6, y, w: W - 1.2, h: 2.6, rectRadius: 0.12, fill: { color: C.card }, line: { color: C.line } });
@@ -228,15 +229,18 @@ export async function exportPptx(q: Questionnaire, groups: Deliverable[], bank: 
         const open = g.qs.filter(id => !A[id]);
         const found = weak.map(id => ({ text: `${RAG_NAME[SCORE_RAG[A[id] as Score]]} (${A[id]}): ${clip(bank.byId.get(id)?.q || '', 150)}`,
           options: { breakLine: true, bullet: { indent: 10 }, color: A[id] === 1 ? C.R : 'B47A00' } }));
+        const rec = aiBy.get(g.k);
+        if (rec?.finding) found.unshift({ text: clip(rec.finding, 260), options: { breakLine: true, color: C.ink, bold: true } as any });
         const remark = q.remarks[g.k]?.trim();
         if (remark) found.push({ text: `Reviewer note: ${clip(remark, 160)}`, options: { breakLine: true, bullet: { indent: 10 }, color: C.mut } });
         s.addText('What we found', { x: 0.9, y: y + 0.85, w: 5.6, h: 0.3, fontFace: FONT, fontSize: 11, bold: true, color: C.ink });
         s.addText(found.length ? found : [{ text: 'No individual answer below Green.', options: { color: C.mut } }],
           { x: 0.9, y: y + 1.13, w: 5.6, h: 1.4, fontFace: FONT, fontSize: 9.5, valign: 'top', paraSpaceAfter: 3, fit: 'shrink' });
 
-        const acts = weak.map(id => toAction(bank.byId.get(id)?.q || ''));
-        if (open.length) acts.push(`Complete the assessment: ${plural(open.length, 'question')} for this deliverable ${open.length === 1 ? 'is' : 'are'} still unanswered.`);
-        acts.push(r === 'R'
+        const acts = rec?.actions.length ? rec.actions.map(a => `${a.action} (${a.owner}, ${a.timing.charAt(0).toLowerCase() + a.timing.slice(1)})`)
+          : weak.map(id => toAction(bank.byId.get(id)?.q || ''));
+        if (!rec && open.length) acts.push(`Complete the assessment: ${plural(open.length, 'question')} for this deliverable ${open.length === 1 ? 'is' : 'are'} still unanswered.`);
+        if (!rec) acts.push(r === 'R'
           ? `Agree a recovery plan with the ${g.sub} lead this week and track it at every steering meeting until it is Green.`
           : `Track progress with the ${g.sub} lead and confirm it is Green before the next gate.`);
         s.addText('Recommended actions', { x: 6.8, y: y + 0.85, w: 5.8, h: 0.3, fontFace: FONT, fontSize: 11, bold: true, color: C.ink });

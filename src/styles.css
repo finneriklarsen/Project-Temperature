@@ -401,3 +401,10 @@ input[type=color]::-webkit-color-swatch-wrapper{padding:0}input[type=color]::-we
 
 .deck-list{margin:4px 0 16px;padding-left:20px;display:grid;gap:6px}.deck-list li::marker{color:var(--y)}
 .btn-row{display:grid;gap:10px;margin-top:12px}
+
+/* AI recommendations in the answer-detail panel */
+.d-ai { margin: 14px 0; padding: 12px 14px; border-radius: 12px; background: color-mix(in srgb, var(--accent, #0F766E) 8%, transparent); border: 1px solid color-mix(in srgb, var(--accent, #0F766E) 25%, transparent); }
+.d-ai h4 { margin: 0 0 6px; display: flex; align-items: center; gap: 8px; }
+.d-ai ol { margin: 8px 0; padding-left: 20px; }
+.d-ai li { margin: 4px 0; }
+.ai-tag { font-size: 10px; font-weight: 700; letter-spacing: .06em; padding: 2px 6px; border-radius: 6px; background: #4F46E5; color: #fff; }
