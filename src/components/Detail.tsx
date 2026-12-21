@@ -1,11 +1,11 @@
 import { RAG_NAME, SCORE_RAG, areaLabel, status, type Bank, type Scoring } from '../lib/bank';
-import type { Deliverable, Score } from '../lib/types';
+import type { AiRec, Deliverable, Score } from '../lib/types';
 import { Sheet } from './ui';
 
 /** Shows the answers and remarks behind one deliverable's RAG status. */
-export function Detail({ g, label, answers, remarks, bank, scoring, onClose, onEdit }: {
+export function Detail({ g, label, answers, remarks, bank, scoring, onClose, onEdit, rec }: {
   g: Deliverable | null; label?: string; answers: Record<string, Score>; remarks: Record<string, string>;
-  bank: Bank; scoring: Scoring; onClose: () => void; onEdit?: (g: Deliverable) => void;
+  bank: Bank; scoring: Scoring; onClose: () => void; onEdit?: (g: Deliverable) => void; rec?: AiRec;
 }) {
   const st = g ? status(g, answers, scoring) : null;
   const vals = g ? (g.qs.map(i => answers[i]).filter(Boolean) as number[]) : [];
@@ -32,6 +32,12 @@ export function Detail({ g, label, answers, remarks, bank, scoring, onClose, onE
         </ol>
         <h4>Observations / remarks</h4>
         <p className="d-rem">{remarks[g.k] || <span className="mut">No remark entered.</span>}</p>
+        {rec && <div className="d-ai">
+          <h4>AI recommendations <span className="ai-tag">AI</span></h4>
+          <p>{rec.finding}</p>
+          <ol>{rec.actions.map((a, i) => <li key={i}>{a.action} <span className="mut small">({a.owner} · {a.timing})</span></li>)}</ol>
+          <p className="mut small">Written by AI from the answers above. Check before acting on them.</p>
+        </div>}
         {onEdit && <button className="btn wide" onClick={() => onEdit(g)}>Change these answers</button>}
       </div>}
     </Sheet>

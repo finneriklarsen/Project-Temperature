@@ -134,3 +134,20 @@ create policy "admin update" on public.questionnaires for update using (public.i
 
 -- PowerPoint: remember whether the user asked for a presentation when the questionnaire is complete.
 alter table public.questionnaires add column if not exists deck boolean not null default false;
+
+-- AI-written recommendations ------------------------------------------------
+-- The latest AI recommendations for a questionnaire, saved so they are not regenerated
+-- every time (shape: { sig, model, at, items: [{ key, finding, actions: [{ action, owner, timing }] }] }).
+alter table public.questionnaires add column if not exists ai_recs jsonb;
+
+-- One row per call to the "recommend" Edge Function, for the per-user daily limit.
+create table if not exists public.ai_requests (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references auth.users on delete cascade,
+  items int not null default 0,
+  created_at timestamptz not null default now()
+);
+create index if not exists ai_requests_user_idx on public.ai_requests (user_id, created_at desc);
+alter table public.ai_requests enable row level security;
+drop policy if exists "admins read ai requests" on public.ai_requests;
+create policy "admins read ai requests" on public.ai_requests for select using (public.is_admin());

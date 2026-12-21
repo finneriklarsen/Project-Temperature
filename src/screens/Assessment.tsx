@@ -9,7 +9,8 @@ import { AREAS, PHASES, RAG_NAME, areaLabel, progress, selectGroups, status, sta
 import { exportXlsx } from '../lib/exportXlsx';
 import { saveFile, tap } from '../lib/platform';
 import { useApp } from '../lib/store';
-import type { Questionnaire, Score, SurveyType } from '../lib/types';
+import type { AiRecs, Questionnaire, Score, SurveyType } from '../lib/types';
+import { aiAvailable, currentRecs, flaggedItems, getAiRecs } from '../lib/aiRecs';
 import { Setup, type Draft } from './Setup';
 
 type Step = 'setup' | 'questions' | 'results';
@@ -45,9 +46,17 @@ export function Assessment({ initial, startStep = 'questions', views, onClose }:
     if (IS_PREVIEW) return toast('PowerPoint export works in the installed app and website. Downloads are blocked in this preview.');
     setDeckBusy(true);
     try {
+      const groupsNow = selectGroups(bank, cur);
+      let recs: AiRecs | null = null;
+      if (config.features.aiRecommendations && aiAvailable()) {
+        try {
+          if (!currentRecs(cur, groupsNow, bank, sc) && flaggedItems(cur, groupsNow, bank, sc).length) toast('Writing AI recommendations for the Red and Amber items…');
+          recs = await getAiRecs(cur, groupsNow, bank, sc, saved => setQ(x => ({ ...x, ai_recs: saved.ai_recs })));
+        } catch (e: any) { toast('AI recommendations unavailable (' + (e.message || 'error') + '). Using standard recommendations.', 'err'); }
+      }
       const { exportPptx } = await import('../lib/exportPptx');
-      await exportPptx(cur, selectGroups(bank, cur), bank, sc);
-      toast('PowerPoint presentation ready.', 'ok');
+      await exportPptx(cur, groupsNow, bank, sc, recs);
+      toast(recs ? 'PowerPoint presentation ready, with AI-written recommendations.' : 'PowerPoint presentation ready.', 'ok');
     } catch (e: any) { toast('Could not create the presentation: ' + (e.message || 'error'), 'err'); } finally { setDeckBusy(false); }
   };
 
@@ -179,7 +188,8 @@ function Results({ q, groups, views, onEdit, onDeck, deckBusy }: { q: Questionna
           );
         }) : <p className="empty">No remarks yet, and no Red or Amber deliverables.</p>)}
         <p className="mut small tap-hint">Tap any deliverable to see the answers behind its color.</p>
-        <Detail g={pick?.g || null} label={pick?.label} answers={q.answers} remarks={q.remarks} bank={bank} scoring={sc} onClose={() => setPick(null)}
+        <Detail g={pick?.g || null} label={pick?.label} answers={q.answers} remarks={q.remarks} bank={bank} scoring={sc}
+          rec={pick?.g && config.features.aiRecommendations ? currentRecs(q, groups, bank, sc)?.items.find(r => r.key === pick.g.k) : undefined} onClose={() => setPick(null)}
           onEdit={onEdit && (g => { setPick(null); onEdit(g); })} />
         {config.features.interventionCatalogue && <div className="card mut">Intervention catalog: coming soon.</div>}
         <div className="btn-row">

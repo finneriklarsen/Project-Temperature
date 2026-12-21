@@ -57,6 +57,22 @@ With no Supabase keys in `.env`, the app runs in **demo mode**: accounts and que
    ```
    After that you can grant admin to others from the admin panel.
 
+### AI-written recommendations (optional)
+
+The PowerPoint presentation and the answer-detail panel can use recommendations written by Claude for every Red and Amber deliverable. They run in a Supabase Edge Function (`supabase/functions/recommend`), so the Anthropic API key never reaches the app or website. Without it, the app keeps the built-in rule-based recommendations.
+
+1. Create an API key in the [Claude Console](https://platform.claude.com) (Settings → API keys).
+2. Install the [Supabase CLI](https://supabase.com/docs/guides/cli), then from this folder:
+   ```bash
+   supabase login
+   supabase link --project-ref <your-project-ref>
+   supabase secrets set ANTHROPIC_API_KEY=sk-ant-...
+   supabase functions deploy recommend
+   ```
+3. Optional: `supabase secrets set AI_DAILY_LIMIT=20` changes how many AI requests each user can make per day (default 20).
+
+The function uses Claude Opus 5.5. Recommendations are saved on the questionnaire and only regenerated when the answers or remarks behind the Red and Amber items change. You can switch the feature off in the admin panel under "AI-written recommendations".
+
 ## Website hosting (GitHub Pages)
 
 `.github/workflows/deploy-website.yml` builds the site and publishes it on every push to `main`.

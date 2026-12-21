@@ -1,4 +1,4 @@
-import type { AppConfig, Profile, Question, Questionnaire } from '../lib/types';
+import type { AiRec, AppConfig, Profile, Question, Questionnaire } from '../lib/types';
 
 export interface SignUpResult { needsConfirmation: boolean; demoCode?: string }
 
@@ -27,7 +27,15 @@ export interface Backend {
   listUsers(): Promise<Profile[]>;
   setAdmin(id: string, on: boolean): Promise<void>;
   unlockAdmin?(code: string): Promise<boolean>;
+  /** AI-written recommendations for Red and Amber items (Supabase Edge Function). Absent in demo mode. */
+  recommend?(req: RecommendRequest): Promise<{ model: string; items: AiRec[]; partial?: boolean }>;
 }
+
+export interface RecommendItem {
+  key: string; deliverable: string; phase: string; area: string; workstream: string; status: 'Red' | 'Amber';
+  weak: { question: string; answer: 'Red' | 'Amber' }[]; unanswered: number; remark?: string;
+}
+export interface RecommendRequest { questionnaire: string; reviewType: string; phases: string[]; items: RecommendItem[] }
 
 export const uid = () =>
   (globalThis.crypto && 'randomUUID' in crypto) ? crypto.randomUUID()

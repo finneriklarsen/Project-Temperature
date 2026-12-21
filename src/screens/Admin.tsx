@@ -94,6 +94,7 @@ function LiveSettings() {
         <h4>Features</h4>
         <Toggle label="Excel export" on={c.features.excelExport} set={v => change(x => ({ ...x, features: { ...x.features, excelExport: v } }))} />
         <Toggle label="PowerPoint presentation" on={c.features.pptExport} set={v => change(x => ({ ...x, features: { ...x.features, pptExport: v } }))} />
+        <Toggle label="AI-written recommendations" on={c.features.aiRecommendations} set={v => change(x => ({ ...x, features: { ...x.features, aiRecommendations: v } }))} />
         <Toggle label="Intervention catalog (placeholder)" on={c.features.interventionCatalogue} set={v => change(x => ({ ...x, features: { ...x.features, interventionCatalogue: v } }))} />
         <Toggle label="Allow new sign-ups" on={c.features.signups} set={v => change(x => ({ ...x, features: { ...x.features, signups: v } }))} />
       </section>

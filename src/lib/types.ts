@@ -21,9 +21,15 @@ export interface Questionnaire {
   locked_at?: string | null;
   /** The user asked for a PowerPoint presentation when the questionnaire is complete. */
   deck?: boolean;
+  /** Saved AI-written recommendations (Supabase only); regenerated when the answers behind them change. */
+  ai_recs?: AiRecs | null;
   created_at: string;
   updated_at: string;
 }
+
+export interface AiAction { action: string; owner: string; timing: string }
+export interface AiRec { key: string; finding: string; actions: AiAction[] }
+export interface AiRecs { sig: string; model: string; at: string; items: AiRec[] }
 
 export interface Profile { id: string; email: string; full_name?: string; is_admin: boolean; created_at?: string }
 
@@ -33,7 +39,7 @@ export interface AppConfig {
   announcement: { on: boolean; text: string; tone: 'info' | 'warn' };
   maintenance: { on: boolean; text: string };
   scoring: { greenMin: number; redMax: number };
-  features: { interventionCatalogue: boolean; excelExport: boolean; pptExport: boolean; signups: boolean };
+  features: { interventionCatalogue: boolean; excelExport: boolean; pptExport: boolean; aiRecommendations: boolean; signups: boolean };
   landing: { title: string; subtitle: string; cta: string };
 }
 
@@ -43,7 +49,7 @@ export const DEFAULT_CONFIG: AppConfig = {
   announcement: { on: false, text: '', tone: 'info' },
   maintenance: { on: false, text: 'We are making improvements. Back shortly.' },
   scoring: { greenMin: 4.33, redMax: 2.34 },
-  features: { interventionCatalogue: false, excelExport: true, pptExport: true, signups: true },
+  features: { interventionCatalogue: false, excelExport: true, pptExport: true, aiRecommendations: true, signups: true },
   landing: {
     title: 'Program assurance, made clear.',
     subtitle: 'Score every phase and workstream in minutes. See confidence at a glance, share the findings and keep every review on record.',
