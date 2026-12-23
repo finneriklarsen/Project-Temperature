@@ -17,6 +17,7 @@ const RENAMES: [RegExp, string][] = [
   [/\bPost Go-Live Support Model\b/g, 'Hypercare Model'],
   [/\|Post Go Live Support$/g, '|Hypercare'],
   [/\(Sys Integration\)/g, '(System Integration Test)'],
+  [/\bRequirements Traceability Matrix\b/g, 'Requirements Catalog'],
 ];
 export function toUS(s: string): string {
   for (const [re, to] of RENAMES) s = s.replace(re, to);
