@@ -9,7 +9,10 @@ const MAP: [string, string][] = [
 ];
 const RE = new RegExp(`\\b(${MAP.map(m => m[0]).join('|')})\\b`, 'gi');
 const TO = new Map(MAP);
+/** Renamed names: data saved under the old name follows the new one. */
+const RENAMES: [RegExp, string][] = [[/\bProgram Management\b/g, 'Project Management']];
 export function toUS(s: string): string {
+  for (const [re, to] of RENAMES) s = s.replace(re, to);
   return s.replace(RE, w => {
     const us = TO.get(w.toLowerCase())!;
     return w === w.toUpperCase() ? us.toUpperCase() : w[0] === w[0].toUpperCase() ? us[0].toUpperCase() + us.slice(1) : us;

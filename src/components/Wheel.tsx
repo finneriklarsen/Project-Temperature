@@ -11,7 +11,7 @@ const sec = (a0: number, a1: number, r0: number, r1: number) =>
 const arc = (r: number, a0: number, a1: number, cw: boolean) => `M${P(pt(r, a0))}A${r} ${r} 0 0 ${cw ? 1 : 0} ${P(pt(r, a1))}`;
 const COL: Record<string, string> = { R: 'var(--r)', A: 'var(--a)', G: 'var(--g)' };
 const ZONES: [string, number, number, boolean][] = [
-  ['Program Management', 180, 270, true], ['Business Solutions', 270, 360, true],
+  ['Project Management', 180, 270, true], ['Business Solutions', 270, 360, true],
   ['Technical Delivery', 0, 90, false], ['Implementation', 90, 180, false],
 ];
 
