@@ -180,8 +180,8 @@
       "d": "Test Plan"
      },
      {
-      "label": "Product Test & UAT Scenarios (Sys Integration)",
-      "d": "Production Test & UAT Scenarios (Sys Integration)"
+      "label": "Product Test & UAT Scenarios (System Integration Test)",
+      "d": "Production Test & UAT Scenarios (System Integration Test)"
      }
     ],
     "Build": [
