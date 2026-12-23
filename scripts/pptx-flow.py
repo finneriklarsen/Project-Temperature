@@ -1,0 +1,73 @@
+"""Turn a one-slide PowerPoint flowchart into JSON for the Introduction tab.
+
+Usage: python3 scripts/pptx-flow.py <unzipped>/ppt/slides/slide1.xml src/data/flows/<phase>.json
+Units are EMU / 10000. Text goes through WORDING so it matches the question bank (US English, current terms).
+"""
+import re, json, sys
+from xml.etree import ElementTree as ET
+ns={'a':'http://schemas.openxmlformats.org/drawingml/2006/main','p':'http://schemas.openxmlformats.org/presentationml/2006/main'}
+A='{%s}'%ns['a']; P='{%s}'%ns['p']
+root=ET.parse(sys.argv[1]).getroot()
+tree=root.find('.//p:cSld/p:spTree',ns)
+S=10000  # emu -> units
+out={'shapes':[],'lines':[]}
+def xf(sp, off=(0,0)):
+    x=sp.find('.//a:xfrm',ns)
+    if x is None: return None
+    o=x.find('a:off',ns); e=x.find('a:ext',ns)
+    return dict(x=int(o.get('x'))/S, y=int(o.get('y'))/S, w=int(e.get('cx'))/S, h=int(e.get('cy'))/S,
+                rot=int(x.get('rot','0'))/60000, fh=x.get('flipH')=='1', fv=x.get('flipV')=='1')
+def color(el):
+    if el is None: return None
+    sf=el.find('a:solidFill',ns)
+    if sf is None: return 'none' if el.find('a:noFill',ns) is not None else None
+    c=sf[0]; return c.get('val')
+for el in tree:
+    tag=el.tag.split('}')[1]
+    if tag=='grpSp': print('GROUP!', file=sys.stderr)
+    if tag=='sp':
+        name=el.find('.//p:cNvPr',ns).get('name')
+        if 'Placeholder' in name: continue
+        g=xf(el); sppr=el.find('p:spPr',ns)
+        geom=sppr.find('a:prstGeom',ns); prst=geom.get('prst') if geom is not None else 'rect'
+        fill=color(sppr); ln=sppr.find('a:ln',ns); lnc=color(ln) if ln is not None else None
+        dash=ln.find('a:prstDash',ns).get('val') if ln is not None and ln.find('a:prstDash',ns) is not None else None
+        paras=[]; sz=None
+        for p in el.findall('.//a:p',ns):
+            t=''.join(r.text or '' for r in p.iter(A+'t'))
+            bu=p.find('a:pPr/a:buChar',ns) is not None or p.find('a:pPr/a:buAutoNum',ns) is not None
+            for r in p.iter(A+'rPr'):
+                if r.get('sz'): sz=int(r.get('sz'))/100
+            if t.strip(): paras.append(('• ' if bu else '')+re.sub(r'\s+',' ',t).strip())
+        out['shapes'].append(dict(**g, prst=prst, fill=fill, line=lnc, dash=dash, text=paras, sz=sz, name=name))
+    if tag=='cxnSp':
+        g=xf(el); sppr=el.find('p:spPr',ns); prst=sppr.find('a:prstGeom',ns).get('prst')
+        adj={gd.get('name'):int(gd.get('fmla').split()[1]) for gd in sppr.findall('a:prstGeom/a:avLst/a:gd',ns)}
+        ln=sppr.find('a:ln',ns); c=color(ln) if ln is not None else None
+        dash=ln.find('a:prstDash',ns).get('val') if ln is not None and ln.find('a:prstDash',ns) is not None else None
+        head=ln.find('a:headEnd',ns).get('type') if ln is not None and ln.find('a:headEnd',ns) is not None else None
+        tail=ln.find('a:tailEnd',ns).get('type') if ln is not None and ln.find('a:tailEnd',ns) is not None else None
+        if c is None:
+            st=el.find('p:style/a:lnRef',ns); c=st[0].get('val') if st is not None and len(st) else None
+        out['lines'].append(dict(**g, prst=prst, adj=adj, color=c, dash=dash, head=head, tail=tail))
+WORDING = [
+    ('prioritised', 'prioritized'), ('Customised', 'Customized'),
+    ('Requirements traceability matrix', 'Requirements Catalog'),
+    ('Programme and project sanction', 'Project sanction'), ('Programme', 'Project'), ('Program ', 'Project '),
+]
+def word(t):
+    for a, b in WORDING: t = t.replace(a, b)
+    return t
+for sh in out['shapes']:
+    sh['text'] = [word(t) for t in sh['text']]
+    sh['kind'] = {'accent2': 'head', 'accent3': 'lane'}.get(sh['fill'], 'box')
+    for k in ('fill', 'line', 'dash', 'name'): sh.pop(k, None)
+for l in out['lines']:
+    l['kind'] = 'sep' if l['prst'] == 'line' else ('dash' if l['dash'] else 'flow')
+    for k in ('color', 'dash', 'head'): l.pop(k, None)
+    l['tail'] = bool(l['tail'] and l['tail'] != 'none')
+r2 = lambda v: round(v, 1) if isinstance(v, float) else v
+out = {k: [{kk: r2(vv) for kk, vv in o.items() if vv not in (False, 0.0, {}, None) or kk in ('x', 'y', 'w', 'h')} for o in v] for k, v in out.items()}
+json.dump(out, open(sys.argv[2], 'w'), separators=(',', ':'))
+from collections import Counter
+print(len(out['shapes']), 'shapes,', len(out['lines']), 'lines')

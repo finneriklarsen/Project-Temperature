@@ -7,6 +7,7 @@ import { AdminGate, AdminPanel } from './screens/Admin';
 import { Assessment } from './screens/Assessment';
 import { Auth } from './screens/Auth';
 import { Home } from './screens/Home';
+import { Intro } from './screens/Intro';
 import { Landing } from './screens/Landing';
 import { Previous } from './screens/Previous';
 import { Profile } from './screens/Profile';
@@ -50,8 +51,9 @@ export function App() {
   return <>{banner}{body}<AdminGate /><AdminPanel /><Toasts /></>;
 }
 
-type Tab = 'new' | 'previous' | 'profile';
+type Tab = 'intro' | 'new' | 'previous' | 'profile';
 const ICONS: Record<Tab, JSX.Element> = {
+  intro: <><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7.5v.5" /></>,
   new: <path d="M12 5v14M5 12h14" />,
   previous: <><path d="M4 6h16M4 12h16M4 18h10" /></>,
   profile: <><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></>,
@@ -63,10 +65,10 @@ function Shell({ theme, setTheme, onSite }: { theme: string; setTheme: (t: strin
   const [open, setOpen] = useState<{ q: Questionnaire; step?: 'setup' | 'questions' | 'results'; views?: string[] } | null>(null);
   const [refresh, setRefresh] = useState(0);
   const secret = useSecretTaps(() => setAdminGate(true));
-  const tabs: [Tab, string][] = [['new', 'New'], ['previous', 'Previous questionnaires'], ['profile', 'Profile']];
+  const tabs: [Tab, string][] = [['intro', 'Introduction'], ['new', 'New'], ['previous', 'Previous questionnaires'], ['profile', 'Profile']];
 
   return (
-    <div className={"shell" + (open ? " in-assess" : "")}>
+    <div className={"shell" + (open ? " in-assess" : "") + (!open && tab === 'intro' ? " in-intro" : "")}>
       <aside className="side">
         <div className="brand" onClick={secret}><Logo /><span>{config.appName}</span></div>
         <nav className="tabbar">
@@ -87,6 +89,7 @@ function Shell({ theme, setTheme, onSite }: { theme: string; setTheme: (t: strin
         {open
           ? <Assessment key={open.q.id} initial={open.q} startStep={open.step} views={open.views} onClose={() => { setOpen(null); setTab('previous'); setRefresh(r => r + 1); }} />
           : <div key={tab} className="tab-page">
+              {tab === 'intro' && <Intro />}
               {tab === 'new' && <Home open={(q, step, views) => setOpen({ q, step, views })} />}
               {tab === 'previous' && <Previous refreshKey={refresh} open={(q, step) => setOpen({ q, step })} />}
               {tab === 'profile' && <Profile theme={theme} setTheme={setTheme} />}

@@ -120,7 +120,7 @@ textarea{resize:vertical;min-height:64px;margin-top:10px;background:var(--bg)}
 .side .brand{display:none}
 .side{position:fixed;left:0;right:0;bottom:0;z-index:40;background:color-mix(in srgb,var(--card) 85%,transparent);backdrop-filter:saturate(1.6) blur(18px);-webkit-backdrop-filter:saturate(1.6) blur(18px);border-top:1px solid var(--line);padding-bottom:var(--sb)}
 .side-foot{display:none}
-.tabbar{display:grid;grid-template-columns:repeat(3,1fr)}
+.tabbar{display:grid;grid-template-columns:repeat(4,1fr)}
 .tabbar button{border:0;background:none;display:grid;justify-items:center;gap:3px;padding:9px 4px 8px;font-size:11.5px;font-weight:550;color:var(--mut);transition:color .2s}
 .tabbar button svg{transition:transform .25s var(--ease)}
 .tabbar button.on{color:var(--ink)}
@@ -408,3 +408,28 @@ input[type=color]::-webkit-color-swatch-wrapper{padding:0}input[type=color]::-we
 .d-ai ol { margin: 8px 0; padding-left: 20px; }
 .d-ai li { margin: 4px 0; }
 .ai-tag { font-size: 10px; font-weight: 700; letter-spacing: .06em; padding: 2px 6px; border-radius: 6px; background: #4F46E5; color: #fff; }
+
+/* Introduction: phase flowcharts */
+.intro h1{font-size:28px;margin-bottom:6px}
+.intro-tabs{margin-top:14px}
+.intro-h{font-size:18px;margin:18px 0 8px}
+.flow{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
+.flow-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid var(--line)}
+.flow-bar .tag{min-height:34px;min-width:40px;justify-content:center}
+.flow-scroll{overflow:auto;max-height:calc(100dvh - 260px);min-height:320px;-webkit-overflow-scrolling:touch;background:var(--bg)}
+.flow svg{display:block;height:auto}
+.f-sep{stroke:var(--y2);stroke-width:.6;stroke-dasharray:3 2}
+.f-flow{fill:none;stroke:var(--y);stroke-width:.6}
+.f-dash{fill:none;stroke:var(--mut);stroke-width:.5;stroke-dasharray:1.5 1.2}
+.fa{fill:var(--y)}.fd{fill:var(--mut)}
+.f-head{fill:var(--a)}
+.f-lane{fill:var(--y)}
+.f-box{fill:var(--soft);stroke:var(--line);stroke-width:.4}
+.f-t{width:100%;height:100%;display:flex;flex-direction:column;justify-content:center;line-height:1.12;color:var(--ink);font-family:var(--font);overflow:visible}
+.f-t p{margin:0}
+.f-t p.bu{padding-left:.9em;text-indent:-.9em}
+.f-t p.bu::before{content:'•';display:inline-block;width:.9em;text-indent:0}
+.f-t-head{align-items:center;font-weight:700;color:#1f2a29}
+.f-t-lane{color:#fff;font-weight:600}
+.intro-empty{margin-top:14px}
+@media (min-width:900px){.in-intro .main{max-width:1320px}}
