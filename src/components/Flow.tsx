@@ -19,12 +19,43 @@ function linePoints(l: FlowLine): [number, number][] {
   return pts.map(([x, y]) => [l.x + cx + (x - cx) * c - (y - cy) * s, l.y + cy + (x - cx) * s + (y - cy) * c]);
 }
 
+/** Shrink the font (down to 65%) until the text is estimated to fit the box, for names longer than the slide's. */
+function fitFont(s: FlowShape, base: number) {
+  if (s.kind !== 'box' || s.nowrap) return base;
+  for (let f = base; f >= base * 0.65; f -= base * 0.05) {
+    const per = Math.max(1, (s.w - 5) / (f * 0.5));
+    const need = s.text.reduce((n, t) => n + Math.ceil(t.length / per), 0);
+    if (need * f * 1.12 <= s.h + f * 0.3) return f;
+  }
+  return base * 0.65;
+}
 const PT = 1.27 * 0.95; // one point in slide units (EMU / 10000), a touch smaller because Comic Neue runs wider than the slide font
 
 const FIT_TEXT = { G: 'Named as in the question bank', A: 'Related to a bank deliverable shown in another box', R: 'Not in the question bank' };
 
-export function Flow({ data, title, check, missing }: { data: FlowData; title: string; check?: Record<string, Fit>; missing?: string[] }) {
-  const [showCheck, setShowCheck] = useState(true);
+const norm = (t: string) => t.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, ' ').trim();
+
+type Props = {
+  data: FlowData; title: string; check?: Record<string, Fit>; missing?: string[];
+  /** Handover: outputs the next phase takes in (null: no next flowchart yet), inputs that come from the previous phase (null: first phase). */
+  carried?: string[] | null; sourced?: string[] | null; prevName?: string; nextName?: string;
+};
+
+export function Flow({ data, title, check, missing, carried, sourced, prevName, nextName }: Props) {
+  const [mode, setMode] = useState<'bank' | 'handover' | null>(check ? 'bank' : null);
+  const showCheck = mode === 'bank';
+  const hand = mode === 'handover';
+  const outX = useMemo(() => Math.max(...data.shapes.filter(s => s.kind === 'head').map(s => s.x)) - 5, [data]);
+  const carriedSet = useMemo(() => carried && new Set(carried.map(norm)), [carried]);
+  const sourcedSet = useMemo(() => sourced && new Set(sourced.map(norm)), [sourced]);
+  const outLines = useMemo(() => [...new Set(data.shapes.filter(s => s.kind === 'box' && s.x >= outX).flatMap(s => s.text.map(t => t.replace(/^• /, ''))))], [data, outX]);
+  const inLines = useMemo(() => [...new Set(data.shapes.filter(s => s.kind === 'box' && s.x < outX).flatMap(s => s.text.map(t => t.replace(/^• /, ''))))], [data, outX]);
+  /** Handover mark for one line of a box: 'ok' carried/sourced, 'no' not, undefined when there is nothing to compare with. */
+  const handMark = (s: FlowShape, t: string) => {
+    if (!hand || s.kind !== 'box') return undefined;
+    const set = s.x >= outX ? carriedSet : sourcedSet;
+    return set ? (set.has(norm(t.replace(/^• /, ''))) ? 'ok' : 'no') : undefined;
+  };
   const [zoom, setZoom] = useState<number | 'fit'>(1.5); // pixels per slide unit, or fit to width
   const box = useMemo(() => {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -39,7 +70,8 @@ export function Flow({ data, title, check, missing }: { data: FlowData; title: s
       <div className="flow-bar">
         <span className="mut small">Scroll or drag to move around. Use the buttons to zoom.</span>
         <div className="row">
-          {check && <button className={'tag' + (showCheck ? ' on' : '')} aria-pressed={showCheck} onClick={() => setShowCheck(v => !v)}>Bank check</button>}
+          {check && <button className={'tag' + (showCheck ? ' on' : '')} aria-pressed={showCheck} onClick={() => setMode(m => (m === 'bank' ? null : 'bank'))}>Bank check</button>}
+          {(carried !== undefined || sourced !== undefined) && <button className={'tag' + (hand ? ' on' : '')} aria-pressed={hand} onClick={() => setMode(m => (m === 'handover' ? null : 'handover'))}>Handover check</button>}
           <button className="tag" aria-label="Zoom out" onClick={() => setZoom(z => Math.max(0.75, (z === 'fit' ? 1.25 : z) - 0.25))}>−</button>
           <button className={'tag' + (zoom === 'fit' ? ' on' : '')} onClick={() => setZoom('fit')}>Fit</button>
           <button className="tag" aria-label="Zoom in" onClick={() => setZoom(z => Math.min(3, (z === 'fit' ? 1 : z) + 0.25))}>+</button>
@@ -53,9 +85,11 @@ export function Flow({ data, title, check, missing }: { data: FlowData; title: s
           </defs>
           {data.lines.filter(l => l.kind === 'sep').map((l, i) => <line key={'s' + i} className="f-sep" x1={l.x} y1={l.y} x2={l.x + l.w} y2={l.y + l.h} />)}
           {data.shapes.map((s, i) => {
-            const fs = (s.sz || 5.44) * PT;
+            const fs = fitFont(s, (s.sz || 5.44) * PT);
             const fit = showCheck && s.kind === 'box' ? check?.[s.text[0]] : undefined;
-            const cls = 'f-' + s.kind + (fit ? ' fit-' + fit.s : '');
+            const marks = s.text.map(t => handMark(s, t));
+            const boxMark = s.x >= outX && marks.length && marks.every(m => m) ? (marks.every(m => m === 'ok') ? 'G' : marks.every(m => m === 'no') ? 'R' : 'A') : undefined;
+            const cls = 'f-' + s.kind + (fit ? ' fit-' + fit.s : boxMark ? ' fit-' + boxMark : '');
             const shape = s.prst === 'homePlate'
               ? <path className={cls} d={`M${s.x} ${s.y}H${s.x + s.w - s.h / 2}L${s.x + s.w} ${s.y + s.h / 2}L${s.x + s.w - s.h / 2} ${s.y + s.h}H${s.x}z`} />
               : <rect className={cls} x={s.x} y={s.y} width={s.w} height={s.h} rx={s.kind === 'box' ? 1.5 : 1} />;
@@ -65,7 +99,7 @@ export function Flow({ data, title, check, missing }: { data: FlowData; title: s
                 {shape}
                 <foreignObject x={s.x} y={s.y} width={s.w} height={s.h}>
                   <div className={'f-t f-t-' + s.kind} style={{ fontSize: fs, paddingInline: s.kind === 'head' ? 0 : 2.5, whiteSpace: s.nowrap ? 'nowrap' : undefined }}>
-                    {s.text.map((t, j) => <p key={j} className={t.startsWith('• ') ? 'bu' : ''}>{t.replace(/^• /, '')}</p>)}
+                    {s.text.map((t, j) => <p key={j} className={(t.startsWith('• ') ? 'bu' : '') + (marks[j] ? ' h-' + marks[j] : '')}>{t.replace(/^• /, '')}</p>)}
                   </div>
                 </foreignObject>
               </g>
@@ -77,6 +111,26 @@ export function Flow({ data, title, check, missing }: { data: FlowData; title: s
           ))}
         </svg>
       </div>
+      {hand && (
+        <div className="flow-check">
+          <div className="flow-legend">
+            <span><i className="sw fit-G" />Output picked up by {nextName || 'the next phase'}</span>
+            <span><i className="sw fit-R" />Output not picked up</span>
+            <span><b className="h-key ok">✓</b>Input that {prevName || 'the previous phase'} produces</span>
+            <span><b className="h-key no">✗</b>Input with no matching output</span>
+          </div>
+          {carried === null && <p className="mut small" style={{ marginTop: 8 }}>{nextName || 'The next phase'} has no flowchart yet, so outputs are not checked.</p>}
+          {sourced === null && <p className="mut small" style={{ marginTop: 8 }}>This is the first phase, so inputs are not checked.</p>}
+          {carriedSet && <details open>
+            <summary>Outputs not picked up by {nextName} ({outLines.filter(t => !carriedSet.has(norm(t))).length})</summary>
+            <ul>{outLines.filter(t => !carriedSet.has(norm(t))).map(t => <li key={t}>{t}</li>)}</ul>
+          </details>}
+          {sourcedSet && <details open>
+            <summary>Inputs with no matching output in {prevName} ({inLines.filter(t => !sourcedSet.has(norm(t))).length})</summary>
+            <ul>{inLines.filter(t => !sourcedSet.has(norm(t))).map(t => <li key={t}>{t}</li>)}</ul>
+          </details>}
+        </div>
+      )}
       {check && showCheck && (
         <div className="flow-check">
           <div className="flow-legend">

@@ -1,5 +1,5 @@
 {
-  "_note": "Flowchart box text -> question bank deliverable name. The bank is the source of truth for naming. Applied by scripts/pptx-flow.py to every line that matches exactly (bullets included).",
+  "_note": "Flowchart box text -> question bank deliverable name. The bank is the source of truth for naming. Applied by scripts/pptx-flow.py to every line that matches exactly (bullets included). An empty value drops the line. Input aliases make a phase input use the same name as the previous phase output.",
   "Legacy systems landscape": "Legacy systems Landscape",
   "Release Plan & Roadmap": "Release Plan and Roadmap",
   "Project Governance structures": "Project Governance Structure",
@@ -47,5 +47,22 @@
   "SOD matrix": "SoD Report on Roles",
   "Draft procedures": "Draft operating and BCM procedures",
   "Detailed Training Plans": "Training Material",
-  "Work & resource plan": "Updated Project Plan"
+  "Work & resource plan": "Updated Project Plan",
+  "HLR (prioritized) & Business Requirements (BRD)": "High Level Requirements (prioritized) & Requirements (BRD)",
+  "Agreed process architecture list to level 4": "Agreed process architecture to Level 4",
+  "Requirements Catalog (RC)": "Requirements Catalog",
+  "Proof of Concepts": "Proofs of concept",
+  "Project governance structures": "Project Governance Structure",
+  "Business Case (Benefits)": "Business case",
+  "KPIs and basedline measures for benefits tracking": "KPIs and baselined measures for benefits tracking",
+  "Refined engagement strat": "Refined engagement strategy",
+  "Updated process architecture list": "Updated process architecture",
+  "Solution Blueprint": "Solution Design",
+  "Application & Infrastructure": "Application Decommission Scope",
+  "decommissioning - initial scope": "",
+  "Archiving technical extract": "Archiving technical extract design",
+  "Assembly test plan & approach (inc Scenarios/conditions/scripts)": "Test Plan",
+  "BI Detailed design document (incorporating detailed data model)": "Reporting Detailed Design Document",
+  "Legacy system risk doc": "Legacy system risk documents",
+  "Application & Infrastructure decommissioning scope/design": "Application & Infrastructure decommissioning scope & design"
 }

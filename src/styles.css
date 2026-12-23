@@ -445,3 +445,8 @@ input[type=color]::-webkit-color-swatch-wrapper{padding:0}input[type=color]::-we
 .sw.fit-R{background:color-mix(in srgb,var(--r) 18%,var(--card));border-color:var(--r)}
 .flow-check details{margin-top:8px}.flow-check summary{cursor:pointer;font-weight:600}
 .flow-check ul{margin:6px 0 0;padding-left:20px}
+.f-t p.h-ok::before,.f-t p.h-no::before{font-weight:700}
+.f-t p.bu.h-ok::before{content:'✓';color:var(--g)}
+.f-t p.bu.h-no::before{content:'✗';color:var(--r)}
+.f-t p.h-no:not(.bu){color:var(--r)}
+.h-key{display:inline-block;width:14px;text-align:center;font-size:15px}.h-key.ok{color:var(--g)}.h-key.no{color:var(--r)}
