@@ -69,8 +69,13 @@ def word(t):
         w = m.group(0); u = US[w.lower()]
         return u.upper() if w.isupper() else u[0].upper() + u[1:] if w[0].isupper() else u
     return re.sub(r'\b(' + '|'.join(sorted(US, key=len, reverse=True)) + r')\b', us, t, flags=re.I)
+NAMES = json.load(open(os.path.join(os.path.dirname(__file__), 'flow-names.json')))
+def name(t):
+    bu = t.startswith('• ')
+    core = t[2:] if bu else t
+    return ('• ' if bu else '') + NAMES.get(core, core)
 for sh in out['shapes']:
-    sh['text'] = [word(t) for t in sh['text']]
+    sh['text'] = [name(word(t)) for t in sh['text']]
     sh['kind'] = {'accent2': 'head', 'accent3': 'lane'}.get(sh['fill'], 'box')
     for k in ('fill', 'line', 'dash', 'name'): sh.pop(k, None)
 for l in out['lines']:

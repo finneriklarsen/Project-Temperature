@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import type { Fit } from '../data/flows/scoping-check';
+import type { Fit } from '../data/flows/fit';
 
 export type FlowShape = { x: number; y: number; w: number; h: number; prst: string; text: string[]; sz?: number; nowrap?: boolean; kind: 'head' | 'lane' | 'box' };
 export type FlowLine = { x: number; y: number; w: number; h: number; rot?: number; fh?: boolean; fv?: boolean; prst: string; adj?: Record<string, number>; kind: 'sep' | 'flow' | 'dash'; tail?: boolean };
@@ -21,7 +21,7 @@ function linePoints(l: FlowLine): [number, number][] {
 
 const PT = 1.27 * 0.95; // one point in slide units (EMU / 10000), a touch smaller because Comic Neue runs wider than the slide font
 
-const FIT_TEXT = { G: 'Same name as in the question bank', A: 'In the bank under another name', R: 'Not in the question bank' };
+const FIT_TEXT = { G: 'Named as in the question bank', A: 'Related to a bank deliverable shown in another box', R: 'Not in the question bank' };
 
 export function Flow({ data, title, check, missing }: { data: FlowData; title: string; check?: Record<string, Fit>; missing?: string[] }) {
   const [showCheck, setShowCheck] = useState(true);
@@ -83,7 +83,7 @@ export function Flow({ data, title, check, missing }: { data: FlowData; title: s
             {(['G', 'A', 'R'] as const).map(k => <span key={k}><i className={'sw fit-' + k} />{FIT_TEXT[k]} ({Object.values(check).filter(f => f.s === k).length})</span>)}
           </div>
           <details>
-            <summary>Outputs named differently in the bank</summary>
+            <summary>Related outputs</summary>
             <ul>{Object.entries(check).filter(([, f]) => f.s === 'A').map(([t, f]) => <li key={t}>{t} <span className="mut">→ bank: {f.bank}</span></li>)}</ul>
           </details>
           {!!missing?.length && <details>
