@@ -3,7 +3,7 @@
 G: the box uses the bank's name. A: related to a bank deliverable that another box already names (RELATED below). R: not in the bank.
 Run after scripts/pptx-flow.py. Usage: python3 scripts/flow-check.py
 """
-import json
+import json, re
 
 PHASES = [('scoping', 'Scoping', 'SCOPING', 'Planning & Scoping'), ('hld', 'High Level Design', 'HLD', 'High Level Design'),
           ('dd', 'Detailed Design', 'DD', 'Detailed Design'), ('build', 'Build', 'BUILD', 'Build')]
@@ -14,6 +14,21 @@ RELATED = {
     'build': {'RAR on roles': 'SoD Report on Roles', 'BCM Procedures Development': 'Draft operating and BCM procedures'},
 }
 bank = json.load(open('src/data/questions.json'))
+norm = lambda t: re.sub(r'[^a-z0-9]+', ' ', t.lower().replace('&', 'and')).strip()
+
+def lines(f):
+    """(outputs, inputs) of one flowchart as plain lines, bullets stripped."""
+    d = json.load(open(f'src/data/flows/{f}.json'))
+    outx = max(s['x'] for s in d['shapes'] if s['kind'] == 'head')
+    outs, ins = [], []
+    for s in d['shapes']:
+        if s['kind'] != 'box': continue
+        for t in s['text']:
+            t = t[2:] if t.startswith('• ') else t
+            L = outs if s['x'] >= outx - 5 else ins
+            if t not in L: L.append(t)
+    return outs, ins
+FLOWS = {f: lines(f) for f, *_ in PHASES}
 q = lambda v: "'" + v.replace("'", "\\'") + "'"
 for f, ph, const, label in PHASES:
     d = json.load(open(f'src/data/flows/{f}.json'))
@@ -31,6 +46,16 @@ for f, ph, const, label in PHASES:
     for o in outs:
         L.append(f"  {q(o)}: {{ s: 'G', bank: {q(o)} }}," if o in ds else f"  {q(o)}: {{ s: 'A', bank: {q(rel[o])} }}," if o in rel else f"  {q(o)}: {{ s: 'R' }},")
     missing = [x for x in ds if x not in outs]
-    L += ['};', f'export const {const}_MISSING = [' + ', '.join(q(m) for m in missing) + '];', '']
+    L += ['};', f'export const {const}_MISSING = [' + ', '.join(q(m) for m in missing) + '];']
+    # Handover: which outputs reappear as inputs of the next phase, and which inputs come from the previous phase.
+    i = [p[0] for p in PHASES].index(f)
+    nxt = FLOWS[PHASES[i + 1][0]][1] if i + 1 < len(PHASES) else None
+    prv = FLOWS[PHASES[i - 1][0]][0] if i > 0 else None
+    carried = None if nxt is None else [o for o in FLOWS[f][0] if norm(o) in {norm(x) for x in nxt}]
+    sourced = None if prv is None else [x for x in FLOWS[f][1] if norm(x) in {norm(o) for o in prv}]
+    arr = lambda v: 'null' if v is None else '[' + ', '.join(q(m) for m in v) + ']'
+    L += [f'/** Outputs that the next phase takes as inputs (null: next phase has no flowchart yet). */', f'export const {const}_CARRIED: string[] | null = {arr(carried)};',
+          f'/** Inputs that come from the previous phase outputs (null: first phase). */', f'export const {const}_SOURCED: string[] | null = {arr(sourced)};', '']
     open(f'src/data/flows/{f}-check.ts', 'w').write('\n'.join(L))
+    print(label, 'carried', None if carried is None else f'{len(carried)}/{len(FLOWS[f][0])}', 'sourced', None if sourced is None else f'{len(sourced)}/{len(FLOWS[f][1])}')
     print(label, len(outs), 'outputs:', sum(o in ds for o in outs), 'G', len(rel), 'A; missing', missing)

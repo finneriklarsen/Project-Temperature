@@ -73,9 +73,10 @@ NAMES = json.load(open(os.path.join(os.path.dirname(__file__), 'flow-names.json'
 def name(t):
     bu = t.startswith('• ')
     core = t[2:] if bu else t
-    return ('• ' if bu else '') + NAMES.get(core, core)
+    core = NAMES.get(core, core)
+    return ('• ' if bu else '') + core if core else None
 for sh in out['shapes']:
-    sh['text'] = [name(word(t)) for t in sh['text']]
+    sh['text'] = [t for t in (name(word(t)) for t in sh['text']) if t]
     sh['kind'] = {'accent2': 'head', 'accent3': 'lane'}.get(sh['fill'], 'box')
     for k in ('fill', 'line', 'dash', 'name'): sh.pop(k, None)
 for l in out['lines']:
