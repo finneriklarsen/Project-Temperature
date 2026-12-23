@@ -4,9 +4,12 @@ import { PHASES, PHASE_COL } from '../lib/bank';
 import { tap } from '../lib/platform';
 import scoping from '../data/flows/scoping.json';
 import { SCOPING_CHECK, SCOPING_MISSING } from '../data/flows/scoping-check';
+import hld from '../data/flows/hld.json';
+import { HLD_CHECK, HLD_MISSING } from '../data/flows/hld-check';
 
 const FLOWS: Record<string, { data: FlowData; check?: typeof SCOPING_CHECK; missing?: string[] }> = {
   Scoping: { data: scoping as FlowData, check: SCOPING_CHECK, missing: SCOPING_MISSING },
+  'High Level Design': { data: hld as FlowData, check: HLD_CHECK, missing: HLD_MISSING },
 };
 const name = (ph: string) => PHASE_COL[ph].replace(/^[A-Z]\.\s*/, '');
 
