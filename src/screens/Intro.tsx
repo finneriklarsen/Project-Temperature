@@ -3,8 +3,11 @@ import { Flow, type FlowData } from '../components/Flow';
 import { PHASES, PHASE_COL } from '../lib/bank';
 import { tap } from '../lib/platform';
 import scoping from '../data/flows/scoping.json';
+import { SCOPING_CHECK, SCOPING_MISSING } from '../data/flows/scoping-check';
 
-const FLOWS: Record<string, FlowData> = { Scoping: scoping as FlowData };
+const FLOWS: Record<string, { data: FlowData; check?: typeof SCOPING_CHECK; missing?: string[] }> = {
+  Scoping: { data: scoping as FlowData, check: SCOPING_CHECK, missing: SCOPING_MISSING },
+};
 const name = (ph: string) => PHASE_COL[ph].replace(/^[A-Z]\.\s*/, '');
 
 export function Intro() {
@@ -20,7 +23,7 @@ export function Intro() {
         ))}
       </div>
       {flow
-        ? <><h2 className="intro-h">{name(ph)}: inputs and outputs</h2><Flow key={ph} data={flow} title={`${name(ph)} flowchart`} /></>
+        ? <><h2 className="intro-h">{name(ph)}: inputs and outputs</h2><Flow key={ph} data={flow.data} check={flow.check} missing={flow.missing} title={`${name(ph)} flowchart`} /></>
         : <div className="card pad intro-empty"><h3>{name(ph)}</h3><p className="mut">The flowchart for this phase is coming soon.</p></div>}
     </section>
   );
