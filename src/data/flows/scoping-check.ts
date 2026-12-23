@@ -1,0 +1,53 @@
+/** How each Planning & Scoping flowchart output lines up with the question bank's Scoping deliverables.
+ *  G: same name as in the bank. A: matches a bank deliverable but is worded differently. R: not in the bank.
+ *  Keyed by the box's first line of text. */
+export type Fit = { s: 'G' | 'A' | 'R'; bank?: string };
+export const SCOPING_CHECK: Record<string, Fit> = {
+  'Requirements Catalog': { s: 'G', bank: 'Requirements Catalog' },
+  'Legacy systems landscape': { s: 'G', bank: 'Legacy systems Landscape' },
+  'Project Plan': { s: 'G', bank: 'Project Plan' },
+  'Release Plan & Roadmap': { s: 'A', bank: 'Release Plan and Roadmap' },
+  'Project Governance structures': { s: 'A', bank: 'Project Governance Structure' },
+  'Governance structure': { s: 'A', bank: 'Project Governance Structure' },
+  'Customized risk & controls framework': { s: 'A', bank: 'Risk and Control Framework' },
+  'Stakeholder map': { s: 'A', bank: 'Stakeholder assessment' },
+  'Stakeholder strategy': { s: 'A', bank: 'Stakeholder assessment' },
+  'Engagement strategy': { s: 'A', bank: 'Business Engagement Approach' },
+  'Communication strategy': { s: 'A', bank: 'Communications and Events Playbook' },
+  'Benefits mapping to requirements': { s: 'A', bank: 'Business Benefits Management Framework' },
+  'Project Initiation Document (PID)': { s: 'A', bank: 'Project Charter' },
+  'High Level Requirements (prioritized) & Requirements (BRD)': { s: 'R' },
+  'As-is process maps': { s: 'R' },
+  'Agreed process architecture to Level 4': { s: 'R' },
+  'Logical representation of business data': { s: 'R' },
+  'Legacy systems-data dictionary': { s: 'R' },
+  'Data conversion & cleansing strategy': { s: 'R' },
+  'Asset hierarchy': { s: 'R' },
+  'BW Reporting – Legacy landscape': { s: 'R' },
+  'Engagement effectiveness strategy': { s: 'R' },
+  'Product Roadmap': { s: 'R' },
+  'Proofs of concept': { s: 'R' },
+  'ID Project metrics': { s: 'R' },
+  'Resource model & scope solution': { s: 'R' },
+  'Budget version 1 estimate (by vendor)': { s: 'R' },
+  'Stage gate 1 results & completed checklist': { s: 'R' },
+  'Project Budget': { s: 'R' },
+  'Project Approach': { s: 'R' },
+  'Business case': { s: 'R' },
+  'Sanctioned cost budget': { s: 'R' },
+  'Cost tracking approach': { s: 'R' },
+  'Forecasting approach': { s: 'R' },
+  '• Contracts for service providers': { s: 'R' },
+  '• Document management policy': { s: 'R' },
+  '• On-boarding document': { s: 'R' },
+  '• Project planning approach': { s: 'R' },
+  '• Risk & issue management strategy & tools': { s: 'R' },
+  'Internal communication approach & plans': { s: 'R' },
+};
+/** Scoping deliverables in the bank that the flowchart does not show. */
+export const SCOPING_MISSING = [
+  'Project Organization Structure', 'Business Readiness Approach', 'Vision and Case for Change', 'End User Communications and Events',
+  'Solution Architecture', 'Business Process Masterlist', 'Data Standards, Data policies and Data procedures',
+  'Data Governance and Data Management Roadmap', 'Future State Test Management Requirements', 'Infrastructure Strategy',
+  'Backup and recovery business continuity management approach',
+];

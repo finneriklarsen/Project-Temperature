@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import type { Fit } from '../data/flows/scoping-check';
 
 export type FlowShape = { x: number; y: number; w: number; h: number; prst: string; text: string[]; sz?: number; kind: 'head' | 'lane' | 'box' };
 export type FlowLine = { x: number; y: number; w: number; h: number; rot?: number; fh?: boolean; fv?: boolean; prst: string; adj?: Record<string, number>; kind: 'sep' | 'flow' | 'dash'; tail?: boolean };
@@ -20,7 +21,10 @@ function linePoints(l: FlowLine): [number, number][] {
 
 const PT = 1.27; // one point in slide units (EMU / 10000)
 
-export function Flow({ data, title }: { data: FlowData; title: string }) {
+const FIT_TEXT = { G: 'Same name as in the question bank', A: 'In the bank under another name', R: 'Not in the question bank' };
+
+export function Flow({ data, title, check, missing }: { data: FlowData; title: string; check?: Record<string, Fit>; missing?: string[] }) {
+  const [showCheck, setShowCheck] = useState(true);
   const [zoom, setZoom] = useState<number | 'fit'>(1.5); // pixels per slide unit, or fit to width
   const box = useMemo(() => {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -35,6 +39,7 @@ export function Flow({ data, title }: { data: FlowData; title: string }) {
       <div className="flow-bar">
         <span className="mut small">Scroll or drag to move around. Use the buttons to zoom.</span>
         <div className="row">
+          {check && <button className={'tag' + (showCheck ? ' on' : '')} aria-pressed={showCheck} onClick={() => setShowCheck(v => !v)}>Bank check</button>}
           <button className="tag" aria-label="Zoom out" onClick={() => setZoom(z => Math.max(0.75, (z === 'fit' ? 1.25 : z) - 0.25))}>−</button>
           <button className={'tag' + (zoom === 'fit' ? ' on' : '')} onClick={() => setZoom('fit')}>Fit</button>
           <button className="tag" aria-label="Zoom in" onClick={() => setZoom(z => Math.min(3, (z === 'fit' ? 1 : z) + 0.25))}>+</button>
@@ -49,11 +54,14 @@ export function Flow({ data, title }: { data: FlowData; title: string }) {
           {data.lines.filter(l => l.kind === 'sep').map((l, i) => <line key={'s' + i} className="f-sep" x1={l.x} y1={l.y} x2={l.x + l.w} y2={l.y + l.h} />)}
           {data.shapes.map((s, i) => {
             const fs = (s.sz || 5.44) * PT;
+            const fit = showCheck && s.kind === 'box' ? check?.[s.text[0]] : undefined;
+            const cls = 'f-' + s.kind + (fit ? ' fit-' + fit.s : '');
             const shape = s.prst === 'homePlate'
-              ? <path className={'f-' + s.kind} d={`M${s.x} ${s.y}H${s.x + s.w - s.h / 2}L${s.x + s.w} ${s.y + s.h / 2}L${s.x + s.w - s.h / 2} ${s.y + s.h}H${s.x}z`} />
-              : <rect className={'f-' + s.kind} x={s.x} y={s.y} width={s.w} height={s.h} rx={s.kind === 'box' ? 1.5 : 1} />;
+              ? <path className={cls} d={`M${s.x} ${s.y}H${s.x + s.w - s.h / 2}L${s.x + s.w} ${s.y + s.h / 2}L${s.x + s.w - s.h / 2} ${s.y + s.h}H${s.x}z`} />
+              : <rect className={cls} x={s.x} y={s.y} width={s.w} height={s.h} rx={s.kind === 'box' ? 1.5 : 1} />;
             return (
               <g key={i}>
+                {fit && <title>{FIT_TEXT[fit.s] + (fit.bank && fit.s === 'A' ? `: "${fit.bank}"` : '')}</title>}
                 {shape}
                 <foreignObject x={s.x} y={s.y} width={s.w} height={s.h}>
                   <div className={'f-t f-t-' + s.kind} style={{ fontSize: fs, paddingInline: s.kind === 'head' ? 0 : 2.5 }}>
@@ -69,6 +77,21 @@ export function Flow({ data, title }: { data: FlowData; title: string }) {
           ))}
         </svg>
       </div>
+      {check && showCheck && (
+        <div className="flow-check">
+          <div className="flow-legend">
+            {(['G', 'A', 'R'] as const).map(k => <span key={k}><i className={'sw fit-' + k} />{FIT_TEXT[k]} ({Object.values(check).filter(f => f.s === k).length})</span>)}
+          </div>
+          <details>
+            <summary>Outputs named differently in the bank</summary>
+            <ul>{Object.entries(check).filter(([, f]) => f.s === 'A').map(([t, f]) => <li key={t}>{t} <span className="mut">→ bank: {f.bank}</span></li>)}</ul>
+          </details>
+          {!!missing?.length && <details>
+            <summary>Bank deliverables not in the flowchart ({missing.length})</summary>
+            <ul>{missing.map(m => <li key={m}>{m}</li>)}</ul>
+          </details>}
+        </div>
+      )}
     </div>
   );
 }
