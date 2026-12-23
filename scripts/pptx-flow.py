@@ -52,15 +52,23 @@ for el in tree:
             st=el.find('p:style/a:lnRef',ns); c=st[0].get('val') if st is not None and len(st) else None
         out['lines'].append(dict(**g, prst=prst, adj=adj, color=c, dash=dash, head=head, tail=tail))
 WORDING = [
-    ('prioritised', 'prioritized'), ('Customised', 'Customized'),
     ('Requirements traceability matrix', 'Requirements Catalog'), ('Requirements Traceability Matrix', 'Requirements Catalog'),
-    ('(RTM)', '(RC)'), ('for RTM', 'for RC'), ('organisation', 'organization'), ('basedlined', 'baselined'),
-    ('architecture principals', 'architecture principles'), ('programme', 'project'),
-    ('Programme and project sanction', 'Project sanction'), ('Programme', 'Project'), ('Program ', 'Project '),
+    (r'\bRTM\b', 'RC'), ('basedlined', 'baselined'), ('architecture principals', 'architecture principles'),
+    ('Programme and project sanction', 'Project sanction'), (r'\bProgram(me)?\b', 'Project'), (r'\bprogram(me)?\b', 'project'),
+    (r'\banalysis\b', 'assessment'), (r'\bAnalysis\b', 'Assessment'),
+    (r'\b[Pp]ost[ -][Gg]o[ -][Ll]ive [Ss]upport\b', 'Hypercare'), (r'\bSys Integration\b', 'System Integration Test'),
+    (r'\bSMEs\b', 'Subject Matter Experts'), (r'\bSMRs\b', 'Subject Matter Experts'), (r'\btill\b', 'until'),
 ]
+# British -> US spellings, shared with the app (src/lib/spelling.ts).
+import os
+_sp = open(os.path.join(os.path.dirname(__file__), '..', 'src', 'lib', 'spelling.ts')).read()
+US = dict(re.findall(r"\['(\w+)', '(\w+)'\]", _sp[:_sp.index('const RE')])) | {'customised': 'customized', 'customise': 'customize', 'formalised': 'formalized', 'utilisation': 'utilization', 'optimised': 'optimized', 'standardised': 'standardized', 'finalised': 'finalized'}
 def word(t):
-    for a, b in WORDING: t = t.replace(a, b)
-    return t
+    for a, b in WORDING: t = re.sub(a, b, t)
+    def us(m):
+        w = m.group(0); u = US[w.lower()]
+        return u.upper() if w.isupper() else u[0].upper() + u[1:] if w[0].isupper() else u
+    return re.sub(r'\b(' + '|'.join(sorted(US, key=len, reverse=True)) + r')\b', us, t, flags=re.I)
 for sh in out['shapes']:
     sh['text'] = [word(t) for t in sh['text']]
     sh['kind'] = {'accent2': 'head', 'accent3': 'lane'}.get(sh['fill'], 'box')

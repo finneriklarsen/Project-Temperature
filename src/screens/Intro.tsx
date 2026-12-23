@@ -6,10 +6,16 @@ import scoping from '../data/flows/scoping.json';
 import { SCOPING_CHECK, SCOPING_MISSING } from '../data/flows/scoping-check';
 import hld from '../data/flows/hld.json';
 import { HLD_CHECK, HLD_MISSING } from '../data/flows/hld-check';
+import dd from '../data/flows/dd.json';
+import { DD_CHECK, DD_MISSING } from '../data/flows/dd-check';
+import build from '../data/flows/build.json';
+import { BUILD_CHECK, BUILD_MISSING } from '../data/flows/build-check';
 
 const FLOWS: Record<string, { data: FlowData; check?: typeof SCOPING_CHECK; missing?: string[] }> = {
   Scoping: { data: scoping as FlowData, check: SCOPING_CHECK, missing: SCOPING_MISSING },
   'High Level Design': { data: hld as FlowData, check: HLD_CHECK, missing: HLD_MISSING },
+  'Detailed Design': { data: dd as FlowData, check: DD_CHECK, missing: DD_MISSING },
+  Build: { data: build as FlowData, check: BUILD_CHECK, missing: BUILD_MISSING },
 };
 const name = (ph: string) => PHASE_COL[ph].replace(/^[A-Z]\.\s*/, '');
 
