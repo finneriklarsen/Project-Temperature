@@ -22,8 +22,8 @@
    "cols": {
     "Scoping": [
      {
-      "label": "Requirements Traceability Matrix (RTM)",
-      "d": "Requirements Traceability Matrix"
+      "label": "Requirements Catalog (RC)",
+      "d": "Requirements Catalog"
      },
      {
       "label": "Business Process Master List",
@@ -190,8 +190,8 @@
       "d": "Test Data Requirements"
      },
      {
-      "label": "Updated Requirements Traceability Matrix",
-      "d": "Updated Requirements Traceability Matrix"
+      "label": "Updated Requirements Catalog",
+      "d": "Updated Requirements Catalog"
      },
      {
       "label": "Core Business Configuration",

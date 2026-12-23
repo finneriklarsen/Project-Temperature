@@ -28,7 +28,7 @@ const ADVERB = /^\w+ly$/;
 const PRED = /^(being|\w+ed|understood|known|written|held|done|built|taken|shown|drawn|seen|given|in|clear|able|aware|comfortable|explicit|dynamic|future-proof|available|sufficient|adequate|appropriate|consistent|ready|fit|robust|realistic|achievable|complete|accurate|current|effective|on|within|up)$/i;
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-const low = (s: string) => (/^[A-Z][a-z]/.test(s) && !/^(SAP|TOM|PMO|RACI|IT|UAT|SIT|BCP|DR|CIA|KPI|SoD|RTM)\b/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);
+const low = (s: string) => (/^[A-Z][a-z]/.test(s) && !/^(SAP|TOM|PMO|RACI|IT|UAT|SIT|BCP|DR|CIA|KPI|SoD|RTM|RC)\b/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);
 const thirdPerson = (v: string) => v === 'have' ? 'has' : /(s|sh|ch|x|z)$/.test(v) ? v + 'es' : /[^aeiou]y$/.test(v) ? v.slice(0, -1) + 'ies' : v + 's';
 
 function sentence(s: string): string | null {
