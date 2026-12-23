@@ -37,7 +37,7 @@ const FLOWS: Record<string, Page[]> = {
   Support: [page('Support', support, supportC, 'SUPPORT')],
 };
 const ORDER = PHASES.flatMap(p => FLOWS[p] || []);
-const name = (ph: string) => (ph === 'Implement' ? 'Implement' : PHASE_COL[ph].replace(/^[A-Z]\.\s*/, ''));
+const name = (ph: string) => PHASE_COL[ph].replace(/^[A-Z]\.\s*/, '');
 
 export function Intro() {
   const [ph, setPh] = useState(PHASES[0]);
