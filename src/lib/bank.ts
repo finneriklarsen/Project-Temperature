@@ -1,8 +1,8 @@
 import type { Deliverable, Question, Questionnaire, Rag, Score } from './types';
 
 export const PHASES = ['Scoping', 'High Level Design', 'Detailed Design', 'Build', 'Test', 'Implement', 'Support'];
-export const AREAS = ['Program Management', 'Implementation', 'Business Solutions', 'Technical Delivery'];
-export const ROW_ORDER = ['Business Solutions', 'Technical Delivery', 'Implementation', 'Program Management'];
+export const AREAS = ['Project Management', 'Implementation', 'Business Solutions', 'Technical Delivery'];
+export const ROW_ORDER = ['Business Solutions', 'Technical Delivery', 'Implementation', 'Project Management'];
 export const AREA_LABEL: Record<string, string> = {};
 export const areaLabel = (a: string) => AREA_LABEL[a] || a;
 export const PHASE_COL: Record<string, string> = {
@@ -14,7 +14,7 @@ export const RAG_NAME: Record<Rag, string> = { R: 'Red', A: 'Amber', G: 'Green' 
 export const SCORE_RAG: Record<Score, Rag> = { 1: 'R', 3: 'A', 5: 'G' };
 
 export const DOMAINS: { id: number; n: string; f: (g: Deliverable) => boolean }[] = [
-  { id: 1, n: 'Steering Committee', f: g => g.ar === 'Program Management' && /governance|charter|benefit/i.test(g.d) },
+  { id: 1, n: 'Steering Committee', f: g => g.ar === 'Project Management' && /governance|charter|benefit/i.test(g.d) },
   { id: 2, n: 'Project Management or PMO', f: g => g.sub === 'Project Management' },
   { id: 3, n: 'Organizational and People Change', f: g => g.sub === 'People and Organizational Change' && !/train/i.test(g.d) },
   { id: 5, n: 'Business Process', f: g => g.sub === 'Process and Design' || g.sub === 'Solution Architecture' },
