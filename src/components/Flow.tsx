@@ -31,7 +31,7 @@ function fitFont(s: FlowShape, base: number) {
 }
 const PT = 1.27 * 0.95; // one point in slide units (EMU / 10000), a touch smaller because Comic Neue runs wider than the slide font
 
-const FIT_TEXT = { G: 'Named as in the question bank', A: 'Related to a bank deliverable shown in another box', R: 'Not in the question bank' };
+const FIT_TEXT = { G: 'Named as in the question bank', A: 'Related to a bank deliverable, named differently', R: 'Not in the question bank' };
 
 const norm = (t: string) => t.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, ' ').trim();
 
@@ -141,7 +141,7 @@ export function Flow({ data, title, check, missing, carried, sourced, prevName, 
             <ul>{Object.entries(check).filter(([, f]) => f.s === 'A').map(([t, f]) => <li key={t}>{t} <span className="mut">→ bank: {f.bank}</span></li>)}</ul>
           </details>
           {!!missing?.length && <details>
-            <summary>Bank deliverables not in the flowchart ({missing.length})</summary>
+            <summary>Bank deliverables for this phase not named in its flowcharts ({missing.length})</summary>
             <ul>{missing.map(m => <li key={m}>{m}</li>)}</ul>
           </details>}
         </div>
