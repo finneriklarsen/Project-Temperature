@@ -81,7 +81,7 @@ for sh in out['shapes']:
     sh['kind'] = {'accent2': 'head', 'accent3': 'lane'}.get(sh['fill'], 'box')
     for k in ('fill', 'line', 'dash', 'name'): sh.pop(k, None)
 for l in out['lines']:
-    l['kind'] = 'sep' if l['prst'] == 'line' else ('dash' if l['dash'] else 'flow')
+    l['kind'] = 'sep' if l['prst'] == 'line' and l['w'] > 400 else ('dash' if l['dash'] else 'flow')  # swimlane separators span the slide
     for k in ('color', 'dash', 'head'): l.pop(k, None)
     l['tail'] = bool(l['tail'] and l['tail'] != 'none')
 r2 = lambda v: round(v, 1) if isinstance(v, float) else v

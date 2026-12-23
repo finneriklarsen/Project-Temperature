@@ -1,9 +1,32 @@
-import { useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Fit } from '../data/flows/fit';
 
 export type FlowShape = { x: number; y: number; w: number; h: number; prst: string; text: string[]; sz?: number; nowrap?: boolean; kind: 'head' | 'lane' | 'box' };
 export type FlowLine = { x: number; y: number; w: number; h: number; rot?: number; fh?: boolean; fv?: boolean; prst: string; adj?: Record<string, number>; kind: 'sep' | 'flow' | 'dash'; tail?: boolean };
 export type FlowData = { shapes: FlowShape[]; lines: FlowLine[] };
+
+/** Swimlane separators are drawn level, at the middle of the slide line (a few are slightly slanted there). */
+const sepY = (l: FlowLine) => l.y + l.h / 2;
+
+/** Team boxes in the slide do not always sit inside their swimlane. Fit each one between the dashed lines around it;
+ *  lanes that share one band are stacked in it. */
+function placeLanes(data: FlowData): FlowShape[] {
+  const seps = data.lines.filter(l => l.kind === 'sep').map(sepY).sort((a, b) => a - b);
+  const heads = data.shapes.filter(s => s.kind === 'head');
+  const top = heads.length ? Math.max(...heads.map(s => s.y + s.h)) + 2 : 0;
+  const bottom = Math.max(...data.shapes.map(s => s.y + s.h), ...seps) + 2;
+  const edges = [top, ...seps.filter(y => y > top + 1 && y < bottom - 1), bottom];
+  const lanes = data.shapes.map((s, i) => ({ s, i })).filter(o => o.s.kind === 'lane');
+  const out = data.shapes.slice();
+  for (let b = 0; b < edges.length - 1; b++) {
+    const y0 = edges[b], y1 = edges[b + 1];
+    const inBand = lanes.filter(({ s }) => { const c = s.y + s.h / 2; return c >= y0 && c < y1; }).sort((a, b2) => a.s.y - b2.s.y);
+    if (!inBand.length) continue;
+    const pad = 1.5, gap = 1.2, h = (y1 - y0 - 2 * pad - gap * (inBand.length - 1)) / inBand.length;
+    inBand.forEach(({ s, i }, k) => { out[i] = { ...s, y: y0 + pad + k * (h + gap), h }; });
+  }
+  return out;
+}
 
 /** Connector path in slide units, following the PowerPoint preset geometry, flips and rotation. */
 function linePoints(l: FlowLine): [number, number][] {
@@ -19,16 +42,6 @@ function linePoints(l: FlowLine): [number, number][] {
   return pts.map(([x, y]) => [l.x + cx + (x - cx) * c - (y - cy) * s, l.y + cy + (x - cx) * s + (y - cy) * c]);
 }
 
-/** Shrink the font (down to 65%) until the text is estimated to fit the box, for names longer than the slide's. */
-function fitFont(s: FlowShape, base: number) {
-  if (s.kind !== 'box' || s.nowrap) return base;
-  for (let f = base; f >= base * 0.65; f -= base * 0.05) {
-    const per = Math.max(1, (s.w - 5) / (f * 0.5));
-    const need = s.text.reduce((n, t) => n + Math.ceil(t.length / per), 0);
-    if (need * f * 1.12 <= s.h + f * 0.3) return f;
-  }
-  return base * 0.65;
-}
 const PT = 1.27 * 0.95; // one point in slide units (EMU / 10000), a touch smaller because Comic Neue runs wider than the slide font
 
 const FIT_TEXT = { G: 'Named as in the question bank', A: 'Related to a bank deliverable, named differently', R: 'Not in the question bank' };
@@ -57,6 +70,25 @@ export function Flow({ data, title, check, missing, carried, sourced, prevName, 
     return set ? (set.has(norm(t.replace(/^• /, ''))) ? 'ok' : 'no') : undefined;
   };
   const [zoom, setZoom] = useState<number | 'fit'>(1.5); // pixels per slide unit, or fit to width
+  const shapes = useMemo(() => placeLanes(data), [data]);
+  // Shrink each box's text until it fits inside the box, measured in the browser.
+  const svgRef = useRef<SVGSVGElement>(null);
+  const [fonts, setFonts] = useState<Record<number, number>>({});
+  useLayoutEffect(() => {
+    const root = svgRef.current; if (!root) return;
+    const next: Record<number, number> = {};
+    root.querySelectorAll<HTMLDivElement>('.f-t').forEach(el => {
+      const i = Number(el.dataset.i), inner = el.firstElementChild as HTMLDivElement | null;
+      if (!inner) return;
+      const base = (shapes[i].sz || 5.44) * PT;
+      let f = base;
+      el.style.fontSize = f + 'px';
+      const spills = () => inner.scrollHeight > el.clientHeight + 0.3 || inner.scrollWidth > inner.clientWidth + 0.3;
+      while (spills() && f > base * 0.45) { f *= 0.94; el.style.fontSize = f + 'px'; }
+      if (f !== base) next[i] = f;
+    });
+    setFonts(next);
+  }, [shapes]);
   const box = useMemo(() => {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (const s of data.shapes) { x0 = Math.min(x0, s.x); y0 = Math.min(y0, s.y); x1 = Math.max(x1, s.x + s.w); y1 = Math.max(y1, s.y + s.h); }
@@ -78,14 +110,14 @@ export function Flow({ data, title, check, missing, carried, sourced, prevName, 
         </div>
       </div>
       <div className="flow-scroll">
-        <svg viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} style={zoom === 'fit' ? { width: '100%' } : { width: zoom * box.w, maxWidth: 'none' }} role="img" aria-label={title}>
+        <svg ref={svgRef} viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} style={zoom === 'fit' ? { width: '100%' } : { width: zoom * box.w, maxWidth: 'none' }} role="img" aria-label={title}>
           <defs>
             <marker id="fa" viewBox="0 0 6 6" refX="5.5" refY="3" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L6 3L0 6z" className="fa" /></marker>
             <marker id="fd" viewBox="0 0 6 6" refX="5.5" refY="3" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L6 3L0 6z" className="fd" /></marker>
           </defs>
-          {data.lines.filter(l => l.kind === 'sep').map((l, i) => <line key={'s' + i} className="f-sep" x1={l.x} y1={l.y} x2={l.x + l.w} y2={l.y + l.h} />)}
-          {data.shapes.map((s, i) => {
-            const fs = fitFont(s, (s.sz || 5.44) * PT);
+          {data.lines.filter(l => l.kind === 'sep').map((l, i) => <line key={'s' + i} className="f-sep" x1={l.x} y1={sepY(l)} x2={l.x + l.w} y2={sepY(l)} />)}
+          {shapes.map((s, i) => {
+            const fs = fonts[i] ?? (s.sz || 5.44) * PT;
             const fit = showCheck && s.kind === 'box' ? check?.[s.text[0]] : undefined;
             const marks = s.text.map(t => handMark(s, t));
             const boxMark = s.x >= outX && marks.length && marks.every(m => m) ? (marks.every(m => m === 'ok') ? 'G' : marks.every(m => m === 'no') ? 'R' : 'A') : undefined;
@@ -98,8 +130,8 @@ export function Flow({ data, title, check, missing, carried, sourced, prevName, 
                 {fit && <title>{FIT_TEXT[fit.s] + (fit.bank && fit.s === 'A' ? `: "${fit.bank}"` : '')}</title>}
                 {shape}
                 <foreignObject x={s.x} y={s.y} width={s.w} height={s.h}>
-                  <div className={'f-t f-t-' + s.kind} style={{ fontSize: fs, paddingInline: s.kind === 'head' ? 0 : 2.5, whiteSpace: s.nowrap ? 'nowrap' : undefined }}>
-                    {s.text.map((t, j) => <p key={j} className={(t.startsWith('• ') ? 'bu' : '') + (marks[j] ? ' h-' + marks[j] : '')}>{t.replace(/^• /, '')}</p>)}
+                  <div data-i={i} className={'f-t f-t-' + s.kind} style={{ fontSize: fs, paddingInline: s.kind === 'head' ? 0 : 2.5, whiteSpace: s.nowrap ? 'nowrap' : undefined }}>
+                    <div className="f-in">{s.text.map((t, j) => <p key={j} className={(t.startsWith('• ') ? 'bu' : '') + (marks[j] ? ' h-' + marks[j] : '')}>{t.replace(/^• /, '')}</p>)}</div>
                   </div>
                 </foreignObject>
               </g>
