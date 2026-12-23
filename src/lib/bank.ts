@@ -7,7 +7,7 @@ export const AREA_LABEL: Record<string, string> = {};
 export const areaLabel = (a: string) => AREA_LABEL[a] || a;
 export const PHASE_COL: Record<string, string> = {
   Scoping: 'A. Planning & Scoping', 'High Level Design': 'B. High Level Design', 'Detailed Design': 'C. Detailed Design',
-  Build: 'D. Build', Test: 'E. Test', Implement: 'F. Deploy', Support: 'G. Support',
+  Build: 'D. Build', Test: 'E. Test', Implement: 'F. Implement', Support: 'G. Support',
 };
 export const ROMAN = ['i', 'ii', 'iii', 'iv', 'v', 'vi'];
 export const RAG_NAME: Record<Rag, string> = { R: 'Red', A: 'Amber', G: 'Green' };
