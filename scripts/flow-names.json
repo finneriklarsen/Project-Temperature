@@ -64,5 +64,30 @@
   "Assembly test plan & approach (inc Scenarios/conditions/scripts)": "Test Plan",
   "BI Detailed design document (incorporating detailed data model)": "Reporting Detailed Design Document",
   "Legacy system risk doc": "Legacy system risk documents",
-  "Application & Infrastructure decommissioning scope/design": "Application & Infrastructure decommissioning scope & design"
+  "Application & Infrastructure decommissioning scope/design": "Application & Infrastructure decommissioning scope & design",
+  "Mock migration &": "Mock migration 1 & 2",
+  "Business Readiness testing approach (to generate go/no-go criteria)": "Business Readiness Testing Approach",
+  "Support network on boarding materials (including roles & responsibilities & rotas)": "Support network on boarding materials",
+  "Stage Gate c Results": "Stage Gate 4c Results",
+  "Risks & Issues Log": "Risks & Issues logs",
+  "Signed off Cutover plan (agreed & frozen)|": "Signed off Cutover plan (agreed & frozen)",
+  "Cutover Success Criteria (technical and business": "Cutover Success Criteria (technical and business)",
+  "Rollback and contingency plan": "Roll Back Contingency Plan and Approach",
+  "Training material and preparation": "Updated Training Material",
+  "End user training delivery": "End User Training Delivery",
+  "Work and resource plan": "Updated Project Plan",
+  "_files": {
+    "sit.json": {
+      "System test phase inputs": "System Integration Test phase inputs",
+      "System test phase outputs": "System Integration Test phase outputs"
+    },
+    "impl.json": {
+      "Final Prep phase inputs": "Implement phase inputs",
+      "Final Prep phase outputs": "Implement phase outputs"
+    },
+    "support.json": {
+      "UAT phase inputs": "Support phase inputs",
+      "Support": "Support phase outputs"
+    }
+  }
 }

@@ -62,7 +62,7 @@ WORDING = [
 # British -> US spellings, shared with the app (src/lib/spelling.ts).
 import os
 _sp = open(os.path.join(os.path.dirname(__file__), '..', 'src', 'lib', 'spelling.ts')).read()
-US = dict(re.findall(r"\['(\w+)', '(\w+)'\]", _sp[:_sp.index('const RE')])) | {'customised': 'customized', 'customise': 'customize', 'formalised': 'formalized', 'utilisation': 'utilization', 'optimised': 'optimized', 'standardised': 'standardized', 'finalised': 'finalized'}
+US = dict(re.findall(r"\['(\w+)', '(\w+)'\]", _sp[:_sp.index('const RE')])) | {'customised': 'customized', 'customise': 'customize', 'formalised': 'formalized', 'utilisation': 'utilization', 'optimised': 'optimized', 'standardised': 'standardized', 'finalised': 'finalized', 'stabilisation': 'stabilization', 'stabilised': 'stabilized', 'organisational': 'organizational', 'authorisations': 'authorizations', 'authorisation': 'authorization', 'realisation': 'realization', 'prioritisation': 'prioritization'}
 def word(t):
     for a, b in WORDING: t = re.sub(a, b, t)
     def us(m):
@@ -70,6 +70,7 @@ def word(t):
         return u.upper() if w.isupper() else u[0].upper() + u[1:] if w[0].isupper() else u
     return re.sub(r'\b(' + '|'.join(sorted(US, key=len, reverse=True)) + r')\b', us, t, flags=re.I)
 NAMES = json.load(open(os.path.join(os.path.dirname(__file__), 'flow-names.json')))
+NAMES = {**{k: v for k, v in NAMES.items() if not k.startswith('_')}, **NAMES.get('_files', {}).get(os.path.basename(sys.argv[2]), {})}
 def name(t):
     bu = t.startswith('• ')
     core = t[2:] if bu else t

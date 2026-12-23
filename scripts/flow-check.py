@@ -1,17 +1,28 @@
 """Write src/data/flows/<phase>-check.ts: how each flowchart output lines up with the bank's deliverables for that phase.
 
-G: the box uses the bank's name. A: related to a bank deliverable that another box already names (RELATED below). R: not in the bank.
+G: the box uses the bank's name. A: related to a bank deliverable but named differently (RELATED below). R: not in the bank.
 Run after scripts/pptx-flow.py. Usage: python3 scripts/flow-check.py
 """
 import json, re
 
+# Flowchart pages in handover order: (file, bank phase, constant prefix, label). Test has two pages.
 PHASES = [('scoping', 'Scoping', 'SCOPING', 'Planning & Scoping'), ('hld', 'High Level Design', 'HLD', 'High Level Design'),
-          ('dd', 'Detailed Design', 'DD', 'Detailed Design'), ('build', 'Build', 'BUILD', 'Build')]
+          ('dd', 'Detailed Design', 'DD', 'Detailed Design'), ('build', 'Build', 'BUILD', 'Build'),
+          ('sit', 'Test', 'SIT', 'System Integration Test'), ('uat', 'Test', 'UAT', 'UAT'),
+          ('impl', 'Implement', 'IMPL', 'Implement'), ('support', 'Support', 'SUPPORT', 'Support')]
 RELATED = {
     'scoping': {'Governance structure': 'Project Governance Structure', 'Stakeholder strategy': 'Stakeholder assessment'},
     'hld': {'KPIs and baselined measures for benefits tracking': 'Business Benefits Management Tracking Guide',
             'Conceptual BI data model': 'Conceptual Models and Diagrams'},
     'build': {'RAR on roles': 'SoD Report on Roles', 'BCM Procedures Development': 'Draft operating and BCM procedures'},
+    'sit': {'Product test completion report and defect list': 'Test Completion Reports', 'Signed-off procedure documents': 'Updated or New Operating and BCM procedures',
+            'Rollback and contingency management approach & scenario test': 'Roll Back Contingency Plan and Approach'},
+    'uat': {'UAT completion report & defects list': 'Test Completion Reports', 'BCM Procedures Testing': 'Updated or New Operating and BCM procedures',
+            'User to role mapping': 'Role and User Management Process', 'Go/No-Go plan': 'Cutover Go/No-Go Checklist'},
+    'impl': {'Go/No-go criteria completion reports': 'Go/No-go Criteria', 'Business Readiness & Assurance results': 'Business Readiness Testing',
+             'Transition plan from project to business': 'People Transition Plan', 'Signed off Cutover plan (agreed & frozen)': 'Timeline Report and Cutover Strategy',
+             'Knowledge transfer for KPI and benefit tracking in BaU': 'Performance Baseline and Transition Approach'},
+    'support': {'Operational Support Service': 'Hypercare', 'End User Training Delivery': 'Refresher Training'},
 }
 bank = json.load(open('src/data/questions.json'))
 norm = lambda t: re.sub(r'[^a-z0-9]+', ' ', t.lower().replace('&', 'and')).strip()
@@ -45,7 +56,8 @@ for f, ph, const, label in PHASES:
          f'export const {const}_CHECK: Record<string, Fit> = {{']
     for o in outs:
         L.append(f"  {q(o)}: {{ s: 'G', bank: {q(o)} }}," if o in ds else f"  {q(o)}: {{ s: 'A', bank: {q(rel[o])} }}," if o in rel else f"  {q(o)}: {{ s: 'R' }},")
-    missing = [x for x in ds if x not in outs]
+    named = {o for g, ph2, *_ in PHASES if ph2 == ph for o in FLOWS[g][0]}  # every page of this bank phase
+    missing = [x for x in ds if x not in named]
     L += ['};', f'export const {const}_MISSING = [' + ', '.join(q(m) for m in missing) + '];']
     # Handover: which outputs reappear as inputs of the next phase, and which inputs come from the previous phase.
     i = [p[0] for p in PHASES].index(f)

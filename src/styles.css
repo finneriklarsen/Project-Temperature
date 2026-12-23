@@ -450,3 +450,5 @@ input[type=color]::-webkit-color-swatch-wrapper{padding:0}input[type=color]::-we
 .f-t p.bu.h-no::before{content:'✗';color:var(--r)}
 .f-t p.h-no:not(.bu){color:var(--r)}
 .h-key{display:inline-block;width:14px;text-align:center;font-size:15px}.h-key.ok{color:var(--g)}.h-key.no{color:var(--r)}
+.intro-sub{margin-top:10px}
+.tag.sm{min-height:34px;font-size:13.5px;padding:0 12px}
