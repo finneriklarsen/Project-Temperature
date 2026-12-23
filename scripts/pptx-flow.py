@@ -39,7 +39,8 @@ for el in tree:
             for r in p.iter(A+'rPr'):
                 if r.get('sz'): sz=int(r.get('sz'))/100
             if t.strip(): paras.append(('• ' if bu else '')+re.sub(r'\s+',' ',t).strip())
-        out['shapes'].append(dict(**g, prst=prst, fill=fill, line=lnc, dash=dash, text=paras, sz=sz, name=name))
+        bp=el.find('.//a:bodyPr',ns)
+        out['shapes'].append(dict(**g, nowrap=bp is not None and bp.get('wrap')=='none', prst=prst, fill=fill, line=lnc, dash=dash, text=paras, sz=sz, name=name))
     if tag=='cxnSp':
         g=xf(el); sppr=el.find('p:spPr',ns); prst=sppr.find('a:prstGeom',ns).get('prst')
         adj={gd.get('name'):int(gd.get('fmla').split()[1]) for gd in sppr.findall('a:prstGeom/a:avLst/a:gd',ns)}
@@ -52,7 +53,9 @@ for el in tree:
         out['lines'].append(dict(**g, prst=prst, adj=adj, color=c, dash=dash, head=head, tail=tail))
 WORDING = [
     ('prioritised', 'prioritized'), ('Customised', 'Customized'),
-    ('Requirements traceability matrix', 'Requirements Catalog'),
+    ('Requirements traceability matrix', 'Requirements Catalog'), ('Requirements Traceability Matrix', 'Requirements Catalog'),
+    ('(RTM)', '(RC)'), ('for RTM', 'for RC'), ('organisation', 'organization'), ('basedlined', 'baselined'),
+    ('architecture principals', 'architecture principles'), ('programme', 'project'),
     ('Programme and project sanction', 'Project sanction'), ('Programme', 'Project'), ('Program ', 'Project '),
 ]
 def word(t):

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { Fit } from '../data/flows/scoping-check';
 
-export type FlowShape = { x: number; y: number; w: number; h: number; prst: string; text: string[]; sz?: number; kind: 'head' | 'lane' | 'box' };
+export type FlowShape = { x: number; y: number; w: number; h: number; prst: string; text: string[]; sz?: number; nowrap?: boolean; kind: 'head' | 'lane' | 'box' };
 export type FlowLine = { x: number; y: number; w: number; h: number; rot?: number; fh?: boolean; fv?: boolean; prst: string; adj?: Record<string, number>; kind: 'sep' | 'flow' | 'dash'; tail?: boolean };
 export type FlowData = { shapes: FlowShape[]; lines: FlowLine[] };
 
@@ -19,7 +19,7 @@ function linePoints(l: FlowLine): [number, number][] {
   return pts.map(([x, y]) => [l.x + cx + (x - cx) * c - (y - cy) * s, l.y + cy + (x - cx) * s + (y - cy) * c]);
 }
 
-const PT = 1.27; // one point in slide units (EMU / 10000)
+const PT = 1.27 * 0.95; // one point in slide units (EMU / 10000), a touch smaller because Comic Neue runs wider than the slide font
 
 const FIT_TEXT = { G: 'Same name as in the question bank', A: 'In the bank under another name', R: 'Not in the question bank' };
 
@@ -64,7 +64,7 @@ export function Flow({ data, title, check, missing }: { data: FlowData; title: s
                 {fit && <title>{FIT_TEXT[fit.s] + (fit.bank && fit.s === 'A' ? `: "${fit.bank}"` : '')}</title>}
                 {shape}
                 <foreignObject x={s.x} y={s.y} width={s.w} height={s.h}>
-                  <div className={'f-t f-t-' + s.kind} style={{ fontSize: fs, paddingInline: s.kind === 'head' ? 0 : 2.5 }}>
+                  <div className={'f-t f-t-' + s.kind} style={{ fontSize: fs, paddingInline: s.kind === 'head' ? 0 : 2.5, whiteSpace: s.nowrap ? 'nowrap' : undefined }}>
                     {s.text.map((t, j) => <p key={j} className={t.startsWith('• ') ? 'bu' : ''}>{t.replace(/^• /, '')}</p>)}
                   </div>
                 </foreignObject>
