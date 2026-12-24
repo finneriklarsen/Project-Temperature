@@ -41,7 +41,7 @@ export function App() {
   if (!ready) return <div className="boot"><Logo size={48} /></div>;
 
   const banner = config.announcement.on && config.announcement.text
-    ? <div className={'banner ' + config.announcement.tone}>{config.announcement.text}</div> : null;
+    ? <Banner tone={config.announcement.tone} text={config.announcement.text} /> : null;
 
   let body;
   if (mode === 'site') body = <Landing goApp={m => { setAuthMode(m); location.hash = 'app'; setMode('app'); scrollTo(0, 0); }} />;
@@ -50,6 +50,18 @@ export function App() {
   else body = <Shell theme={theme} setTheme={setTheme} onSite={isNative ? undefined : () => { location.hash = ''; setMode('site'); }} />;
 
   return <>{banner}{body}<AdminGate /><AdminPanel /><Toasts /></>;
+}
+
+/** Announcement banner. Publishes its height as --bh so the fixed website nav can sit below it instead of under it. */
+function Banner({ tone, text }: { tone: string; text: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current, root = document.documentElement; if (!el) return;
+    const set = () => root.style.setProperty('--bh', el.offsetHeight + 'px');
+    set(); const ro = new ResizeObserver(set); ro.observe(el);
+    return () => { ro.disconnect(); root.style.removeProperty('--bh'); };
+  }, []);
+  return <div ref={ref} className={'banner ' + tone}>{text}</div>;
 }
 
 type Tab = 'intro' | 'new' | 'previous' | 'employees' | 'profile';
