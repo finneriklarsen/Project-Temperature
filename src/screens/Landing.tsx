@@ -88,7 +88,7 @@ export function Landing({ goApp }: { goApp: (m: 'login' | 'signup') => void }) {
 
       <section className="cta-band" id="teams">
         <div className="wrap row-b">
-          <div className="reveal"><h2>Bring consistent assurance to every program</h2><p>Accounts for your whole team, with a secure email sign-in and every questionnaire kept on record.</p></div>
+          <div className="reveal"><h2>Bring consistent assurance to every project</h2><p>Accounts for your whole team, with a secure email sign-in and every questionnaire kept on record.</p></div>
           <button className="btn dark lg reveal" onClick={() => goApp(profile ? 'login' : 'signup')}>{profile ? 'Open app' : config.landing.cta}</button>
         </div>
       </section>
