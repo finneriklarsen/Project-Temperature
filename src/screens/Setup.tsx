@@ -10,6 +10,12 @@ const TYPES: [SurveyType | 'results', string, string][] = [
   ['results', 'Results', 'Open reports for a saved questionnaire'],
 ];
 
+/** Placeholders for future user surveys. */
+const USER_SURVEYS: [string, string][] = [
+  ['Stakeholder Survey', 'Ask stakeholders how they see the project'],
+  ['Business Readiness Survey', 'Check the business is ready for go-live'],
+];
+
 export function Setup({ draft, setDraft, type, setType, lockName }: {
   draft: Draft; setDraft: (d: Draft) => void; type: SurveyType | 'results'; setType: (t: SurveyType | 'results') => void; lockName?: boolean;
 }) {
@@ -34,6 +40,16 @@ export function Setup({ draft, setDraft, type, setType, lockName }: {
           ))}
         </div>
       </section>
+      {!lockName && (
+        <section>
+          <h4>User Survey</h4>
+          <div className="types">
+            {USER_SURVEYS.map(([l, d]) => (
+              <button key={l} className="type soon" disabled aria-disabled title="Coming soon"><b>{l}</b><small>{d}</small><em className="soon-tag">Coming soon</em></button>
+            ))}
+          </div>
+        </section>
+      )}
       {(type === 'phase' || type === 'focus') && (
         <>
           <section className="fade-up">
