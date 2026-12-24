@@ -27,6 +27,27 @@ const PLAN: Record<'R' | 'A', { priority: string; target: string; review: string
   A: { priority: 'Medium', target: 'Before next gate', review: 'Every 2 weeks' },
 };
 
+/** Seven temperature bars, the brand mark. */
+const BARS: [string, boolean][] = [['398886', true], ['A3DCE9', false], ['50AA32', true], ['50AA32', false], ['50AA32', true], ['91B338', false], ['F66660', true]];
+const SLATE = { bg: '3D5A6B', card: '47667A', line: '5A7A8E', text: 'F4F2EE', mut: 'C9D6DC' };
+
+/** Red-to-green semicircle gauge with a short pointer, as a PNG (base64), matching the app's overall-status gauges. */
+async function gaugePng(value: number | null) {
+  const t = value == null ? null : (Math.min(5, Math.max(1, value)) - 1) / 4;
+  const ang = t == null ? 0 : Math.PI * (1 - t), cx = 60, cy = 58, r = 44;
+  const at = (rad: number, off = 0) => `${(cx + rad * Math.cos(ang + off)).toFixed(2)} ${(cy - rad * Math.sin(ang + off)).toFixed(2)}`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 62" width="600" height="310"><defs><linearGradient id="g" x1="0" x2="1">`
+    + `<stop offset="0" stop-color="#D93025"/><stop offset=".3" stop-color="#F28C28"/><stop offset=".5" stop-color="#F5D547"/><stop offset=".72" stop-color="#B5D33D"/><stop offset="1" stop-color="#2E9E4F"/></linearGradient></defs>`
+    + `<path d="M${cx - r} ${cy}A${r} ${r} 0 0 1 ${cx + r} ${cy}" fill="none" stroke="${t == null ? '#5A7A8E' : 'url(#g)'}" stroke-width="14"/>`
+    + (t == null ? '' : `<path d="M${at(35)}L${at(22, 0.17)}L${at(22, -0.17)}Z" fill="#FFFFFF"/>`) + `</svg>`;
+  const img = new Image();
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  await img.decode();
+  const cv = document.createElement('canvas'); cv.width = 600; cv.height = 310;
+  cv.getContext('2d')!.drawImage(img, 0, 0, 600, 310);
+  return cv.toDataURL('image/png');
+}
+
 const b64 = (buf: ArrayBuffer) => {
   let s = ''; const b = new Uint8Array(buf);
   for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000));
@@ -89,16 +110,31 @@ export async function exportPptx(q: Questionnaire, groups: Deliverable[], bank: 
     });
   };
 
-  // 1. Title
+  // 1. Title: brand slate background, logo, and the overall status per area as four gauges
   {
     const s = pptx.addSlide(); page++;
-    s.background = { color: C.dark };
-    s.addShape(pptx.ShapeType.ellipse, { x: 8.9, y: -1.2, w: 6, h: 6, fill: { color: C.soft, transparency: 75 }, line: { color: C.soft, transparency: 100 } });
-    s.addShape(pptx.ShapeType.ellipse, { x: 10.4, y: 0.3, w: 3, h: 3, fill: { color: C.teal, transparency: 30 }, line: { color: C.teal, transparency: 100 } });
-    s.addText('ASSURANCE REVIEW', { x: 0.8, y: 1.6, w: 8, h: 0.4, fontFace: FONT, fontSize: fs(14), bold: true, color: C.soft, charSpacing: 3 });
-    s.addText(q.name, { x: 0.8, y: 2.05, w: 9.5, h: 1.4, fontFace: FONT, fontSize: fs(44), bold: true, color: 'FFFFFF', valign: 'top', fit: 'shrink' });
-    s.addText(`Project Temperature results · ${date}`, { x: 0.8, y: 3.5, w: 9, h: 0.4, fontFace: FONT, fontSize: fs(16), color: C.sand });
-    chips(s, 0.8, 5.3, true);
+    s.background = { color: SLATE.bg };
+    s.addShape(pptx.ShapeType.ellipse, { x: 9.4, y: -1.6, w: 5.6, h: 5.6, fill: { color: SLATE.card, transparency: 40 }, line: { color: SLATE.card, transparency: 100 } });
+    BARS.forEach(([c, tall], i) => s.addShape(pptx.ShapeType.rect, { x: 0.8 + i * 0.16, y: tall ? 0.6 : 0.8, w: 0.09, h: tall ? 0.42 : 0.22, fill: { color: c }, line: { color: c } }));
+    s.addText('Project Temperature', { x: 1.95, y: 0.58, w: 5, h: 0.46, fontFace: FONT, fontSize: fs(16), bold: true, color: SLATE.text, valign: 'middle', margin: 0 });
+    s.addText('PROJECT ASSURANCE REVIEW', { x: 0.8, y: 1.45, w: 8, h: 0.4, fontFace: FONT, fontSize: fs(14), bold: true, color: 'A3DCE9', charSpacing: 3 });
+    s.addText(q.name, { x: 0.8, y: 1.85, w: 9.5, h: 1.2, fontFace: FONT, fontSize: fs(40), bold: true, color: 'FFFFFF', valign: 'top', fit: 'shrink' });
+    s.addText(`Results · ${date} · ${prog.done} of ${prog.total} questions answered`, { x: 0.8, y: 3.05, w: 10, h: 0.4, fontFace: FONT, fontSize: fs(15), color: SLATE.mut });
+    s.addText('OVERALL STATUS PER AREA', { x: 0.8, y: 3.75, w: 8, h: 0.3, fontFace: FONT, fontSize: fs(11), bold: true, color: SLATE.mut, charSpacing: 2 });
+    const cw = 2.8, gap = (W - 1.6 - cw * 4) / 3;
+    for (const [i, ar] of ROW_ORDER.entries()) {
+      const v = groups.filter(g => g.ar === ar).flatMap(g => g.qs).map(id => A[id]).filter(Boolean) as number[];
+      const score = v.length ? v.reduce((x, y) => x + y, 0) / v.length : null;
+      const rag: Rag | null = score == null ? null : score >= sc.greenMin ? 'G' : score <= sc.redMax ? 'R' : 'A';
+      const x = 0.8 + i * (cw + gap), y = 4.15;
+      s.addShape(pptx.ShapeType.roundRect, { x, y, w: cw, h: 2.75, rectRadius: 0.15, fill: { color: SLATE.card }, line: { color: SLATE.line } });
+      s.addImage({ data: await gaugePng(score), x: x + 0.4, y: y + 0.22, w: cw - 0.8, h: (cw - 0.8) * 310 / 600 });
+      s.addText(score == null ? '–' : score.toFixed(1), { x, y: y + 1.12, w: cw, h: 0.5, fontFace: FONT, fontSize: fs(24), bold: true, color: 'FFFFFF', align: 'center', margin: 0 });
+      s.addText(rag ? [{ text: '● ', options: { color: C[rag] } }, { text: RAG_NAME[rag], options: { color: SLATE.mut } }] : [{ text: 'Not scored', options: { color: SLATE.mut } }],
+        { x, y: y + 1.62, w: cw, h: 0.32, fontFace: FONT, fontSize: fs(12), align: 'center', margin: 0 });
+      s.addText(areaLabel(ar), { x: x + 0.1, y: y + 2.0, w: cw - 0.2, h: 0.4, fontFace: FONT, fontSize: fs(15), bold: true, color: 'FFFFFF', align: 'center', margin: 0, fit: 'shrink' });
+      s.addText(v.length ? `${v.length} questions answered` : 'No questions answered', { x, y: y + 2.38, w: cw, h: 0.28, fontFace: FONT, fontSize: fs(10), color: SLATE.mut, align: 'center', margin: 0 });
+    }
   }
 
   // 2. Headline: what was selected and what it shows
