@@ -1,6 +1,6 @@
 // Production backend: Supabase Auth (email confirmation), Postgres with row level security, and Realtime.
 import { createClient } from '@supabase/supabase-js';
-import type { AppConfig, Profile, Question, Questionnaire } from '../lib/types';
+import type { AppConfig, Employee, Profile, Question, Questionnaire } from '../lib/types';
 import { usQuestion, usRemarks } from '../lib/spelling';
 import { DUPLICATE_MSG, LOCKED_MSG, type Backend } from './types';
 
@@ -86,6 +86,21 @@ export function createSupabaseBackend(url: string, key: string, siteUrl: string)
     },
     async listUsers() { return ok(await sb.from('profiles').select('*').order('created_at', { ascending: false })) as Profile[]; },
     async setAdmin(id, on) { ok(await sb.from('profiles').update({ is_admin: on }).eq('id', id)); },
+    async listEmployees() {
+      // The API returns at most 1000 rows per request.
+      const out: Employee[] = [];
+      for (let from = 0; ; from += 1000) {
+        const rows = ok(await sb.from('employees').select('id,first_name,last_name,email,team,department,region,sub_region,survey,status').order('id').range(from, from + 999)) as Employee[];
+        out.push(...rows);
+        if (rows.length < 1000) return out;
+      }
+    },
+    async saveEmployees(list) {
+      const r = await sb.from('employees').upsert(list);
+      if (r.error?.code === '23505') throw new Error('Another employee already has this email. Reload and try again.');
+      ok(r);
+    },
+    async deleteEmployee(id) { ok(await sb.from('employees').delete().eq('id', id)); },
     async recommend(req) {
       const { data, error } = await sb.functions.invoke('recommend', { body: req });
       if (error) {

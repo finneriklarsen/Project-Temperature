@@ -79,13 +79,13 @@ function Shell({ theme, setTheme, onSite }: { theme: string; setTheme: (t: strin
   const [open, setOpen] = useState<{ q: Questionnaire; step?: 'setup' | 'questions' | 'results'; views?: string[] } | null>(null);
   const [refresh, setRefresh] = useState(0);
   const secret = useSecretTaps(() => setAdminGate(true));
-  const tabs: [Tab, string][] = [['intro', 'Introduction'], ['new', 'New'], ['previous', 'Previous questionnaires'], ['employees', 'Employees'], ['profile', 'Profile']];
+  const tabs: [Tab, string][] = [['intro', 'Introduction'], ['new', 'New'], ['previous', 'Previous questionnaires'], ...(profile?.is_admin ? [['employees', 'Employees'] as [Tab, string]] : []), ['profile', 'Profile']];
 
   return (
-    <div className={"shell" + (open ? " in-assess" : "") + (!open && tab === 'intro' ? " in-intro" : "")}>
+    <div className={"shell" + (open ? " in-assess" : "") + (!open && tab === 'intro' ? " in-intro" : "") + (!open && tab === 'employees' ? " in-employees" : "")}>
       <aside className="side">
         <div className="brand" onClick={secret}><Logo /><span>{config.appName}</span></div>
-        <nav className="tabbar">
+        <nav className={'tabbar n' + tabs.length}>
           {tabs.map(([t, l]) => (
             <button key={t} className={tab === t && !open ? 'on' : ''} onClick={() => { setOpen(null); setTab(t); tap(); }}>
               <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{ICONS[t]}</svg>
@@ -106,7 +106,7 @@ function Shell({ theme, setTheme, onSite }: { theme: string; setTheme: (t: strin
               {tab === 'intro' && <Intro />}
               {tab === 'new' && <Home open={(q, step, views) => setOpen({ q, step, views })} />}
               {tab === 'previous' && <Previous refreshKey={refresh} open={(q, step) => setOpen({ q, step })} />}
-              {tab === 'employees' && <Employees />}
+              {tab === 'employees' && profile?.is_admin && <Employees />}
               {tab === 'profile' && <Profile theme={theme} setTheme={setTheme} />}
             </div>}
       </main>

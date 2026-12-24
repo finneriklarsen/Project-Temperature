@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { useApp } from '../lib/store';
 
 /** Brand mark: seven temperature bars. `tile` puts it on the brand's slate background (used on light screens). */
@@ -23,14 +24,16 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
   const [show, setShow] = useState(open);
   useEffect(() => { if (open) setShow(true); else { const t = setTimeout(() => setShow(false), 260); return () => clearTimeout(t); } }, [open]);
   if (!show) return null;
-  return (
+  // Rendered on the body: the page's entry animation would otherwise pin the sheet to the page instead of the screen.
+  return createPortal(
     <div className={'sheet-bg' + (open ? ' in' : '')} onClick={onClose}>
       <div className="sheet" role="dialog" aria-label={title} onClick={e => e.stopPropagation()}>
         <div className="grab" />
         <h3>{title}</h3>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

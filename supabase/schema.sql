@@ -152,6 +152,26 @@ alter table public.ai_requests enable row level security;
 drop policy if exists "admins read ai requests" on public.ai_requests;
 create policy "admins read ai requests" on public.ai_requests for select using (public.is_admin());
 
+-- Employee records: admins only, for reading as well as changing --------------
+create table if not exists public.employees (
+  id uuid primary key default gen_random_uuid(),
+  first_name text not null check (first_name <> ''),
+  last_name text not null check (last_name <> ''),
+  email text not null unique check (email = lower(email)),
+  team text not null default '',
+  department text not null default '',
+  region text not null default '',
+  sub_region text not null default '',
+  survey text not null default '',
+  status text not null default 'Not started' check (status in ('Not started','In progress','Completed')),
+  created_at timestamptz not null default now()
+);
+alter table public.employees enable row level security;
+drop policy if exists "admins only" on public.employees;
+create policy "admins only" on public.employees for all using (public.is_admin()) with check (public.is_admin());
+revoke all on public.employees from anon;
+grant select, insert, update, delete on public.employees to authenticated;
+
 -- Table privileges ------------------------------------------------------------
 -- Newer Supabase projects no longer grant table access to the API roles by default.
 -- Row level security (above) still decides which rows each user can see and change.

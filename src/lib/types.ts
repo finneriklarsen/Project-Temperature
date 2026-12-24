@@ -33,6 +33,13 @@ export interface AiRecs { sig: string; model: string; at: string; items: AiRec[]
 
 export interface Profile { id: string; email: string; full_name?: string; is_admin: boolean; created_at?: string }
 
+export type EmployeeStatus = 'Not started' | 'In progress' | 'Completed';
+/** An employee record. Only admins can read or change these. */
+export interface Employee {
+  id: string; first_name: string; last_name: string; email: string; team: string; department: string;
+  region: string; sub_region: string; survey: string; status: EmployeeStatus;
+}
+
 export interface AppConfig {
   appName: string;
   accent: string;

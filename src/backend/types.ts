@@ -1,4 +1,4 @@
-import type { AiRec, AppConfig, Profile, Question, Questionnaire } from '../lib/types';
+import type { AiRec, AppConfig, Employee, Profile, Question, Questionnaire } from '../lib/types';
 
 export interface SignUpResult { needsConfirmation: boolean; demoCode?: string }
 
@@ -26,6 +26,10 @@ export interface Backend {
   // admin
   listUsers(): Promise<Profile[]>;
   setAdmin(id: string, on: boolean): Promise<void>;
+  listEmployees(): Promise<Employee[]>;
+  /** Adds new records and replaces existing ones with the same id. */
+  saveEmployees(list: Employee[]): Promise<void>;
+  deleteEmployee(id: string): Promise<void>;
   unlockAdmin?(code: string): Promise<boolean>;
   /** AI-written recommendations for Red and Amber items (Supabase Edge Function). Absent in demo mode. */
   recommend?(req: RecommendRequest): Promise<{ model: string; items: AiRec[]; partial?: boolean }>;
