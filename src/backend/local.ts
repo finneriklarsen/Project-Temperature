@@ -2,7 +2,8 @@
 // Email confirmation is simulated: the code that would be emailed is shown on screen.
 import type { AppConfig, Profile, Question, Questionnaire } from '../lib/types';
 import { usQuestion, usRemarks } from '../lib/spelling';
-import { type Backend, DUPLICATE_MSG, LOCKED_MSG, normName, uid } from './types';
+import type { StakeholderSurvey } from '../lib/stakeholder';
+import { type Backend, DUPLICATE_MSG, DUPLICATE_SURVEY_MSG, LOCKED_MSG, normName, uid } from './types';
 
 const mem: Record<string, string> = {};
 const get = <T,>(k: string, d: T): T => {
@@ -14,7 +15,7 @@ const set = (k: string, v: unknown) => {
 };
 
 interface LUser extends Profile { pass: string; confirmed: boolean }
-const K = { users: 'mpt.users', codes: 'mpt.codes', session: 'mpt.session', qs: 'mpt.questionnaires', config: 'mpt.config', bank: 'mpt.bank' };
+const K = { users: 'mpt.users', codes: 'mpt.codes', session: 'mpt.session', qs: 'mpt.questionnaires', config: 'mpt.config', bank: 'mpt.bank', ss: 'mpt.stakeholders' };
 
 async function hash(s: string) {
   try {
@@ -91,6 +92,19 @@ export function createLocalBackend(adminCode: string): Backend {
       if (list.find(q => q.id === id)?.locked && !me()?.is_admin) throw new Error(LOCKED_MSG);
       set(K.qs, list.filter(q => q.id !== id));
     },
+    async listStakeholderSurveys() {
+      const u = me(); if (!u) return [];
+      return get<StakeholderSurvey[]>(K.ss, []).filter(s => s.user_id === u.id).sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+    },
+    async saveStakeholderSurvey(s) {
+      const u = me(); if (!u) throw new Error('Not signed in');
+      const list = get<StakeholderSurvey[]>(K.ss, []);
+      const rec = { ...s, name: s.name.trim().replace(/\s+/g, ' '), user_id: s.user_id || u.id, owner_email: s.owner_email || u.email, updated_at: new Date().toISOString() };
+      if (list.some(x => x.user_id === rec.user_id && x.id !== rec.id && normName(x.name) === normName(rec.name))) throw new Error(DUPLICATE_SURVEY_MSG(rec.name));
+      set(K.ss, list.some(x => x.id === s.id) ? list.map(x => (x.id === s.id ? rec : x)) : [...list, rec]);
+      return rec;
+    },
+    async deleteStakeholderSurvey(id) { set(K.ss, get<StakeholderSurvey[]>(K.ss, []).filter(s => s.id !== id)); },
     async getConfig() { return get<Partial<AppConfig> | null>(K.config, null); },
     async setConfig(c) { set(K.config, c); emit('config'); },
     async getQuestions() { return get<Question[] | null>(K.bank, null)?.map(usQuestion) ?? null; },

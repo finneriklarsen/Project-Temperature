@@ -5,10 +5,11 @@ import { tap } from '../lib/platform';
 import { useApp } from '../lib/store';
 import { normName, uid } from '../backend/types';
 import type { Questionnaire, SurveyType } from '../lib/types';
-import { Setup, type Draft } from './Setup';
+import { Setup, type Draft, type UserSurvey } from './Setup';
+import type { StakeholderSurvey } from '../lib/stakeholder';
 import { Sheet, fmtDate } from '../components/ui';
 
-export function Home({ open }: { open: (q: Questionnaire, step?: 'questions' | 'results', views?: string[]) => void }) {
+export function Home({ open, openSurvey }: { open: (q: Questionnaire, step?: 'questions' | 'results', views?: string[]) => void; openSurvey: (s: StakeholderSurvey) => void }) {
   const { profile, toast, config } = useApp();
   const [draft, setDraft] = useState<Draft>({ name: '', survey_type: 'e2e', phases: PHASES, domains: DOMAINS.map(d => d.id) });
   const [type, setType] = useState<SurveyType | 'results'>('e2e');
@@ -37,11 +38,23 @@ export function Home({ open }: { open: (q: Questionnaire, step?: 'questions' | '
     try { const r = await backend.saveQuestionnaire(q); setNames(n => [...n, r.name]); open(r); setDraft({ ...draft, name: '' }); } catch (e: any) { toast(e.message, 'err'); } finally { setBusy(false); }
   };
 
+  // User surveys use the same name field as questionnaires.
+  const startSurvey = async (k: UserSurvey) => {
+    if (k !== 'stakeholder') return;
+    if (!draft.name.trim()) { toast('Give the stakeholder survey a name first, for example the project name.', 'err'); document.getElementById('qname')?.focus(); return; }
+    setBusy(true); tap('medium');
+    const now = new Date().toISOString();
+    try {
+      const r = await backend.saveStakeholderSurvey({ id: uid(), user_id: profile!.id, owner_email: profile!.email, name: draft.name.trim().replace(/\s+/g, ' '), stakeholders: [], created_at: now, updated_at: now });
+      setDraft({ ...draft, name: '' }); openSurvey(r);
+    } catch (e: any) { toast(e.message, 'err'); } finally { setBusy(false); }
+  };
+
   const first = (profile?.full_name || '').split(' ')[0];
   return (
     <div className="pad page">
       <h1 className="hello fade-up">{first ? `Hi ${first},` : 'New review'}<br /><span className="mut">what are we assessing today?</span></h1>
-      <Setup draft={draft} setDraft={setDraft} type={type} setType={setType} />
+      <Setup draft={draft} setDraft={setDraft} type={type} setType={setType} onUserSurvey={startSurvey} />
       {dup && type !== 'results' && <p className="field-err">You already have a questionnaire called "{draft.name.trim()}". Choose another name.</p>}
       {type === 'results' ? (
         <section className="fade-up">
