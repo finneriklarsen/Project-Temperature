@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import layout from '../data/ragLayout.json';
 import { PHASES, areaLabel, status, statusText, type Bank, type Scoring } from '../lib/bank';
 import type { Deliverable, Score } from '../lib/types';
+import { AreaGauges, type AreaScore } from './AreaGauges';
 
 export interface RagCell { label: string; g: Deliverable | null }
 export interface RagArea { ar: string; label: string[]; rows: number; cols: RagCell[][] }
@@ -21,6 +22,8 @@ export function ragAreas(bank: Bank): RagArea[] {
   });
 }
 export const RAG_HEADERS: string[] = layout.headers;
+/** Order of the overall-status gauges. */
+const AREA_ORDER = ['Business Solutions', 'Technical Delivery', 'Implementation', 'Project Management'];
 
 /** Always shows every area, phase and deliverable, in the same arrangement as the workbook's RAG Status tab. */
 export function RagGrid({ bank, answers, scoring, inScope, onPick }: {
@@ -49,19 +52,30 @@ export function RagGrid({ bank, answers, scoring, inScope, onPick }: {
   const all = areas.flatMap(a => a.cols.flat()).filter(c => c.g);
   const count = { G: 0, A: 0, R: 0, N: 0 };
   all.forEach(c => { count[status(c.g!, answers, scoring) || 'N']++; });
-  const total = all.length || 1;
+  // Overall status per area: the average of every answered question in this questionnaire's scope.
+  const [focus, setFocus] = useState('');
+  const scores: AreaScore[] = [...areas].sort((a, b) => AREA_ORDER.indexOf(a.ar) - AREA_ORDER.indexOf(b.ar)).map(a => {
+    const qs = a.cols.flat().filter(c => c.g && inScope.has(c.g.k)).flatMap(c => c.g!.qs);
+    const v = qs.map(i => answers[i]).filter(Boolean) as number[];
+    return { ar: a.ar, name: areaLabel(a.ar), score: v.length ? v.reduce((x, y) => x + y, 0) / v.length : null, answered: v.length, total: qs.length };
+  });
+  const shown = focus ? areas.filter(a => a.ar === focus) : areas;
+  const view = (ar: string) => {
+    setFocus(f => (f === ar ? '' : ar));
+    requestAnimationFrame(() => outer.current?.closest('.rg-wrap')?.querySelector('.rag-tools')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  };
   return (
     <div className="rg-wrap">
-      <div className="rg-sum">
+      <AreaGauges areas={scores} scoring={scoring} focus={focus} onView={view} />
+      <div className="rg-chips" role="group" aria-label="Filter deliverables by status">
         {([['G', 'Green'], ['A', 'Amber'], ['R', 'Red'], ['N', 'Unscored']] as const).map(([k, l]) => (
-          <button key={k} className={'rg-stat ' + k + (only === k ? ' on' : '') + (only && only !== k ? ' dim' : '')} aria-pressed={only === k} onClick={() => setOnly(only === k ? '' : k)}
-            title={only === k ? 'Show all' : `Show only ${l.toLowerCase()}`}><b>{count[k]}</b><span><i className={'dot ' + (k === 'N' ? 'none' : k)} />{l}</span></button>
+          <button key={k} className={'tag sm rg-chip' + (only === k ? ' on' : '')} aria-pressed={only === k} onClick={() => setOnly(only === k ? '' : k)}
+            title={only === k ? 'Show all' : `Show only ${l.toLowerCase()}`}><i className={'dot ' + (k === 'N' ? 'none' : k)} />{count[k]} {l.toLowerCase()}</button>
         ))}
-        <div className="rg-bar" aria-hidden>{(['G', 'A', 'R', 'N'] as const).map(k => <i key={k} className={k} style={{ width: `${(count[k] / total) * 100}%` }} />)}</div>
       </div>
       {compact ? <>
         <div className="rag-tools"><span className="mut small">Showing scored deliverables only.</span><button className="link" onClick={() => setFull(true)}>Show full grid</button></div>
-        <RagList areas={areas} answers={answers} scoring={scoring} only={only} onPick={onPick} />
+        <RagList areas={shown} answers={answers} scoring={scoring} only={only} onPick={onPick} />
       </> : <>
       <div className="rag-tools">
         {phone ? <button className="link" onClick={() => setFull(false)}>Scored only</button>
@@ -74,7 +88,7 @@ export function RagGrid({ bank, answers, scoring, inScope, onPick }: {
             <span />
             {RAG_HEADERS.map(h => { const [l, ...n] = h.split('. '); return <div key={h}><em>{l}</em>{n.join('. ')}</div>; })}
           </div>
-          {areas.map((a, ai) => (
+          {areas.map((a, ai) => (focus && focus !== a.ar) ? null : (
             <div key={a.ar} className="rg-row rg-area">
               <div className="rg-label">
                 <b><em>{ai + 1}</em>{a.label[0].replace(/^\d+\.\s*/, '')}</b>
