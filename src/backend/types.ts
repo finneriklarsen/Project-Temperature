@@ -1,4 +1,5 @@
 import type { AiRec, AppConfig, Employee, Profile, Question, Questionnaire } from '../lib/types';
+import type { StakeholderSurvey } from '../lib/stakeholder';
 
 export interface SignUpResult { needsConfirmation: boolean; demoCode?: string }
 
@@ -17,6 +18,10 @@ export interface Backend {
   listQuestionnaires(all?: boolean): Promise<Questionnaire[]>;
   saveQuestionnaire(q: Questionnaire): Promise<Questionnaire>;
   deleteQuestionnaire(id: string): Promise<void>;
+  // stakeholder surveys
+  listStakeholderSurveys(): Promise<StakeholderSurvey[]>;
+  saveStakeholderSurvey(s: StakeholderSurvey): Promise<StakeholderSurvey>;
+  deleteStakeholderSurvey(id: string): Promise<void>;
   // live config + question bank
   getConfig(): Promise<Partial<AppConfig> | null>;
   setConfig(c: AppConfig): Promise<void>;
@@ -48,6 +53,7 @@ export const uid = () =>
 /** Names are compared ignoring case and repeated spaces. */
 export const normName = (s: string) => s.trim().replace(/\s+/g, ' ').toLowerCase();
 export const DUPLICATE_MSG = (n: string) => `You already have a questionnaire called "${n.trim()}". Choose another name.`;
+export const DUPLICATE_SURVEY_MSG = (n: string) => `You already have a stakeholder survey called "${n.trim()}". Choose another name.`;
 export const LOCKED_MSG = 'This questionnaire is locked and can no longer be changed.';
 
 /** "Name (copy)", "Name (copy 2)", … — the first one not already used. */

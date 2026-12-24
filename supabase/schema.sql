@@ -182,3 +182,27 @@ grant select on public.ai_requests to authenticated;
 grant all on all tables in schema public to service_role;
 grant usage, select on all sequences in schema public to authenticated, service_role;
 grant execute on function public.is_admin() to anon, authenticated;
+
+-- Stakeholder surveys (interview guide + 9/5/1 scoring per stakeholder) -------
+create table if not exists public.stakeholder_surveys (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users on delete cascade default auth.uid(),
+  owner_email text,
+  name text not null,
+  stakeholders jsonb not null default '[]',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create unique index if not exists stakeholder_surveys_user_name_uniq
+  on public.stakeholder_surveys (user_id, lower(regexp_replace(btrim(name), '\s+', ' ', 'g')));
+alter table public.stakeholder_surveys enable row level security;
+drop policy if exists "owner read" on public.stakeholder_surveys;
+create policy "owner read" on public.stakeholder_surveys for select using (user_id = auth.uid() or public.is_admin());
+drop policy if exists "owner insert" on public.stakeholder_surveys;
+create policy "owner insert" on public.stakeholder_surveys for insert with check (user_id = auth.uid());
+drop policy if exists "owner update" on public.stakeholder_surveys;
+create policy "owner update" on public.stakeholder_surveys for update using (user_id = auth.uid()) with check (user_id = auth.uid());
+drop policy if exists "owner delete" on public.stakeholder_surveys;
+create policy "owner delete" on public.stakeholder_surveys for delete using (user_id = auth.uid());
+grant select, insert, update, delete on public.stakeholder_surveys to authenticated;
+grant all on public.stakeholder_surveys to service_role;

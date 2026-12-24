@@ -6,10 +6,11 @@ import { useApp } from '../lib/store';
 import { normName, uid, uniqueName } from '../backend/types';
 import { LockIcon } from './Assessment';
 import type { Questionnaire } from '../lib/types';
+import { scored, type StakeholderSurvey } from '../lib/stakeholder';
 
 const TYPE_LABEL = { e2e: 'End to end', phase: 'Phase or stage', focus: 'Focus area' };
 
-export function Previous({ open, refreshKey }: { open: (q: Questionnaire, step?: 'setup' | 'questions' | 'results') => void; refreshKey: number }) {
+export function Previous({ open, refreshKey, openSurvey }: { open: (q: Questionnaire, step?: 'setup' | 'questions' | 'results') => void; refreshKey: number; openSurvey: (s: StakeholderSurvey) => void }) {
   const { bank, config, toast } = useApp();
   const [list, setList] = useState<Questionnaire[] | null>(null);
   const [search, setSearch] = useState('');
@@ -19,7 +20,12 @@ export function Previous({ open, refreshKey }: { open: (q: Questionnaire, step?:
   const [confirm, setConfirm] = useState<'lock' | 'delete' | null>(null);
 
   const load = () => backend.listQuestionnaires().then(setList).catch(e => { toast(e.message, 'err'); setList([]); });
-  useEffect(() => { load(); }, [refreshKey]);
+  const [surveys, setSurveys] = useState<StakeholderSurvey[]>([]);
+  const [delSurvey, setDelSurvey] = useState<StakeholderSurvey | null>(null);
+  const loadSurveys = () => backend.listStakeholderSurveys().then(setSurveys).catch(() => setSurveys([]));
+  useEffect(() => { load(); loadSurveys(); }, [refreshKey]);
+  const shownSurveys = surveys.filter(x => x.name.toLowerCase().includes(search.toLowerCase()))
+    .sort((a, b) => (sort === 'name' ? a.name.localeCompare(b.name) : b.updated_at.localeCompare(a.updated_at)));
 
   const shown = useMemo(() => (list || [])
     .filter(q => q.name.toLowerCase().includes(search.toLowerCase()))
@@ -50,6 +56,28 @@ export function Previous({ open, refreshKey }: { open: (q: Questionnaire, step?:
           );
         })}
       </div>
+      {shownSurveys.length > 0 && <>
+        <h4 className="sh-prev-h">Stakeholder surveys</h4>
+        <div className="list">
+          {shownSurveys.map(x => {
+            const n = x.stakeholders.length, d = x.stakeholders.filter(scored).length;
+            return (
+              <div key={x.id} className="card qcard">
+                <button className="qmain" onClick={() => openSurvey(x)}>
+                  <Ring pct={n ? Math.round((d / n) * 100) : 0} />
+                  <div><b>{x.name}</b><small>Stakeholder Survey · {d}/{n} stakeholders scored · {fmtDate(x.updated_at)}</small></div>
+                </button>
+                <button className="icon-btn" aria-label={`Delete ${x.name}`} title="Delete" onClick={() => setDelSurvey(x)}>⋯</button>
+              </div>
+            );
+          })}
+        </div>
+      </>}
+      <Sheet open={!!delSurvey} onClose={() => setDelSurvey(null)} title={delSurvey?.name || ''}>
+        <button className="btn wide" onClick={() => { delSurvey && openSurvey(delSurvey); setDelSurvey(null); }}>Open</button>
+        <button className="btn wide danger" onClick={async () => { try { await backend.deleteStakeholderSurvey(delSurvey!.id); toast('Deleted.', 'ok'); setDelSurvey(null); loadSurveys(); } catch (e: any) { toast(e.message, 'err'); } }}>Delete for good</button>
+        <button className="btn wide" onClick={() => setDelSurvey(null)}>Cancel</button>
+      </Sheet>
       <Sheet open={!!menu} onClose={() => setMenu(null)} title={menu?.name || ''}>
         {menu && (() => {
           const others = (list || []).filter(x => x.id !== menu.id).map(x => x.name);

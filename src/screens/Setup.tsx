@@ -11,13 +11,14 @@ const TYPES: [SurveyType | 'results', string, string][] = [
 ];
 
 /** Placeholders for future user surveys. */
-const USER_SURVEYS: [string, string][] = [
-  ['Stakeholder Survey', 'Ask stakeholders how they see the project'],
-  ['Business Readiness Survey', 'Check the business is ready for go-live'],
+export type UserSurvey = 'stakeholder' | 'readiness';
+const USER_SURVEYS: [UserSurvey, string, string, boolean][] = [
+  ['stakeholder', 'Stakeholder Survey', 'Interview stakeholders and rate their interest, influence and engagement', true],
+  ['readiness', 'Business Readiness Survey', 'Check the business is ready for go-live', false],
 ];
 
-export function Setup({ draft, setDraft, type, setType, lockName }: {
-  draft: Draft; setDraft: (d: Draft) => void; type: SurveyType | 'results'; setType: (t: SurveyType | 'results') => void; lockName?: boolean;
+export function Setup({ draft, setDraft, type, setType, lockName, onUserSurvey }: {
+  draft: Draft; setDraft: (d: Draft) => void; type: SurveyType | 'results'; setType: (t: SurveyType | 'results') => void; lockName?: boolean; onUserSurvey?: (k: UserSurvey) => void;
 }) {
   const { bank } = useApp();
   const tog = <T,>(arr: T[], v: T) => (arr.includes(v) ? arr.filter(x => x !== v) : [...arr, v]);
@@ -44,9 +45,9 @@ export function Setup({ draft, setDraft, type, setType, lockName }: {
         <section>
           <h4>User Survey</h4>
           <div className="types">
-            {USER_SURVEYS.map(([l, d]) => (
-              <button key={l} className="type soon" disabled aria-disabled title="Coming soon"><b>{l}</b><small>{d}</small><em className="soon-tag">Coming soon</em></button>
-            ))}
+            {USER_SURVEYS.map(([k, l, d, live]) => live && onUserSurvey
+              ? <button key={k} className="type" onClick={() => onUserSurvey(k)}><b>{l}</b><small>{d}</small><em className="soon-tag go">Start →</em></button>
+              : <button key={k} className="type soon" disabled aria-disabled title="Coming soon"><b>{l}</b><small>{d}</small><em className="soon-tag">Coming soon</em></button>)}
           </div>
         </section>
       )}

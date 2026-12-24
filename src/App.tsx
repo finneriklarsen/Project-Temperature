@@ -11,6 +11,8 @@ import { Intro } from './screens/Intro';
 import { Landing } from './screens/Landing';
 import { Previous } from './screens/Previous';
 import { Employees } from './screens/Employees';
+import { StakeholderSurvey } from './screens/StakeholderSurvey';
+import type { StakeholderSurvey as SSurvey } from './lib/stakeholder';
 import { Profile } from './screens/Profile';
 
 const wantsApp = () => isNative || /[?&]app\b/.test(location.search) || location.hash.startsWith('#app');
@@ -78,16 +80,17 @@ function Shell({ theme, setTheme, onSite }: { theme: string; setTheme: (t: strin
   const [tab, setTab] = useState<Tab>('new');
   const [open, setOpen] = useState<{ q: Questionnaire; step?: 'setup' | 'questions' | 'results'; views?: string[] } | null>(null);
   const [refresh, setRefresh] = useState(0);
+  const [survey, setSurvey] = useState<SSurvey | null>(null);
   const secret = useSecretTaps(() => setAdminGate(true));
   const tabs: [Tab, string][] = [['intro', 'Introduction'], ['new', 'New'], ['previous', 'Previous questionnaires'], ...(profile?.is_admin ? [['employees', 'Employees'] as [Tab, string]] : []), ['profile', 'Profile']];
 
   return (
-    <div className={"shell" + (open ? " in-assess" : "") + (!open && tab === 'intro' ? " in-intro" : "") + (!open && tab === 'employees' ? " in-employees" : "")}>
+    <div className={"shell" + (open || survey ? " in-assess" : "") + (!open && !survey && tab === 'intro' ? " in-intro" : "") + (!open && !survey && tab === 'employees' ? " in-employees" : "")}>
       <aside className="side">
         <div className="brand" onClick={secret}><Logo /><span>{config.appName}</span></div>
         <nav className={'tabbar n' + tabs.length}>
           {tabs.map(([t, l]) => (
-            <button key={t} className={tab === t && !open ? 'on' : ''} onClick={() => { setOpen(null); setTab(t); tap(); }}>
+            <button key={t} className={tab === t && !open && !survey ? 'on' : ''} onClick={() => { setOpen(null); setSurvey(null); setTab(t); tap(); }}>
               <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{ICONS[t]}</svg>
               <span>{t === 'previous' ? <><span className="lg-only">Previous questionnaires</span><span className="sm-only">Previous</span></> : l}</span>
             </button>
@@ -100,12 +103,14 @@ function Shell({ theme, setTheme, onSite }: { theme: string; setTheme: (t: strin
       </aside>
       <header className="m-head"><span className="brand" onClick={secret}><Logo size={24} /><span>{config.appName}</span></span></header>
       <main className="main">
-        {open
+        {survey
+          ? <StakeholderSurvey key={survey.id} initial={survey} onClose={() => { setSurvey(null); setTab('previous'); setRefresh(r => r + 1); }} />
+          : open
           ? <Assessment key={open.q.id} initial={open.q} startStep={open.step} views={open.views} onClose={() => { setOpen(null); setTab('previous'); setRefresh(r => r + 1); }} />
           : <div key={tab} className="tab-page">
               {tab === 'intro' && <Intro />}
-              {tab === 'new' && <Home open={(q, step, views) => setOpen({ q, step, views })} />}
-              {tab === 'previous' && <Previous refreshKey={refresh} open={(q, step) => setOpen({ q, step })} />}
+              {tab === 'new' && <Home open={(q, step, views) => setOpen({ q, step, views })} openSurvey={setSurvey} />}
+              {tab === 'previous' && <Previous refreshKey={refresh} open={(q, step) => setOpen({ q, step })} openSurvey={setSurvey} />}
               {tab === 'employees' && profile?.is_admin && <Employees />}
               {tab === 'profile' && <Profile theme={theme} setTheme={setTheme} />}
             </div>}
