@@ -40,7 +40,7 @@ export function Landing({ goApp }: { goApp: (m: 'login' | 'signup') => void }) {
   return (
     <div className="site">
       <nav className={'site-nav' + (scrolled ? ' solid' : '')}>
-        <a className="brand" href="#top"><Logo /><span>{config.appName}</span></a>
+        <a className="brand" href="#top"><Logo size={22} tile={false} /><span>{config.appName}</span></a>
         <div className="nav-links"><a href="#how">How it works</a><a href="#features">Features</a><a href="#teams">For teams</a></div>
         <div className="nav-cta">
           {profile ? <button className="btn p" onClick={() => goApp('login')}>Open app</button>
@@ -95,7 +95,7 @@ export function Landing({ goApp }: { goApp: (m: 'login' | 'signup') => void }) {
 
       <footer className="site-foot">
         <div className="wrap row-b">
-          <span className="brand" onClick={secret}><Logo size={22} /><span>{config.appName}</span></span>
+          <span className="brand" onClick={secret}><Logo size={18} tile={false} /><span>{config.appName}</span></span>
           <span className="mut small">© {new Date().getFullYear()} {config.appName}. All rights reserved.</span>
         </div>
       </footer>

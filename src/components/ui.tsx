@@ -1,13 +1,16 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useApp } from '../lib/store';
 
-export function Logo({ size = 28, onClick }: { size?: number; onClick?: () => void }) {
-  return (
+/** Brand mark: seven temperature bars. `tile` puts it on the brand's slate background (used on light screens). */
+const BARS: [string, boolean][] = [['#398886', true], ['#A3DCE9', false], ['#50AA32', true], ['#50AA32', false], ['#50AA32', true], ['#91B338', false], ['#F66660', true]];
+export function Logo({ size = 28, tile = true, onClick }: { size?: number; tile?: boolean; onClick?: () => void }) {
+  const bars = BARS.map(([c, tall], i) => <rect key={i} x={(tile ? 5 : 0) + i * 3.4} y={tall ? (tile ? 9 : 0) : (tile ? 16.5 : 7.5)} width="1.9" height={tall ? 14 : 6.5} rx=".5" fill={c} />);
+  return tile ? (
     <svg width={size} height={size} viewBox="0 0 32 32" onClick={onClick} className="logo" aria-hidden>
-      <circle cx="16" cy="16" r="15" fill="var(--y)" />
-      <path d="M16 16 L16 4 A12 12 0 0 1 28 16 Z" fill="#E8DCC6" opacity=".92" />
-      <circle cx="16" cy="16" r="5" fill="#E8DCC6" />
+      <rect width="32" height="32" rx="8" fill="#3D5A6B" />{bars}
     </svg>
+  ) : (
+    <svg height={size} width={size * 22.3 / 14} viewBox="0 0 22.3 14" onClick={onClick} className="logo" aria-hidden>{bars}</svg>
   );
 }
 
