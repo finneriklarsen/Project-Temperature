@@ -38,7 +38,7 @@ export function RiskProfiles() {
     <>
       <p className="mut small">Risk to the project, written by AI from completed Stakeholder Survey interviews. Results are anonymous: they are grouped by team, department, region and sub region, and a group stays hidden until enough people have answered.</p>
       {!list.length && <p className="empty">No results yet. They appear here when interviews in a Stakeholder Survey are completed for people in the Employees list.</p>}
-      {list.length > 0 && <div className="chips">
+      {list.length > 0 && <div className="chips rp-chips">
         <button className={'tag' + (!filter ? ' on' : '')} onClick={() => setFilter(null)}>All <em>{list.length}</em></button>
         {chips.map(([k, l]) => <button key={k} className={'tag' + (filter === k ? ' on' : '')} onClick={() => setFilter(filter === k ? null : k)}>{l} <em>{list.filter(r => kind(r) === k).length}</em></button>)}
       </div>}
