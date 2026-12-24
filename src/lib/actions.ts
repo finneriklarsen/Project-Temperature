@@ -1,6 +1,6 @@
 /**
  * Turns a yes/no assurance question into a specific recommended action,
- * e.g. "Has an integrated program plan been developed?" → "Develop an integrated program plan."
+ * e.g. "Has an integrated project plan been developed?" → "Develop an integrated project plan."
  * Rules cover the question forms in the bank; anything else falls back to a plain "Close the gap" action.
  */
 const LEMMA: Record<string, string> = {
