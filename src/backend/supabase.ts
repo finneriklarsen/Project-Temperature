@@ -2,7 +2,8 @@
 import { createClient } from '@supabase/supabase-js';
 import type { AppConfig, Profile, Question, Questionnaire } from '../lib/types';
 import { usQuestion, usRemarks } from '../lib/spelling';
-import { DUPLICATE_MSG, LOCKED_MSG, type Backend } from './types';
+import { DUPLICATE_MSG, DUPLICATE_SURVEY_MSG, LOCKED_MSG, type Backend } from './types';
+import type { StakeholderSurvey } from '../lib/stakeholder';
 
 export function createSupabaseBackend(url: string, key: string, siteUrl: string): Backend {
   const sb = createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
@@ -66,6 +67,18 @@ export function createSupabaseBackend(url: string, key: string, siteUrl: string)
       if (r.error && /locked/i.test(r.error.message)) throw new Error(LOCKED_MSG);
       ok(r);
     },
+    async listStakeholderSurveys() {
+      const p = await profile(); if (!p) return [];
+      return ok(await sb.from('stakeholder_surveys').select('*').eq('user_id', p.id).order('updated_at', { ascending: false })) as StakeholderSurvey[];
+    },
+    async saveStakeholderSurvey(s) {
+      const p = await profile(); if (!p) throw new Error('Not signed in');
+      const rec = { ...s, name: s.name.trim().replace(/\s+/g, ' '), user_id: s.user_id || p.id, owner_email: s.owner_email || p.email, updated_at: new Date().toISOString() };
+      const r = await sb.from('stakeholder_surveys').upsert(rec).select().single();
+      if (r.error?.code === '23505') throw new Error(DUPLICATE_SURVEY_MSG(rec.name));
+      return ok(r) as StakeholderSurvey;
+    },
+    async deleteStakeholderSurvey(id) { ok(await sb.from('stakeholder_surveys').delete().eq('id', id)); },
     async getConfig() {
       const { data } = await sb.from('app_config').select('value').eq('key', 'main').maybeSingle();
       return (data?.value as Partial<AppConfig>) || null;
