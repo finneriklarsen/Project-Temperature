@@ -12,7 +12,7 @@ const arc = (r: number, a0: number, a1: number, cw: boolean) => `M${P(pt(r, a0))
 const COL: Record<string, string> = { R: 'var(--r)', A: 'var(--a)', G: 'var(--g)' };
 const ZONES: [string, number, number, boolean][] = [
   ['Project Management', 180, 270, true], ['Business Solutions', 270, 360, true],
-  ['Technical Delivery', 0, 90, false], ['Implementation', 90, 180, false],
+  ['Technology', 0, 90, false], ['Implementation', 90, 180, false],
 ];
 
 interface Props { phase: string; groups: Deliverable[]; answers: Record<string, Score>; scoring: Scoring; accent: string; onPick?: (g: Deliverable) => void; numbered?: boolean }

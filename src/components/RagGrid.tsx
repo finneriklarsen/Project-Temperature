@@ -23,7 +23,7 @@ export function ragAreas(bank: Bank): RagArea[] {
 }
 export const RAG_HEADERS: string[] = layout.headers;
 /** Order of the overall-status gauges. */
-const AREA_ORDER = ['Business Solutions', 'Technical Delivery', 'Implementation', 'Project Management'];
+const AREA_ORDER = ['Business Solutions', 'Technology', 'Implementation', 'Project Management'];
 
 /** Always shows every area, phase and deliverable, in the same arrangement as the workbook's RAG Status tab. */
 export function RagGrid({ bank, answers, scoring, inScope, onPick }: {

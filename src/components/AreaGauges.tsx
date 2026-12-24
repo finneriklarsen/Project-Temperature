@@ -9,7 +9,7 @@ const INFO: Record<string, { color: string; text: string; icon: JSX.Element }> =
     color: '#E0A100', text: 'How clearly the processes, requirements, solution architecture, reporting and controls are defined and owned.',
     icon: <><rect x="3" y="7" width="18" height="13" rx="2.5" /><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 12.5h18" /></>,
   },
-  'Technical Delivery': {
+  Technology: {
     color: '#3B82F6', text: 'How ready the technology is: configuration and development, data, infrastructure and testing.',
     icon: <><rect x="7" y="7" width="10" height="10" rx="2" /><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4" /></>,
   },
@@ -48,9 +48,9 @@ function Gauge({ value }: { value: number | null }) {
   );
 }
 
-export function AreaGauges({ areas, scoring, focus, onView }: { areas: AreaScore[]; scoring: Scoring; focus: string; onView: (ar: string) => void }) {
+export function AreaGauges({ areas, scoring, focus = '', onView, compact }: { areas: AreaScore[]; scoring: Scoring; focus?: string; onView?: (ar: string) => void; compact?: boolean }) {
   return (
-    <div className="ag">
+    <div className={'ag' + (compact ? ' compact' : '')}>
       {areas.map(a => {
         const info = INFO[a.ar], st = a.score == null ? null : rag(a.score, scoring);
         return (
@@ -63,11 +63,11 @@ export function AreaGauges({ areas, scoring, focus, onView }: { areas: AreaScore
             {info && <svg className="ag-icon" viewBox="0 0 24 24" width="30" height="30" fill="none" stroke={info.color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{info.icon}</svg>}
             <h4>{a.name}</h4>
             {info && <p>{info.text}</p>}
-            <small className="ag-n">{a.answered ? `${a.answered} of ${a.total} questions answered` : 'No questions answered yet'}</small>
-            <button className="ag-view" onClick={() => onView(a.ar)} aria-pressed={focus === a.ar}>
+            {!compact && <small className="ag-n">{a.answered ? `${a.answered} of ${a.total} questions answered` : 'No questions answered yet'}</small>}
+            {onView && <button className="ag-view" onClick={() => onView(a.ar)} aria-pressed={focus === a.ar}>
               {focus === a.ar ? 'Show all areas' : 'View'}
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><circle cx="12" cy="12" r="9" /><path d="M10 8l4 4-4 4" /></svg>
-            </button>
+            </button>}
           </article>
         );
       })}
