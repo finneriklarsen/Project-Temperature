@@ -206,3 +206,55 @@ drop policy if exists "owner delete" on public.stakeholder_surveys;
 create policy "owner delete" on public.stakeholder_surveys for delete using (user_id = auth.uid());
 grant select, insert, update, delete on public.stakeholder_surveys to authenticated;
 grant all on public.stakeholder_surveys to service_role;
+
+-- Anonymous AI risk profiles, one per Team + Department + Region + Sub region: admins only ----
+-- No name, email, employee id or interview id is stored here. Until enough people have answered there is only a
+-- response count. Written by the "risk-profile" Edge Function (service role); nobody can write them through the API.
+create table if not exists public.risk_profiles (
+  id uuid primary key default gen_random_uuid(),
+  team text not null,
+  department text not null,
+  region text not null,
+  sub_region text not null,
+  responses int not null,
+  min_responses int not null,
+  level text check (level in ('High','Medium','Low')),
+  summary text,
+  risks jsonb not null default '[]',
+  actions jsonb not null default '[]',
+  gaps text not null default '',
+  written_responses int,
+  written_on date,
+  model text,
+  unique (team, department, region, sub_region),
+  check (level is null or written_responses >= min_responses)
+);
+alter table public.risk_profiles enable row level security;
+drop policy if exists "admins read" on public.risk_profiles;
+create policy "admins read" on public.risk_profiles for select using (public.is_admin());
+drop policy if exists "admins delete" on public.risk_profiles;
+create policy "admins delete" on public.risk_profiles for delete using (public.is_admin());
+revoke all on public.risk_profiles from anon, authenticated;
+grant select, delete on public.risk_profiles to authenticated;
+grant all on public.risk_profiles to service_role;
+
+-- The completed interviews of one group, one per person (the latest). Only the Edge Function may call this.
+create or replace function public.risk_group_interviews(p_team text, p_department text, p_region text, p_sub_region text)
+returns table (first_name text, last_name text, email text, interview jsonb)
+language sql stable security definer set search_path = public as $$
+  select distinct on (e.id) e.first_name, e.last_name, e.email, s
+  from public.employees e
+  join (select jsonb_array_elements(stakeholders) s from public.stakeholder_surveys) x on lower(btrim(s->>'email')) = e.email
+  where e.team = p_team and e.department = p_department and e.region = p_region and e.sub_region = p_sub_region
+    and s->>'completed_at' is not null
+  order by e.id, s->>'completed_at' desc
+$$;
+revoke all on function public.risk_group_interviews(text, text, text, text) from public, anon, authenticated;
+grant execute on function public.risk_group_interviews(text, text, text, text) to service_role;
+
+-- Interviews hold names and free text, so only the person who recorded them can read them; admins see the group results.
+drop policy if exists "owner read" on public.stakeholder_surveys;
+create policy "owner read" on public.stakeholder_surveys for select using (user_id = auth.uid());
+
+-- Daily AI limits are counted per kind of request.
+alter table public.ai_requests add column if not exists kind text not null default 'recommend';

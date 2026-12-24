@@ -580,3 +580,17 @@ input[type=color]::-webkit-color-swatch-wrapper{padding:0}input[type=color]::-we
 .emp-problems{margin:6px 0 0;padding-left:20px;font-size:13.5px;color:var(--r)}
 @media (min-width:1200px){.emp-table{display:block}.emp-cards{display:none}}
 @media (max-width:640px){.emp-search select{flex:1 1 140px}}
+
+/* AI risk profiles (admin panel) and completing an interview */
+.rp-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;width:100%;padding:0;border:0;background:none;text-align:left}
+.rp-head:disabled{cursor:default}
+.rp-sum{margin-top:8px;font-size:15px}
+.rp-body ul{margin:0;padding-left:20px;display:grid;gap:8px;font-size:14.5px}.rp-body p{font-size:14.5px}
+.admin-body .rp-body h4{margin:16px 0 8px}
+.rp-risk{padding:10px 0;border-top:1px solid var(--line)}
+.rp-foot{align-items:center;margin-top:12px}
+.rp-meta{margin-top:8px}
+.sh-fields{border:0;margin:0;padding:0}
+.sh-fields:disabled :is(input,textarea,.sh-lv){opacity:.7;cursor:default}
+.sh-complete{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.sh-done{background:color-mix(in srgb,var(--g) 15%,var(--card));color:var(--g)}

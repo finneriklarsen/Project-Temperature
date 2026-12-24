@@ -4,8 +4,9 @@ import { uid } from '../backend/types';
 import { Sheet } from '../components/ui';
 import { tap } from '../lib/platform';
 import { useApp } from '../lib/store';
+import type { Employee } from '../lib/types';
 import {
-  ENGAGEMENT, FACTORS, LEVELS, QUESTION_COUNT, SECTIONS, answeredCount, influenceBand, interest, scored, strategy,
+  ENGAGEMENT, FACTORS, LEVELS, QUESTION_COUNT, SECTIONS, answeredCount, influenceBand, interest, missingToComplete, scored, strategy,
   type Band, type Stakeholder, type StakeholderSurvey as Survey,
 } from '../lib/stakeholder';
 
@@ -13,7 +14,10 @@ type View = 'people' | 'summary';
 const BANDS: Band[] = ['High', 'Medium', 'Low'];
 
 export function StakeholderSurvey({ initial, onClose }: { initial: Survey; onClose: () => void }) {
-  const { toast } = useApp();
+  const { toast, profile } = useApp();
+  const [employees, setEmployees] = useState<Employee[]>([]);
+  // Only admins may read employee records; for them the email field suggests people.
+  useEffect(() => { if (profile?.is_admin) backend.listEmployees().then(setEmployees).catch(() => {}); }, [profile?.is_admin]);
   const [first] = useState<Stakeholder | null>(() => (initial.stakeholders.length ? null : { id: uid(), name: '', role: '', answers: {} }));
   const [s, setS] = useState<Survey>(first ? { ...initial, stakeholders: [first] } : initial);
   const [view, setView] = useState<View>('people');
@@ -34,6 +38,18 @@ export function StakeholderSurvey({ initial, onClose }: { initial: Survey; onClo
   useEffect(() => () => { clearTimeout(timer.current); if (pending.current) save(pending.current); }, []);
 
   const patch = (id: string, p: Partial<Stakeholder>) => update(cur => ({ ...cur, stakeholders: cur.stakeholders.map(x => (x.id === id ? { ...x, ...p } : x)) }));
+  const setCompleted = async (id: string, on: boolean) => {
+    const next = { ...s, stakeholders: s.stakeholders.map(x => (x.id === id ? { ...x, completed_at: on ? new Date().toISOString() : null } : x)) };
+    clearTimeout(timer.current); pending.current = next; setS(next); setSaved('saving'); tap();
+    // The risk profile is written from the saved answers, so the save has to finish first.
+    try { await backend.saveStakeholderSurvey(next); } catch (e: any) { setSaved('error'); toast(e.message, 'err'); return; }
+    if (pending.current === next) { pending.current = null; setSaved('saved'); }
+    if (!on) return;
+    setOpenId(null);
+    toast('Interview completed.', 'ok');
+    // If this fails, an admin can start it again from the Risk profiles page.
+    backend.submitInterview?.(s.id, id).catch(e => { if (profile?.is_admin) toast(e.message, 'err'); });
+  };
   const add = () => {
     const n: Stakeholder = { id: uid(), name: '', role: '', answers: {} };
     update(cur => ({ ...cur, stakeholders: [...cur.stakeholders, n] }));
@@ -62,6 +78,7 @@ export function StakeholderSurvey({ initial, onClose }: { initial: Survey; onClo
           <p className="mut small sh-intro">Add each stakeholder you interview. Rate Impact, Accountability and Influence on a 9 / 5 / 1 scale; Interest is worked out from Impact × Accountability. {list.length ? `${done} of ${list.length} fully scored.` : ''}</p>
           {list.map(p => (
             <StakeholderCard key={p.id} p={p} open={openId === p.id} toggle={() => setOpenId(openId === p.id ? null : p.id)}
+              employees={employees} complete={on => setCompleted(p.id, on)}
               set={x => patch(p.id, x)} onDelete={() => setDel(p)} />
           ))}
           <button className="btn wide" onClick={add}>+ Add stakeholder</button>
@@ -80,13 +97,18 @@ function Pill({ band, label }: { band: Band | null; label: string }) {
   return <span className={'sh-pill ' + (band || 'none')}>{label}{band ? `: ${band}` : ': –'}</span>;
 }
 
-function StakeholderCard({ p, open, toggle, set, onDelete }: { p: Stakeholder; open: boolean; toggle: () => void; set: (x: Partial<Stakeholder>) => void; onDelete: () => void }) {
-  const it = interest(p), inf = influenceBand(p.influence);
+function StakeholderCard({ p, open, toggle, set, onDelete, employees, complete }: { employees: Employee[]; complete: (on: boolean) => void; p: Stakeholder; open: boolean; toggle: () => void; set: (x: Partial<Stakeholder>) => void; onDelete: () => void }) {
+  const it = interest(p), inf = influenceBand(p.influence), missing = missingToComplete(p);
+  const setEmail = (email: string) => {
+    const e = employees.find(x => x.email === email.trim().toLowerCase());
+    set({ email, ...(e && !p.name.trim() ? { name: `${e.first_name} ${e.last_name}` } : {}), ...(e && !p.role.trim() ? { role: e.team || e.department } : {}) });
+  };
   return (
     <section id={'sh-' + p.id} className={'card sh-card' + (open ? ' open' : '')}>
       <button className="sh-head" onClick={toggle} aria-expanded={open}>
         <span className="sh-who"><b>{p.name || 'New stakeholder'}</b><small>{p.role || 'Role or area not set'}</small></span>
         <span className="sh-pills">
+          {p.completed_at && <span className="sh-pill sh-done">Completed</span>}
           <Pill band={it?.band || null} label="Interest" /><Pill band={inf} label="Influence" />
           {p.engagement && <span className={'sh-eng e-' + p.engagement}>{p.engagement}</span>}
         </span>
@@ -94,10 +116,15 @@ function StakeholderCard({ p, open, toggle, set, onDelete }: { p: Stakeholder; o
       </button>
       {open && (
         <div className="sh-body">
+          <fieldset className="sh-fields" disabled={!!p.completed_at}>
           <div className="sh-row2">
             <label className="field"><span>Name</span><input value={p.name} placeholder="e.g. Jane Smith" onChange={e => set({ name: e.target.value })} /></label>
             <label className="field"><span>Role or area</span><input value={p.role} placeholder="e.g. Finance Director" onChange={e => set({ role: e.target.value })} /></label>
           </div>
+          <label className="field"><span>Work email (used to find the team, department and region)</span>
+            <input type="email" value={p.email || ''} placeholder="e.g. jane.smith@company.com" autoComplete="off" list={employees.length ? 'sh-emp-' + p.id : undefined} onChange={e => setEmail(e.target.value)} /></label>
+          {employees.length > 0 && !!p.email?.trim() && !employees.some(e => e.email === p.email!.trim().toLowerCase()) && <p className="field-err">No employee record has this email, so the interview won't count toward a group's risk profile.</p>}
+          {employees.length > 0 && <datalist id={'sh-emp-' + p.id}>{employees.map(e => <option key={e.id} value={e.email}>{e.first_name} {e.last_name}</option>)}</datalist>}
 
           <h4>Scoring</h4>
           <div className="sh-factors">
@@ -139,6 +166,12 @@ function StakeholderCard({ p, open, toggle, set, onDelete }: { p: Stakeholder; o
               ))}
             </details>
           ))}
+          </fieldset>
+          <div className="sh-complete">
+            {p.completed_at ? <button className="btn wide" onClick={() => complete(false)}>Reopen to edit</button>
+              : <button className="btn p wide" disabled={!!missing} onClick={() => complete(true)}>Complete interview</button>}
+            <p className="mut small">{p.completed_at ? 'Completed. Reopen it to change the answers, then complete it again.' : missing ? `${missing} to complete the interview.` : 'When you complete it, the answers are combined with others from the same team, department and region into an anonymous risk profile for the project. It is written only once enough people have answered, and it shows no names.'}</p>
+          </div>
           <div className="row-b sh-foot">
             <button className="link danger" onClick={onDelete}>Remove stakeholder</button>
             <button className="btn sm" onClick={toggle}>Done</button>

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { backend } from '../backend';
 import { Sheet, fmtDate } from '../components/ui';
 import { AREAS, PHASES, progress, selectGroups } from '../lib/bank';
+import { RiskProfiles } from './RiskProfiles';
 import { useApp } from '../lib/store';
 import type { AppConfig, Profile, Question, Questionnaire } from '../lib/types';
 
@@ -31,13 +32,13 @@ export function AdminGate() {
   );
 }
 
-type Tab = 'live' | 'questions' | 'users' | 'activity';
+type Tab = 'live' | 'risk' | 'questions' | 'users' | 'activity';
 
 export function AdminPanel() {
   const { adminOpen, setAdminOpen, profile } = useApp();
   const [tab, setTab] = useState<Tab>('live');
   if (!adminOpen || !profile?.is_admin) return null;
-  const tabs: [Tab, string][] = [['live', 'Live settings'], ['questions', 'Question bank'], ['users', 'Users'], ['activity', 'Activity']];
+  const tabs: [Tab, string][] = [['live', 'Live settings'], ['questions', 'Question bank'], ['risk', 'Risk profiles'], ['users', 'Users'], ['activity', 'Activity']];
   return (
     <div className="admin">
       <header className="admin-h">
@@ -48,6 +49,7 @@ export function AdminPanel() {
       <div className="admin-body fade-up" key={tab}>
         {tab === 'live' && <LiveSettings />}
         {tab === 'questions' && <QuestionBank />}
+        {tab === 'risk' && <RiskProfiles />}
         {tab === 'users' && <Users />}
         {tab === 'activity' && <Activity />}
       </div>

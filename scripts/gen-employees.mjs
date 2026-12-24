@@ -36,6 +36,16 @@ while (list.length < N) {
   list.push({ first_name, last_name, email, team: pick(DEPTS[department]), department, region, sub_region: pick(REGIONS[region]), survey: pick(SURVEYS), status: pick(STATUSES) });
 }
 
+// Risk profiles are written per Team + Department + Region + Sub region once 5 people have answered,
+// so everyone is placed in one of a dozen groups that are large enough.
+const GROUPS = [];
+while (GROUPS.length < 12) {
+  const department = pick(Object.keys(DEPTS)), region = pick(Object.keys(REGIONS));
+  const g = { team: pick(DEPTS[department]), department, region, sub_region: pick(REGIONS[region]) };
+  if (!GROUPS.some(x => x.team === g.team || (x.region === g.region && x.sub_region === g.sub_region))) GROUPS.push(g);
+}
+list.forEach((e, i) => Object.assign(e, GROUPS[i % GROUPS.length]));
+
 const cols = Object.keys(list[0]), s = v => `'${v.replace(/'/g, "''")}'`;
 writeFileSync(new URL('../src/data/employees-demo.json', import.meta.url), '[\n' + list.map(e => JSON.stringify(e)).join(',\n') + '\n]\n');
 writeFileSync(new URL('../supabase/employees-seed.sql', import.meta.url),

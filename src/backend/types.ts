@@ -1,4 +1,4 @@
-import type { AiRec, AppConfig, Employee, Profile, Question, Questionnaire } from '../lib/types';
+import type { AiRec, AppConfig, Employee, Profile, Question, Questionnaire, RiskGroup, RiskProfile } from '../lib/types';
 import type { StakeholderSurvey } from '../lib/stakeholder';
 
 export interface SignUpResult { needsConfirmation: boolean; demoCode?: string }
@@ -35,6 +35,12 @@ export interface Backend {
   /** Adds new records and replaces existing ones with the same id. */
   saveEmployees(list: Employee[]): Promise<void>;
   deleteEmployee(id: string): Promise<void>;
+  listRiskProfiles(): Promise<RiskProfile[]>;
+  deleteRiskProfile(id: string): Promise<void>;
+  /** Counts a completed interview toward its group and has AI rewrite the group's profile once enough people have answered. Absent in demo mode. */
+  submitInterview?(surveyId: string, stakeholderId: string): Promise<void>;
+  /** Has AI rewrite one group's profile (admins). Absent in demo mode. */
+  rewriteRiskProfile?(group: RiskGroup): Promise<void>;
   unlockAdmin?(code: string): Promise<boolean>;
   /** AI-written recommendations for Red and Amber items (Supabase Edge Function). Absent in demo mode. */
   recommend?(req: RecommendRequest): Promise<{ model: string; items: AiRec[]; partial?: boolean }>;

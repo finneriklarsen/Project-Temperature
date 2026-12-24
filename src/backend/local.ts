@@ -1,6 +1,6 @@
 // Demo backend: everything lives in this browser (localStorage, or memory if storage is blocked).
 // Email confirmation is simulated: the code that would be emailed is shown on screen.
-import type { AppConfig, Employee, Profile, Question, Questionnaire } from '../lib/types';
+import type { AppConfig, Employee, Profile, Question, Questionnaire, RiskProfile } from '../lib/types';
 import { usQuestion, usRemarks } from '../lib/spelling';
 import type { StakeholderSurvey } from '../lib/stakeholder';
 import { type Backend, DUPLICATE_MSG, DUPLICATE_SURVEY_MSG, LOCKED_MSG, normName, uid } from './types';
@@ -15,7 +15,7 @@ const set = (k: string, v: unknown) => {
 };
 
 interface LUser extends Profile { pass: string; confirmed: boolean }
-const K = { users: 'mpt.users', codes: 'mpt.codes', session: 'mpt.session', qs: 'mpt.questionnaires', config: 'mpt.config', bank: 'mpt.bank', ss: 'mpt.stakeholders', employees: 'mpt.employees' };
+const K = { users: 'mpt.users', codes: 'mpt.codes', session: 'mpt.session', qs: 'mpt.questionnaires', config: 'mpt.config', bank: 'mpt.bank', ss: 'mpt.stakeholders', employees: 'mpt.employees', risk: 'mpt.risk' };
 
 async function hash(s: string) {
   try {
@@ -136,6 +136,8 @@ export function createLocalBackend(adminCode: string): Backend {
       list.forEach(e => m.set(e.id, e)); set(K.employees, [...m.values()]);
     },
     async deleteEmployee(id) { set(K.employees, (await employees()).filter(e => e.id !== id)); },
+    async listRiskProfiles() { return me()?.is_admin ? get<RiskProfile[]>(K.risk, []) : []; },
+    async deleteRiskProfile(id) { if (me()?.is_admin) set(K.risk, get<RiskProfile[]>(K.risk, []).filter(r => r.id !== id)); },
     async unlockAdmin(c) {
       const u = me(); if (!u || c !== adminCode) return false;
       u.is_admin = true; putUser(u); notify(); return true;

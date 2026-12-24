@@ -1,0 +1,77 @@
+import { useEffect, useState } from 'react';
+import { backend } from '../backend';
+import { Sheet, fmtDate } from '../components/ui';
+import { useApp } from '../lib/store';
+import type { RiskGroup, RiskProfile } from '../lib/types';
+
+const BANDS = ['High', 'Medium', 'Low'] as const;
+type Filter = typeof BANDS[number] | 'waiting';
+const place = (g: RiskGroup) => [g.region, g.sub_region].filter(Boolean).join(', ');
+const title = (g: RiskGroup) => [g.team, g.department].filter(Boolean).join(', ') || place(g);
+const SPREAD = { Most: 'Most of the group', 'About half': 'About half of the group', 'A few': 'A few in the group' };
+
+/** Anonymous AI risk profiles, one per Team + Department + Region + Sub region. Rendered inside the admin panel only. */
+export function RiskProfiles() {
+  const { toast } = useApp();
+  const [list, setList] = useState<RiskProfile[] | null>(null);
+  const [failed, setFailed] = useState('');
+  const [filter, setFilter] = useState<Filter | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
+  const [busy, setBusy] = useState('');
+  const [del, setDel] = useState<RiskProfile | null>(null);
+
+  const load = () => backend.listRiskProfiles().then(l => { setList(l); setFailed(''); }).catch(e => setFailed(e.message));
+  useEffect(() => { load(); }, []);
+  const rewrite = async (r: RiskProfile) => {
+    setBusy(r.id);
+    try { await backend.rewriteRiskProfile!(r); toast('Risk profile updated.', 'ok'); await load(); } catch (e: any) { toast(e.message, 'err'); } finally { setBusy(''); }
+  };
+
+  if (failed) return <p className="empty">Could not load risk profiles: {failed}<br /><button className="link" onClick={load}>Try again</button></p>;
+  if (!list) return <div>{[0, 1].map(i => <div key={i} className="card skel" />)}</div>;
+  const kind = (r: RiskProfile): Filter => r.level || 'waiting';
+  const order = (r: RiskProfile) => (r.level ? BANDS.indexOf(r.level) : 3);
+  const shown = list.filter(r => !filter || kind(r) === filter).sort((a, b) => order(a) - order(b) || b.responses - a.responses || title(a).localeCompare(title(b)));
+  const chips: [Filter, string][] = [...BANDS.map(b => [b, b] as [Filter, string]), ['waiting', 'Waiting for answers']];
+
+  return (
+    <>
+      <p className="mut small">Risk to the project, written by AI from completed Stakeholder Survey interviews. Results are anonymous: they are grouped by team, department, region and sub region, and a group stays hidden until enough people have answered.</p>
+      {!list.length && <p className="empty">No results yet. They appear here when interviews in a Stakeholder Survey are completed for people in the Employees list.</p>}
+      {list.length > 0 && <div className="chips">
+        <button className={'tag' + (!filter ? ' on' : '')} onClick={() => setFilter(null)}>All <em>{list.length}</em></button>
+        {chips.map(([k, l]) => <button key={k} className={'tag' + (filter === k ? ' on' : '')} onClick={() => setFilter(filter === k ? null : k)}>{l} <em>{list.filter(r => kind(r) === k).length}</em></button>)}
+      </div>}
+      {list.length > 0 && !shown.length && <p className="empty">No groups here.</p>}
+
+      {shown.map(r => {
+        const on = open === r.id && !!r.level, ready = !r.level && r.responses >= r.min_responses;
+        return (
+          <section key={r.id} className="card rp">
+            <button className="rp-head" aria-expanded={on} disabled={!r.level} onClick={() => setOpen(on ? null : r.id)}>
+              <span><b>{title(r)}</b><small>{place(r)}</small></span>
+              {r.level ? <span className={'sh-pill ' + r.level}>{r.level} risk</span> : <span className="sh-pill">{r.responses} of {r.min_responses} answers</span>}
+            </button>
+            {r.level ? <p className="rp-sum">{r.summary}</p> : <p className="rp-sum mut">{ready ? 'Enough people have answered, but the profile has not been written yet.' : 'Hidden until enough people have answered, so nobody can be identified.'}</p>}
+            {on && <div className="rp-body">
+              {r.risks.length > 0 && <><h4>Risks to the project</h4>
+                {r.risks.map((x, i) => <div key={i} className="rp-risk"><div className="row-b"><b>{x.theme}</b><span className={'sh-pill ' + x.level}>{x.level}</span></div><p>{x.finding}</p><small>{SPREAD[x.spread]}</small></div>)}</>}
+              {r.actions.length > 0 && <><h4>Suggested actions</h4><ul>{r.actions.map((a, i) => <li key={i}>{a.action}<small>{[a.owner, a.timing].filter(Boolean).join(' · ')}</small></li>)}</ul></>}
+              {r.gaps && <><h4>Not covered by the interviews</h4><p>{r.gaps}</p></>}
+            </div>}
+            {(on || ready) && <div className="row-b rp-foot">
+              {on ? <button className="link" onClick={() => setDel(r)}>Delete profile</button> : <span />}
+              {backend.rewriteRiskProfile && <button className="btn sm" disabled={!!busy} onClick={() => rewrite(r)}>{busy === r.id ? <><i className="spin" />Writing…</> : r.level ? 'Write again' : 'Write profile'}</button>}
+            </div>}
+            {r.level && <small className="rp-meta">Based on {r.written_responses} people · written {fmtDate(r.written_on + 'T12:00:00')}{r.responses !== r.written_responses ? ` · ${r.responses} have answered now` : ''}</small>}
+          </section>
+        );
+      })}
+      <Sheet open={!!del} onClose={() => setDel(null)} title={del ? `Delete the risk profile of ${title(del)}?` : ''}>
+        <p className="mut">The interviews are kept. The profile is written again the next time someone in this group completes an interview.</p>
+        <button className="btn wide danger" onClick={async () => { try { await backend.deleteRiskProfile(del!.id); toast('Deleted.', 'ok'); setDel(null); load(); } catch (e: any) { toast(e.message, 'err'); } }}>Delete profile</button>
+        <button className="btn wide" onClick={() => setDel(null)}>Cancel</button>
+      </Sheet>
+    </>
+  );
+}

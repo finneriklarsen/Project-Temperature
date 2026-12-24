@@ -9,12 +9,16 @@ export interface Stakeholder {
   id: string;
   name: string;
   role: string;
+  /** Work email; links the interview to the employee record. */
+  email?: string;
   impact?: Level;
   accountability?: Level;
   influence?: Level;
   engagement?: Engagement;
   /** Interview answers by question id ("1" … "14", "other"). */
   answers: Record<string, string>;
+  /** Set when the interview is completed; the answers are then read-only until it is reopened. */
+  completed_at?: string | null;
 }
 
 export interface StakeholderSurvey {
@@ -80,4 +84,12 @@ export function strategy(i: Band, f: Band): string {
 }
 
 export const scored = (s: Stakeholder) => !!(s.impact && s.accountability && s.influence && s.engagement);
+/** What is still needed before an interview can be completed, or null. */
+export function missingToComplete(s: Stakeholder): string | null {
+  if (!s.name.trim()) return 'Add a name';
+  if (s.email?.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.email.trim())) return 'Check the email';
+  if (!scored(s)) return 'Score impact, accountability, influence and engagement';
+  if (!answeredCount(s)) return 'Fill in at least one interview answer';
+  return null;
+}
 export const answeredCount = (s: Stakeholder) => Object.values(s.answers || {}).filter(v => v.trim()).length;

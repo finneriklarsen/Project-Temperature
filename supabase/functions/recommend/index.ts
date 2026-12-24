@@ -110,7 +110,7 @@ Deno.serve(async (req) => {
   // Daily limit per user, counted in public.ai_requests (service role, bypasses RLS).
   const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
   const since = new Date(Date.now() - 864e5).toISOString();
-  const { count } = await admin.from('ai_requests').select('id', { count: 'exact', head: true }).eq('user_id', user.id).gte('created_at', since);
+  const { count } = await admin.from('ai_requests').select('id', { count: 'exact', head: true }).eq('user_id', user.id).eq('kind', 'recommend').gte('created_at', since);
   if ((count ?? 0) >= DAILY_LIMIT) return json({ error: `Daily limit of ${DAILY_LIMIT} AI requests reached. Try again tomorrow.` }, 429);
 
   let body: Req;

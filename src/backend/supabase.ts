@@ -1,6 +1,6 @@
 // Production backend: Supabase Auth (email confirmation), Postgres with row level security, and Realtime.
 import { createClient } from '@supabase/supabase-js';
-import type { AppConfig, Employee, Profile, Question, Questionnaire } from '../lib/types';
+import type { AppConfig, Employee, Profile, Question, Questionnaire, RiskProfile } from '../lib/types';
 import { usQuestion, usRemarks } from '../lib/spelling';
 import { DUPLICATE_MSG, DUPLICATE_SURVEY_MSG, LOCKED_MSG, type Backend } from './types';
 import type { StakeholderSurvey } from '../lib/stakeholder';
@@ -15,6 +15,17 @@ export function createSupabaseBackend(url: string, key: string, siteUrl: string)
     return data || { id: session.user.id, email: session.user.email || '', is_admin: false };
   };
   const ok = <T,>(r: { data: T; error: any }) => { if (r.error) throw new Error(r.error.message); return r.data; };
+
+  // Edge Functions answer errors as { error: "…" }; show that text rather than the generic HTTP message.
+  const invoke = async (name: string, body: object) => {
+    const { data, error } = await sb.functions.invoke(name, { body });
+    if (error) {
+      let msg = error.message;
+      try { const b = await (error as any).context?.json?.(); if (b?.error) msg = b.error; } catch { /* keep generic */ }
+      throw new Error(msg);
+    }
+    return data;
+  };
 
   return {
     mode: 'supabase',
@@ -114,15 +125,10 @@ export function createSupabaseBackend(url: string, key: string, siteUrl: string)
       ok(r);
     },
     async deleteEmployee(id) { ok(await sb.from('employees').delete().eq('id', id)); },
-    async recommend(req) {
-      const { data, error } = await sb.functions.invoke('recommend', { body: req });
-      if (error) {
-        // The function answers errors as { error: "…" }; show that text rather than the generic HTTP message.
-        let msg = error.message;
-        try { const b = await (error as any).context?.json?.(); if (b?.error) msg = b.error; } catch { /* keep generic */ }
-        throw new Error(msg);
-      }
-      return data;
-    },
+    async listRiskProfiles() { return ok(await sb.from('risk_profiles').select('*').order('department').order('team')) as RiskProfile[]; },
+    async deleteRiskProfile(id) { ok(await sb.from('risk_profiles').delete().eq('id', id)); },
+    async submitInterview(survey_id, stakeholder_id) { await invoke('risk-profile', { survey_id, stakeholder_id }); },
+    async rewriteRiskProfile({ team, department, region, sub_region }) { await invoke('risk-profile', { group: { team, department, region, sub_region } }); },
+    async recommend(req) { return invoke('recommend', req); },
   };
 }

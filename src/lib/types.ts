@@ -40,6 +40,19 @@ export interface Employee {
   region: string; sub_region: string; survey: string; status: EmployeeStatus;
 }
 
+/** The group a risk profile belongs to; together these four are its unique key. */
+export interface RiskGroup { team: string; department: string; region: string; sub_region: string }
+/** An anonymous AI-written project risk profile of a group. Admins only; holds no link to a person. */
+export interface RiskProfile extends RiskGroup {
+  id: string;
+  /** People in the group who have completed an interview, and how many it takes before a profile is written. */
+  responses: number; min_responses: number;
+  /** Null until enough people have answered. */
+  level: 'High' | 'Medium' | 'Low' | null; summary: string | null;
+  risks: { theme: string; level: 'High' | 'Medium' | 'Low'; finding: string; spread: 'Most' | 'About half' | 'A few' }[];
+  actions: AiAction[]; gaps: string; written_responses: number | null; written_on: string | null; model: string | null;
+}
+
 export interface AppConfig {
   appName: string;
   accent: string;
