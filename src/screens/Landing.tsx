@@ -1,9 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Wheel } from '../components/Wheel';
+import { AreaGauges } from '../components/AreaGauges';
 import { Logo } from '../components/ui';
 import { buildBank } from '../lib/bank';
 import { useApp, useSecretTaps } from '../lib/store';
 import type { Score } from '../lib/types';
+
+// Illustrative overall scores for the landing page gauges.
+const SAMPLE = [
+  { ar: 'Business Solutions', name: 'Business Solutions', score: 3.9, answered: 0, total: 0 },
+  { ar: 'Technology', name: 'Technology', score: 3.1, answered: 0, total: 0 },
+  { ar: 'Implementation', name: 'Implementation', score: 2.2, answered: 0, total: 0 },
+  { ar: 'Project Management', name: 'Project Management', score: 4.5, answered: 0, total: 0 },
+];
 
 const STEPS = [
   ['Select', 'Choose an end to end review, a phase or a focus area, then the phases and teams in scope.'],
@@ -58,9 +67,9 @@ export function Landing({ goApp }: { goApp: (m: 'login' | 'signup') => void }) {
           </div>
           <p className="mut small fade-up d3">Works on iPhone, Android and in your browser.</p>
         </div>
-        <div className="hero-art fade-in">
-          <div className="hero-wheel"><Wheel phase="Build" groups={groups} answers={answers} scoring={config.scoring} accent={config.accent} /></div>
-          <p className="caption">Confidence wheel, Build phase · sample data</p>
+        <div className="hero-art hero-gauges fade-in">
+          <AreaGauges areas={SAMPLE} scoring={config.scoring} compact />
+          <p className="caption">Overall status per area · sample data</p>
         </div>
       </header>
 
@@ -74,6 +83,17 @@ export function Landing({ goApp }: { goApp: (m: 'login' | 'signup') => void }) {
               </div>
             ))}
           </div>
+        </div>
+      </section>
+
+      <section className="wrap wheel-sec" id="wheel">
+        <div className="wheel-copy reveal">
+          <h2>A confidence wheel for every phase</h2>
+          <p className="lead">Every deliverable in the phase on one wheel, grouped by area, so the weak spots stand out before the steering committee asks.</p>
+        </div>
+        <div className="hero-art reveal">
+          <div className="hero-wheel"><Wheel phase="Build" groups={groups} answers={answers} scoring={config.scoring} accent={config.accent} /></div>
+          <p className="caption">Confidence wheel, Build phase · sample data</p>
         </div>
       </section>
 

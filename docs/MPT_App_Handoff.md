@@ -29,11 +29,11 @@ This file summarises a claude.ai conversation in which a first working version o
 
 ### Step 3: Reporting
 - **RAG Status:** must match the layout of the workbook's "RAG Status" tab and **always include all domains/areas, all 7 phases and every deliverable** (confirmed by the user), whatever the current selection. Scored deliverables are coloured Red, Amber or Green. Unscored or out-of-scope deliverables are grey.
-  - Row order: 1. Business Solutions, 2. Technical Delivery, 3. Implementation, 4. Program Management. Each row label lists its workstreams as i., ii., iii., iv.
+  - Row order: 1. Business Solutions, 2. Technology, 3. Implementation, 4. Program Management. Each row label lists its workstreams as i., ii., iii., iv.
   - Column headers: A. Planning & Scoping, B. High Level Design, C. Detailed Design, D. Build, E. Test, F. Deploy, G. Support.
 - **Confidence Wheel:** one wheel per phase, matching the example image in the workbook (an EMF embedded on the Instructions tab):
   - A yellow outer ring (#FFD100) with the four quadrant titles curved along it.
-  - Quadrants: Programme Management top-left, Business Solutions top-right, Technical Delivery bottom-right, Implementation bottom-left.
+  - Quadrants: Programme Management top-left, Business Solutions top-right, Technology bottom-right, Implementation bottom-left.
   - Grey concentric rings, one per deliverable in that area for the phase, with the deliverable name curved along each ring.
   - A Red, Amber or Green dot per ring, positioned near the axis, as in the example.
   - A grey centre circle showing the phase name.
@@ -55,7 +55,7 @@ Phase sheets map to app phase labels as follows:
 Columns in each phase sheet are: A Description, B Risks, **C No.**, **D Questions to ask**, **E Confidence Wheel Deliverable**, F RAG Status, G Deliverable Status, H Observations Remarks.
 
 Row types, using columns C, D and E:
-- **Area header:** C is a single letter A–D and D is the area name (Program Management, Implementation, Business Solutions, Technical Delivery).
+- **Area header:** C is a single letter A–D and D is the area name (Program Management, Implementation, Business Solutions, Technology).
 - **Workstream header:** C is a number like 1.1 or 2.2 (float noise such as 2.2000000000000002), D is a short name and E is empty.
 - **Question:** C is an integer, D is the question and E is the deliverable name. Trim whitespace, since some deliverable names have trailing spaces.
 - Skip the header row and the "Not applicable" rows.
@@ -130,7 +130,7 @@ Note: the prototype runs as a claude.ai artifact and saves the file through the 
 
 ## Wheel geometry used in the prototype (SVG, 600×600, centre 300,300)
 - Angles are in SVG degrees (0° = east, increasing clockwise).
-- Quadrant spans: Programme Management 180–270, Business Solutions 270–360, Technical Delivery 0–90, Implementation 90–180.
+- Quadrant spans: Programme Management 180–270, Business Solutions 270–360, Technology 0–90, Implementation 90–180.
 - Rings run from radius 258 (outer) down to 62 (inner).
 - Ring width = 196 / n, where n = the largest deliverable count in any area for that phase.
 - Labels:

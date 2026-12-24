@@ -10,7 +10,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 wb = openpyxl.load_workbook(sys.argv[1])
 ws = wb['RAG Status']
 COLS = {'D': 'Scoping', 'F': 'High Level Design', 'H': 'Detailed Design', 'J': 'Build', 'L': 'Test', 'N': 'Implement', 'P': 'Support'}
-BLOCKS = [(4, 10, 'Business Solutions'), (13, 19, 'Technical Delivery'), (22, 28, 'Implementation'), (31, 35, 'Project Management')]
+BLOCKS = [(4, 10, 'Business Solutions'), (13, 19, 'Technology'), (22, 28, 'Implementation'), (31, 35, 'Project Management')]
 MANUAL = {'System Integation Test Plan': 'SI Test Plan'}  # typo in the tab
 
 qs = json.loads((ROOT / 'src/data/questions.json').read_text())

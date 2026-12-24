@@ -54,7 +54,7 @@ for el in tree:
 WORDING = [
     ('Requirements traceability matrix', 'Requirements Catalog'), ('Requirements Traceability Matrix', 'Requirements Catalog'),
     (r'\bRTM\b', 'RC'), ('basedlined', 'baselined'), ('architecture principals', 'architecture principles'),
-    ('Programme and project sanction', 'Project sanction'), (r'\bProgram(me)?\b', 'Project'), (r'\bprogram(me)?\b', 'project'),
+    ('Programme and project sanction', 'Project sanction'), (r'\bTechnical Delivery\b', 'Technology'), (r'\bProgram(me)?\b', 'Project'), (r'\bprogram(me)?\b', 'project'),
     (r'\banalysis\b', 'assessment'), (r'\bAnalysis\b', 'Assessment'),
     (r'\b[Pp]ost[ -][Gg]o[ -][Ll]ive [Ss]upport\b', 'Hypercare'), (r'\bSys Integration\b', 'System Integration Test'),
     (r'\bSMEs\b', 'Subject Matter Experts'), (r'\bSMRs\b', 'Subject Matter Experts'), (r'\btill\b', 'until'),
