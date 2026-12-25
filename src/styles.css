@@ -54,6 +54,7 @@ textarea{resize:vertical;min-height:64px;margin-top:10px;background:var(--bg)}
 /* cards, chips, pills */
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin:10px 0;box-shadow:var(--shadow)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips .tag{max-width:100%;padding-top:4px;padding-bottom:4px;text-align:left}
 .scroll-x{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px 6px}
 .scroll-x::-webkit-scrollbar{display:none}
 .tag{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:14px;display:inline-flex;align-items:center;gap:8px;transition:all .2s var(--ease)}
