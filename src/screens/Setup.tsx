@@ -10,10 +10,11 @@ const TYPES: [SurveyType | 'results', string, string][] = [
   ['results', 'Results', 'Open reports for a saved questionnaire'],
 ];
 
-/** Placeholders for future user surveys. */
-export type UserSurvey = 'stakeholder' | 'readiness';
+/** The user surveys; the last flag is false for one that is still a placeholder. */
+export type UserSurvey = 'stakeholder' | 'change_impact' | 'readiness';
 const USER_SURVEYS: [UserSurvey, string, string, boolean][] = [
   ['stakeholder', 'Stakeholder Survey', 'Interview stakeholders and rate their interest, influence and engagement', true],
+  ['change_impact', 'Change Impact Survey', 'Interview the people affected and rate the impact on people, process, technology and policy', true],
   ['readiness', 'Business Readiness Survey', 'Check the business is ready for go-live', false],
 ];
 

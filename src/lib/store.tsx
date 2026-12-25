@@ -2,7 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import baseQuestions from '../data/questions.json';
 import { backend } from '../backend';
 import { buildBank, type Bank } from './bank';
-import { DEFAULT_QUESTIONS, type SurveyQuestion } from './stakeholder';
+import { withDefaultBanks } from './changeImpact';
+import type { SurveyQuestion } from './stakeholder';
 import { mergeConfig, type AppConfig, type Profile, type Question } from './types';
 
 interface Toast { id: number; text: string; tone?: 'ok' | 'err' | 'info' }
@@ -12,7 +13,7 @@ interface Ctx {
   profile: Profile | null;
   config: AppConfig;
   questions: Question[];
-  /** Stakeholder Survey interview questions, editable by admins. */
+  /** Interview questions of every user survey, editable by admins; `survey` says which bank each belongs to. */
   surveyQuestions: SurveyQuestion[];
   bank: Bank;
   live: number; // bumps when a live update arrives
@@ -34,7 +35,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [config, setConfig] = useState<AppConfig>(mergeConfig(null));
   const [questions, setQuestions] = useState<Question[]>(baseQuestions as Question[]);
-  const [surveyQuestions, setSurveyQuestions] = useState<SurveyQuestion[]>(DEFAULT_QUESTIONS);
+  const [surveyQuestions, setSurveyQuestions] = useState<SurveyQuestion[]>(() => withDefaultBanks(null));
   const [live, setLive] = useState(0);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [adminOpen, setAdminOpen] = useState(false);
@@ -54,8 +55,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const loadSurvey = useCallback(async () => {
-    const q = await backend.getSurveyQuestions().catch(() => null);
-    setSurveyQuestions(q && q.length ? q : DEFAULT_QUESTIONS);
+    setSurveyQuestions(withDefaultBanks(await backend.getSurveyQuestions().catch(() => null)));
   }, []);
 
   useEffect(() => {

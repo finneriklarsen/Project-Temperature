@@ -5,20 +5,24 @@ export type Level = 9 | 5 | 1;
 export const ENGAGEMENT = ['Unaware', 'Resistant', 'Neutral', 'Supportive', 'Leading'] as const;
 export type Engagement = typeof ENGAGEMENT[number];
 
-export interface Stakeholder {
+/** Someone interviewed in any of the user surveys. */
+export interface SurveyPerson {
   id: string;
   name: string;
   role: string;
   /** Work email; links the interview to the employee record. */
   email?: string;
-  impact?: Level;
-  accountability?: Level;
-  influence?: Level;
-  engagement?: Engagement;
   /** Interview answers by question id ("1" … "14", "other"). */
   answers: Record<string, string>;
   /** Set when the interview is completed; the answers are then read-only until it is reopened. */
   completed_at?: string | null;
+}
+
+export interface Stakeholder extends SurveyPerson {
+  impact?: Level;
+  accountability?: Level;
+  influence?: Level;
+  engagement?: Engagement;
 }
 
 export interface StakeholderSurvey {
@@ -74,15 +78,19 @@ export const SECTIONS: { t: string; qs: [string, string][] }[] = [
 ];
 export const QUESTION_COUNT = SECTIONS.reduce((n, s) => n + s.qs.length, 0);
 
+/** The user surveys. Each has its own question bank. */
+export type SurveyKind = 'stakeholder' | 'change_impact';
+export const SURVEY_LABEL: Record<SurveyKind, string> = { stakeholder: 'Stakeholder Survey', change_impact: 'Change Impact Survey' };
+
 /** One editable interview question (table public.survey_questions). Answers are stored by id, so rewording a question keeps its answers. */
-export interface SurveyQuestion { id: string; survey: string; section: string; ord: number; q: string; active: boolean }
+export interface SurveyQuestion { id: string; survey: SurveyKind; section: string; ord: number; q: string; active: boolean }
 /** The built-in guide, used until the bank is loaded and as the seed. */
-export const DEFAULT_QUESTIONS: SurveyQuestion[] = SECTIONS.flatMap((sec, si) => sec.qs.map(([id, q], qi) => ({ id, survey: 'stakeholder', section: sec.t, ord: (si + 1) * 100 + qi + 1, q, active: true })));
+export const DEFAULT_QUESTIONS: SurveyQuestion[] = SECTIONS.flatMap((sec, si) => sec.qs.map(([id, q], qi) => ({ id, survey: 'stakeholder' as const, section: sec.t, ord: (si + 1) * 100 + qi + 1, q, active: true })));
 export type Section = { t: string; qs: [string, string][] };
-/** Active questions grouped by section, in order. */
-export function sectionsFrom(list: SurveyQuestion[]): Section[] {
+/** One survey's active questions grouped by section, in order. */
+export function sectionsFrom(list: SurveyQuestion[], survey: SurveyKind): Section[] {
   const out: Section[] = [];
-  for (const q of [...list].filter(x => x.active).sort((a, b) => a.ord - b.ord)) {
+  for (const q of [...list].filter(x => x.survey === survey && x.active).sort((a, b) => a.ord - b.ord)) {
     let sec = out.find(x => x.t === q.section);
     if (!sec) { sec = { t: q.section, qs: [] }; out.push(sec); }
     sec.qs.push([q.id, q.q]);
@@ -100,12 +108,18 @@ export function strategy(i: Band, f: Band): string {
 }
 
 export const scored = (s: Stakeholder) => !!(s.impact && s.accountability && s.influence && s.engagement);
+/** What is wrong with the person's name or email, or null. */
+export function contactProblem(p: SurveyPerson): string | null {
+  if (!p.name.trim()) return 'Add a name';
+  if (p.email?.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.email.trim())) return 'Check the email';
+  return null;
+}
 /** What is still needed before an interview can be completed, or null. */
 export function missingToComplete(s: Stakeholder): string | null {
-  if (!s.name.trim()) return 'Add a name';
-  if (s.email?.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.email.trim())) return 'Check the email';
+  const contact = contactProblem(s);
+  if (contact) return contact;
   if (!scored(s)) return 'Score impact, accountability, influence and engagement';
   if (!answeredCount(s)) return 'Fill in at least one interview answer';
   return null;
 }
-export const answeredCount = (s: Stakeholder, ids?: string[]) => Object.entries(s.answers || {}).filter(([k, v]) => v.trim() && (!ids || ids.includes(k))).length;
+export const answeredCount = (s: SurveyPerson, ids?: string[]) => Object.entries(s.answers || {}).filter(([k, v]) => v.trim() && (!ids || ids.includes(k))).length;

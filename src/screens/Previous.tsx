@@ -6,11 +6,13 @@ import { useApp } from '../lib/store';
 import { normName, uid, uniqueName } from '../backend/types';
 import { LockIcon } from './Assessment';
 import type { Questionnaire } from '../lib/types';
-import { scored, type StakeholderSurvey } from '../lib/stakeholder';
+import { impactScored } from '../lib/changeImpact';
+import { SURVEY_LABEL, scored, type SurveyKind } from '../lib/stakeholder';
+import type { OpenSurvey } from '../App';
 
 const TYPE_LABEL = { e2e: 'End to end', phase: 'Phase or stage', focus: 'Focus area' };
 
-export function Previous({ open, refreshKey, openSurvey }: { open: (q: Questionnaire, step?: 'setup' | 'questions' | 'results') => void; refreshKey: number; openSurvey: (s: StakeholderSurvey) => void }) {
+export function Previous({ open, refreshKey, openSurvey }: { open: (q: Questionnaire, step?: 'setup' | 'questions' | 'results') => void; refreshKey: number; openSurvey: (s: OpenSurvey) => void }) {
   const { bank, config, toast } = useApp();
   const [list, setList] = useState<Questionnaire[] | null>(null);
   const [search, setSearch] = useState('');
@@ -20,12 +22,16 @@ export function Previous({ open, refreshKey, openSurvey }: { open: (q: Questionn
   const [confirm, setConfirm] = useState<'lock' | 'delete' | null>(null);
 
   const load = () => backend.listQuestionnaires().then(setList).catch(e => { toast(e.message, 'err'); setList([]); });
-  const [surveys, setSurveys] = useState<StakeholderSurvey[]>([]);
-  const [delSurvey, setDelSurvey] = useState<StakeholderSurvey | null>(null);
-  const loadSurveys = () => backend.listStakeholderSurveys().then(setSurveys).catch(() => setSurveys([]));
+  const [surveys, setSurveys] = useState<OpenSurvey[]>([]);
+  const [delSurvey, setDelSurvey] = useState<OpenSurvey | null>(null);
+  const loadSurveys = async () => {
+    const [a, b] = await Promise.all([backend.listStakeholderSurveys().catch(() => []), backend.listChangeImpactSurveys().catch(() => [])]);
+    setSurveys([...a.map(s => ({ kind: 'stakeholder' as const, s })), ...b.map(s => ({ kind: 'change_impact' as const, s }))]);
+  };
+  const removeSurvey = (x: OpenSurvey) => (x.kind === 'stakeholder' ? backend.deleteStakeholderSurvey(x.s.id) : backend.deleteChangeImpactSurvey(x.s.id));
   useEffect(() => { load(); loadSurveys(); }, [refreshKey]);
-  const shownSurveys = surveys.filter(x => x.name.toLowerCase().includes(search.toLowerCase()))
-    .sort((a, b) => (sort === 'name' ? a.name.localeCompare(b.name) : b.updated_at.localeCompare(a.updated_at)));
+  const shownSurveys = surveys.filter(x => x.s.name.toLowerCase().includes(search.toLowerCase()))
+    .sort((a, b) => (sort === 'name' ? a.s.name.localeCompare(b.s.name) : b.s.updated_at.localeCompare(a.s.updated_at)));
 
   const shown = useMemo(() => (list || [])
     .filter(q => q.name.toLowerCase().includes(search.toLowerCase()))
@@ -56,26 +62,29 @@ export function Previous({ open, refreshKey, openSurvey }: { open: (q: Questionn
           );
         })}
       </div>
-      {shownSurveys.length > 0 && <>
-        <h4 className="sh-prev-h">Stakeholder surveys</h4>
-        <div className="list">
-          {shownSurveys.map(x => {
-            const n = x.stakeholders.length, d = x.stakeholders.filter(scored).length;
-            return (
-              <div key={x.id} className="card qcard">
-                <button className="qmain" onClick={() => openSurvey(x)}>
-                  <Ring pct={n ? Math.round((d / n) * 100) : 0} />
-                  <div><b>{x.name}</b><small>Stakeholder Survey · {d}/{n} stakeholders scored · {fmtDate(x.updated_at)}</small></div>
-                </button>
-                <button className="icon-btn" aria-label={`Delete ${x.name}`} title="Delete" onClick={() => setDelSurvey(x)}>⋯</button>
-              </div>
-            );
-          })}
-        </div>
-      </>}
-      <Sheet open={!!delSurvey} onClose={() => setDelSurvey(null)} title={delSurvey?.name || ''}>
+      {([['stakeholder', 'Stakeholder surveys', 'stakeholders'], ['change_impact', 'Change impact surveys', 'people']] as [SurveyKind, string, string][]).map(([kind, title, who]) => {
+        const own = shownSurveys.filter(x => x.kind === kind);
+        return own.length > 0 && <section key={kind}>
+          <h4 className="sh-prev-h">{title}</h4>
+          <div className="list">
+            {own.map(x => {
+              const [n, d] = x.kind === 'stakeholder' ? [x.s.stakeholders.length, x.s.stakeholders.filter(scored).length] : [x.s.respondents.length, x.s.respondents.filter(impactScored).length];
+              return (
+                <div key={x.s.id} className="card qcard">
+                  <button className="qmain" onClick={() => openSurvey(x)}>
+                    <Ring pct={n ? Math.round((d / n) * 100) : 0} />
+                    <div><b>{x.s.name}</b><small>{SURVEY_LABEL[kind]} · {d}/{n} {who} scored · {fmtDate(x.s.updated_at)}</small></div>
+                  </button>
+                  <button className="icon-btn" aria-label={`Delete ${x.s.name}`} title="Delete" onClick={() => setDelSurvey(x)}>⋯</button>
+                </div>
+              );
+            })}
+          </div>
+        </section>;
+      })}
+      <Sheet open={!!delSurvey} onClose={() => setDelSurvey(null)} title={delSurvey?.s.name || ''}>
         <button className="btn wide" onClick={() => { delSurvey && openSurvey(delSurvey); setDelSurvey(null); }}>Open</button>
-        <button className="btn wide danger" onClick={async () => { try { await backend.deleteStakeholderSurvey(delSurvey!.id); toast('Deleted.', 'ok'); setDelSurvey(null); loadSurveys(); } catch (e: any) { toast(e.message, 'err'); } }}>Delete for good</button>
+        <button className="btn wide danger" onClick={async () => { try { await removeSurvey(delSurvey!); toast('Deleted.', 'ok'); setDelSurvey(null); loadSurveys(); } catch (e: any) { toast(e.message, 'err'); } }}>Delete for good</button>
         <button className="btn wide" onClick={() => setDelSurvey(null)}>Cancel</button>
       </Sheet>
       <Sheet open={!!menu} onClose={() => setMenu(null)} title={menu?.name || ''}>

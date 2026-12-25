@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import type { AppConfig, Employee, Profile, Question, Questionnaire, RiskProfile } from '../lib/types';
 import { usQuestion, usRemarks } from '../lib/spelling';
 import { DUPLICATE_MSG, DUPLICATE_SURVEY_MSG, LOCKED_MSG, type Backend } from './types';
+import type { ChangeImpactSurvey } from '../lib/changeImpact';
 import type { StakeholderSurvey, SurveyQuestion } from '../lib/stakeholder';
 
 export function createSupabaseBackend(url: string, key: string, siteUrl: string): Backend {
@@ -25,6 +26,23 @@ export function createSupabaseBackend(url: string, key: string, siteUrl: string)
       throw new Error(msg);
     }
     return data;
+  };
+
+  /** The user surveys work the same way; each kind has its own table. */
+  type Doc = { id: string; user_id: string; owner_email?: string; name: string; updated_at: string };
+  const surveys = {
+    async list<T extends Doc>(table: string) {
+      const p = await profile(); if (!p) return [];
+      return ok(await sb.from(table).select('*').eq('user_id', p.id).order('updated_at', { ascending: false })) as T[];
+    },
+    async save<T extends Doc>(table: string, s: T, kind: string): Promise<T> {
+      const p = await profile(); if (!p) throw new Error('Not signed in');
+      const rec = { ...s, name: s.name.trim().replace(/\s+/g, ' '), user_id: s.user_id || p.id, owner_email: s.owner_email || p.email, updated_at: new Date().toISOString() };
+      const r = await sb.from(table).upsert(rec).select().single();
+      if (r.error?.code === '23505') throw new Error(DUPLICATE_SURVEY_MSG(rec.name, kind));
+      return ok(r) as T;
+    },
+    async remove(table: string, id: string) { ok(await sb.from(table).delete().eq('id', id)); },
   };
 
   return {
@@ -78,18 +96,12 @@ export function createSupabaseBackend(url: string, key: string, siteUrl: string)
       if (r.error && /locked/i.test(r.error.message)) throw new Error(LOCKED_MSG);
       ok(r);
     },
-    async listStakeholderSurveys() {
-      const p = await profile(); if (!p) return [];
-      return ok(await sb.from('stakeholder_surveys').select('*').eq('user_id', p.id).order('updated_at', { ascending: false })) as StakeholderSurvey[];
-    },
-    async saveStakeholderSurvey(s) {
-      const p = await profile(); if (!p) throw new Error('Not signed in');
-      const rec = { ...s, name: s.name.trim().replace(/\s+/g, ' '), user_id: s.user_id || p.id, owner_email: s.owner_email || p.email, updated_at: new Date().toISOString() };
-      const r = await sb.from('stakeholder_surveys').upsert(rec).select().single();
-      if (r.error?.code === '23505') throw new Error(DUPLICATE_SURVEY_MSG(rec.name));
-      return ok(r) as StakeholderSurvey;
-    },
-    async deleteStakeholderSurvey(id) { ok(await sb.from('stakeholder_surveys').delete().eq('id', id)); },
+    listStakeholderSurveys: () => surveys.list<StakeholderSurvey>('stakeholder_surveys'),
+    saveStakeholderSurvey: s => surveys.save('stakeholder_surveys', s, 'stakeholder'),
+    deleteStakeholderSurvey: id => surveys.remove('stakeholder_surveys', id),
+    listChangeImpactSurveys: () => surveys.list<ChangeImpactSurvey>('change_impact_surveys'),
+    saveChangeImpactSurvey: s => surveys.save('change_impact_surveys', s, 'change impact'),
+    deleteChangeImpactSurvey: id => surveys.remove('change_impact_surveys', id),
     async getConfig() {
       const { data } = await sb.from('app_config').select('value').eq('key', 'main').maybeSingle();
       return (data?.value as Partial<AppConfig>) || null;
@@ -102,7 +114,7 @@ export function createSupabaseBackend(url: string, key: string, siteUrl: string)
     },
     async saveQuestion(q) { ok(await sb.from('questions').upsert(q)); },
     async getSurveyQuestions() {
-      const { data, error } = await sb.from('survey_questions').select('*').eq('survey', 'stakeholder').order('ord');
+      const { data, error } = await sb.from('survey_questions').select('*').order('ord');
       return error || !data?.length ? null : (data as SurveyQuestion[]);
     },
     async saveSurveyQuestion(q) { ok(await sb.from('survey_questions').upsert(q)); },
@@ -133,8 +145,8 @@ export function createSupabaseBackend(url: string, key: string, siteUrl: string)
     async deleteEmployee(id) { ok(await sb.from('employees').delete().eq('id', id)); },
     async listRiskProfiles() { return ok(await sb.from('risk_profiles').select('*').order('department').order('team')) as RiskProfile[]; },
     async deleteRiskProfile(id) { ok(await sb.from('risk_profiles').delete().eq('id', id)); },
-    async submitInterview(survey_id, stakeholder_id) { await invoke('risk-profile', { survey_id, stakeholder_id }); },
-    async rewriteRiskProfile({ team, department, region, sub_region }) { await invoke('risk-profile', { group: { team, department, region, sub_region } }); },
+    async submitInterview(survey, survey_id, stakeholder_id) { await invoke('risk-profile', { survey, survey_id, stakeholder_id }); },
+    async rewriteRiskProfile(survey, { team, department, region, sub_region }) { await invoke('risk-profile', { survey, group: { team, department, region, sub_region } }); },
     async recommend(req) { return invoke('recommend', req); },
   };
 }

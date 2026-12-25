@@ -1,3 +1,5 @@
+import type { SurveyKind } from './stakeholder';
+
 export type Score = 1 | 3 | 5;
 export type Rag = 'R' | 'A' | 'G';
 export type SurveyType = 'e2e' | 'phase' | 'focus';
@@ -45,6 +47,8 @@ export interface RiskGroup { team: string; department: string; region: string; s
 /** An anonymous AI-written project risk profile of a group. Admins only; holds no link to a person. */
 export interface RiskProfile extends RiskGroup {
   id: string;
+  /** The survey the answers came from; each has its own profiles. */
+  survey: SurveyKind;
   /** People in the group who have completed an interview, and how many it takes before a profile is written. */
   responses: number; min_responses: number;
   /** Null until enough people have answered. */

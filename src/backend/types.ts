@@ -1,5 +1,6 @@
 import type { AiRec, AppConfig, Employee, Profile, Question, Questionnaire, RiskGroup, RiskProfile } from '../lib/types';
-import type { StakeholderSurvey, SurveyQuestion } from '../lib/stakeholder';
+import type { ChangeImpactSurvey } from '../lib/changeImpact';
+import type { StakeholderSurvey, SurveyKind, SurveyQuestion } from '../lib/stakeholder';
 
 export interface SignUpResult { needsConfirmation: boolean; demoCode?: string }
 
@@ -22,13 +23,17 @@ export interface Backend {
   listStakeholderSurveys(): Promise<StakeholderSurvey[]>;
   saveStakeholderSurvey(s: StakeholderSurvey): Promise<StakeholderSurvey>;
   deleteStakeholderSurvey(id: string): Promise<void>;
+  // change impact surveys
+  listChangeImpactSurveys(): Promise<ChangeImpactSurvey[]>;
+  saveChangeImpactSurvey(s: ChangeImpactSurvey): Promise<ChangeImpactSurvey>;
+  deleteChangeImpactSurvey(id: string): Promise<void>;
   // live config + question bank
   getConfig(): Promise<Partial<AppConfig> | null>;
   setConfig(c: AppConfig): Promise<void>;
   getQuestions(): Promise<Question[] | null>;
   saveQuestion(q: Question): Promise<void>;
   subscribe(cb: (what: 'config' | 'questions' | 'survey') => void): () => void;
-  // Stakeholder Survey interview questions (null: not set up, use the built-in guide)
+  // Interview questions of the user surveys (null: not set up, use the built-in ones)
   getSurveyQuestions(): Promise<SurveyQuestion[] | null>;
   saveSurveyQuestion(q: SurveyQuestion): Promise<void>;
   // admin
@@ -41,9 +46,9 @@ export interface Backend {
   listRiskProfiles(): Promise<RiskProfile[]>;
   deleteRiskProfile(id: string): Promise<void>;
   /** Counts a completed interview toward its group and has AI rewrite the group's profile once enough people have answered. Absent in demo mode. */
-  submitInterview?(surveyId: string, stakeholderId: string): Promise<void>;
+  submitInterview?(survey: SurveyKind, surveyId: string, personId: string): Promise<void>;
   /** Has AI rewrite one group's profile (admins). Absent in demo mode. */
-  rewriteRiskProfile?(group: RiskGroup): Promise<void>;
+  rewriteRiskProfile?(survey: SurveyKind, group: RiskGroup): Promise<void>;
   unlockAdmin?(code: string): Promise<boolean>;
   /** AI-written recommendations for Red and Amber items (Supabase Edge Function). Absent in demo mode. */
   recommend?(req: RecommendRequest): Promise<{ model: string; items: AiRec[]; partial?: boolean }>;
@@ -62,7 +67,7 @@ export const uid = () =>
 /** Names are compared ignoring case and repeated spaces. */
 export const normName = (s: string) => s.trim().replace(/\s+/g, ' ').toLowerCase();
 export const DUPLICATE_MSG = (n: string) => `You already have a questionnaire called "${n.trim()}". Choose another name.`;
-export const DUPLICATE_SURVEY_MSG = (n: string) => `You already have a stakeholder survey called "${n.trim()}". Choose another name.`;
+export const DUPLICATE_SURVEY_MSG = (n: string, kind = 'stakeholder') => `You already have a ${kind} survey called "${n.trim()}". Choose another name.`;
 export const LOCKED_MSG = 'This questionnaire is locked and can no longer be changed.';
 
 /** "Name (copy)", "Name (copy 2)", … — the first one not already used. */

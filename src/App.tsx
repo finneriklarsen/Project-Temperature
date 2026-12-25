@@ -12,8 +12,13 @@ import { Landing } from './screens/Landing';
 import { Previous } from './screens/Previous';
 import { Employees } from './screens/Employees';
 import { StakeholderSurvey } from './screens/StakeholderSurvey';
+import { ChangeImpactSurvey } from './screens/ChangeImpactSurvey';
+import type { ChangeImpactSurvey as CSurvey } from './lib/changeImpact';
 import type { StakeholderSurvey as SSurvey } from './lib/stakeholder';
 import { Profile } from './screens/Profile';
+
+/** A user survey to open, and which kind it is. */
+export type OpenSurvey = { kind: 'stakeholder'; s: SSurvey } | { kind: 'change_impact'; s: CSurvey };
 
 const wantsApp = () => isNative || /[?&]app\b/.test(location.search) || location.hash.startsWith('#app');
 
@@ -80,7 +85,8 @@ function Shell({ theme, setTheme, onSite }: { theme: string; setTheme: (t: strin
   const [tab, setTab] = useState<Tab>('new');
   const [open, setOpen] = useState<{ q: Questionnaire; step?: 'setup' | 'questions' | 'results'; views?: string[] } | null>(null);
   const [refresh, setRefresh] = useState(0);
-  const [survey, setSurvey] = useState<SSurvey | null>(null);
+  const [survey, setSurvey] = useState<OpenSurvey | null>(null);
+  const closeSurvey = () => { setSurvey(null); setTab('previous'); setRefresh(r => r + 1); };
   const secret = useSecretTaps(() => setAdminGate(true));
   const tabs: [Tab, string][] = [['intro', 'Introduction'], ['new', 'New'], ['previous', 'Previous questionnaires'], ...(profile?.is_admin ? [['employees', 'Employees'] as [Tab, string]] : []), ['profile', 'Profile']];
 
@@ -104,7 +110,9 @@ function Shell({ theme, setTheme, onSite }: { theme: string; setTheme: (t: strin
       <header className="m-head"><span className="brand" onClick={secret}><Logo size={24} /><span>{config.appName}</span></span></header>
       <main className="main">
         {survey
-          ? <StakeholderSurvey key={survey.id} initial={survey} onClose={() => { setSurvey(null); setTab('previous'); setRefresh(r => r + 1); }} />
+          ? survey.kind === 'stakeholder'
+            ? <StakeholderSurvey key={survey.s.id} initial={survey.s} onClose={closeSurvey} />
+            : <ChangeImpactSurvey key={survey.s.id} initial={survey.s} onClose={closeSurvey} />
           : open
           ? <Assessment key={open.q.id} initial={open.q} startStep={open.step} views={open.views} onClose={() => { setOpen(null); setTab('previous'); setRefresh(r => r + 1); }} />
           : <div key={tab} className="tab-page">

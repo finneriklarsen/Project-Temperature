@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { backend } from '../backend';
+import { SurveySwitch } from '../components/survey';
 import { Sheet, fmtDate } from '../components/ui';
 import { AREAS, PHASES, progress, selectGroups } from '../lib/bank';
 import { RiskProfiles } from './RiskProfiles';
 import { useApp } from '../lib/store';
 import type { AppConfig, Profile, Question, Questionnaire } from '../lib/types';
-import type { SurveyQuestion } from '../lib/stakeholder';
+import { SURVEY_LABEL, type SurveyKind, type SurveyQuestion } from '../lib/stakeholder';
 
 /** Opens the panel for admins; in demo mode asks for the demo passcode. Non-admins on a live backend see nothing. */
 export function AdminGate() {
@@ -153,21 +154,22 @@ function QuestionBank() {
   );
 }
 
-/** Stakeholder Survey interview questions. Answers are kept by question, so rewording keeps earlier answers with it;
+/** The interview questions of each user survey, one bank per survey. Answers are kept by question, so rewording keeps earlier answers with it;
  *  for a different question, add a new one and hide the old one. */
 function SurveyBank() {
   const { surveyQuestions, toast } = useApp();
+  const [kind, setKind] = useState<SurveyKind>('stakeholder');
   const [edit, setEdit] = useState<SurveyQuestion | null>(null);
   const [find, setFind] = useState('');
-  const list = [...surveyQuestions].sort((a, b) => a.ord - b.ord);
+  const list = surveyQuestions.filter(q => q.survey === kind).sort((a, b) => a.ord - b.ord);
   const sections = [...new Set(list.map(q => q.section))];
   const shown = list.filter(q => (q.q + q.section).toLowerCase().includes(find.toLowerCase()));
   const isNew = !!edit && !surveyQuestions.some(q => q.id === edit.id);
   const save = async (q: SurveyQuestion) => { try { await backend.saveSurveyQuestion(q); toast('Saved. Live for everyone.', 'ok'); setEdit(null); } catch (e: any) { toast(e.message, 'err'); } };
   const add = () => {
-    const sec = sections[sections.length - 2] || sections[0] || 'A. Questions';
+    const sec = (kind === 'stakeholder' && sections[sections.length - 2]) || sections[0] || 'A. Questions';
     const inSec = list.filter(q => q.section === sec);
-    setEdit({ id: 'q' + Date.now().toString(36), survey: 'stakeholder', section: sec, ord: (inSec[inSec.length - 1]?.ord ?? 0) + 1, q: '', active: true });
+    setEdit({ id: 'q' + Date.now().toString(36), survey: kind, section: sec, ord: (inSec[inSec.length - 1]?.ord ?? 0) + 1, q: '', active: true });
   };
   // Moving a question within its section swaps its place with its neighbor.
   const move = async (q: SurveyQuestion, d: -1 | 1) => {
@@ -178,7 +180,8 @@ function SurveyBank() {
   let n = 0;
   return (
     <>
-      <p className="mut small">The Stakeholder Survey interview questions. Changes are live for everyone straight away. Rewording a question keeps the answers already given to it; for a different question, add a new one and hide the old one, so earlier answers stay with the question they answered. Risk profiles use the active questions.</p>
+      <SurveySwitch kind={kind} set={k => { setKind(k); setFind(''); }} />
+      <p className="mut small">The {SURVEY_LABEL[kind]} interview questions. Changes are live for everyone straight away. Rewording a question keeps the answers already given to it; for a different question, add a new one and hide the old one, so earlier answers stay with the question they answered. Risk profiles use the active questions.</p>
       <div className="search"><input type="search" placeholder="Search survey questions" value={find} onChange={e => setFind(e.target.value)} /><button className="btn p" onClick={add}>Add</button></div>
       {sections.map(sec => {
         const qs = shown.filter(q => q.section === sec);
