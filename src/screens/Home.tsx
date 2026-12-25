@@ -56,7 +56,7 @@ export function Home({ open, openSurvey }: { open: (q: Questionnaire, step?: 'qu
   return (
     <div className="pad page">
       <h1 className="hello fade-up">{first ? `Hi ${first},` : 'New review'}<br /><span className="mut">what are we assessing today?</span></h1>
-      <Setup draft={draft} setDraft={setDraft} type={type} setType={setType} onUserSurvey={startSurvey} />
+      <Setup draft={draft} setDraft={setDraft} type={type} setType={setType} onUserSurvey={startSurvey}>
       {dup && type !== 'results' && <p className="field-err">You already have a questionnaire called "{draft.name.trim()}". Choose another name.</p>}
       {type === 'results' ? (
         <section className="fade-up">
@@ -78,6 +78,7 @@ export function Home({ open, openSurvey }: { open: (q: Questionnaire, step?: 'qu
       ) : (
         <button className="btn p wide" onClick={start} disabled={busy}>{busy ? <span className="spin" /> : 'Create questionnaire'}</button>
       )}
+      </Setup>
       <Sheet open={askDeck} onClose={() => setAskDeck(false)} title="Create a PowerPoint presentation?">
         <p className="mut">When you finish this questionnaire, we can build a presentation for you with:</p>
         <ul className="deck-list">

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { DOMAINS, PHASES, progress, selectGroups } from '../lib/bank';
 import { useApp } from '../lib/store';
 import type { Questionnaire, SurveyType } from '../lib/types';
@@ -18,40 +19,24 @@ const USER_SURVEYS: [UserSurvey, string, string, boolean][] = [
   ['readiness', 'Business Readiness Survey', 'Check the business is ready for go-live', false],
 ];
 
-export function Setup({ draft, setDraft, type, setType, lockName, onUserSurvey }: {
+export function Setup({ draft, setDraft, type, setType, lockName, onUserSurvey, children }: {
   draft: Draft; setDraft: (d: Draft) => void; type: SurveyType | 'results'; setType: (t: SurveyType | 'results') => void; lockName?: boolean; onUserSurvey?: (k: UserSurvey) => void;
+  /** What follows the project survey choices, inside the same box (the Create button). */
+  children?: ReactNode;
 }) {
   const { bank } = useApp();
   const tog = <T,>(arr: T[], v: T) => (arr.includes(v) ? arr.filter(x => x !== v) : [...arr, v]);
   const groups = type === 'results' ? [] : selectGroups(bank, { ...draft, survey_type: type });
   const { total } = progress(groups, {});
-  return (
-    <div className="setup">
-      {!lockName && type !== 'results' && (
-        <label className="field big"><span>Name this questionnaire</span>
-          <input id="qname" placeholder="e.g. Finance ERP – Gate 2 review" value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} />
-        </label>
-      )}
-      <section>
-        <h4>Survey type</h4>
-        <div className="types">
-          {TYPES.filter(t => !lockName || t[0] !== 'results').map(([v, l, s]) => (
-            <button key={v} className={'type' + (type === v ? ' on' : '')} onClick={() => { setType(v); if (v !== 'results') setDraft({ ...draft, survey_type: v }); }}>
-              <b>{l}</b><small>{s}</small>
-            </button>
-          ))}
-        </div>
-      </section>
-      {!lockName && (
-        <section>
-          <h4>User Survey</h4>
-          <div className="types">
-            {USER_SURVEYS.map(([k, l, d, live]) => live && onUserSurvey
-              ? <button key={k} className="type" onClick={() => onUserSurvey(k)}><b>{l}</b><small>{d}</small><em className="soon-tag go">Start →</em></button>
-              : <button key={k} className="type soon" disabled aria-disabled title="Coming soon"><b>{l}</b><small>{d}</small><em className="soon-tag">Coming soon</em></button>)}
-          </div>
-        </section>
-      )}
+  const project = (
+    <>
+      <div className={'types' + (lockName ? '' : ' two')}>
+        {TYPES.filter(t => !lockName || t[0] !== 'results').map(([v, l, s]) => (
+          <button key={v} className={'type' + (type === v ? ' on' : '')} onClick={() => { setType(v); if (v !== 'results') setDraft({ ...draft, survey_type: v }); }}>
+            <b>{l}</b><small>{s}</small>
+          </button>
+        ))}
+      </div>
       {(type === 'phase' || type === 'focus') && (
         <>
           <section className="fade-up">
@@ -65,6 +50,29 @@ export function Setup({ draft, setDraft, type, setType, lockName, onUserSurvey }
         </>
       )}
       {type !== 'results' && <p className="mut count"><b>{groups.length}</b> deliverables · <b>{total}</b> questions match</p>}
+      {children}
+    </>
+  );
+  if (lockName) return <div className="setup"><section><h4>Survey type</h4>{project}</section></div>;
+  // The name sits above both boxes because project surveys and user surveys share it.
+  return (
+    <div className="setup">
+      <label className="field big"><span>Name this survey</span>
+        <input id="qname" placeholder="e.g. Finance ERP – Gate 2 review" value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} />
+      </label>
+      <section className="survey-box" aria-labelledby="box-project">
+        <h2 id="box-project">Project Survey</h2>
+        {project}
+      </section>
+      <hr className="survey-div" />
+      <section className="survey-box" aria-labelledby="box-user">
+        <h2 id="box-user">User Survey</h2>
+        <div className="types">
+          {USER_SURVEYS.map(([k, l, d, live]) => live && onUserSurvey
+            ? <button key={k} className="type" onClick={() => onUserSurvey(k)}><b>{l}</b><small>{d}</small><em className="soon-tag go">Start →</em></button>
+            : <button key={k} className="type soon" disabled aria-disabled title="Coming soon"><b>{l}</b><small>{d}</small><em className="soon-tag">Coming soon</em></button>)}
+        </div>
+      </section>
     </div>
   );
 }
