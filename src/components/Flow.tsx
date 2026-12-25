@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Fit } from '../data/flows/fit';
+import { followEnds, growBoxes, tidyLines, type Pt } from './flowLayout';
 
 export type FlowShape = { x: number; y: number; w: number; h: number; prst: string; text: string[]; sz?: number; nowrap?: boolean; kind: 'head' | 'lane' | 'box' };
 export type FlowLine = { x: number; y: number; w: number; h: number; rot?: number; fh?: boolean; fv?: boolean; prst: string; adj?: Record<string, number>; kind: 'sep' | 'flow' | 'dash'; tail?: boolean };
@@ -70,7 +71,18 @@ export function Flow({ data, title, check, missing, carried, sourced, prevName, 
     return set ? (set.has(norm(t.replace(/^• /, ''))) ? 'ok' : 'no') : undefined;
   };
   const [zoom, setZoom] = useState<number | 'fit'>(1.5); // pixels per slide unit, or fit to width
-  const shapes = useMemo(() => placeLanes(data), [data]);
+  const base = useMemo(() => placeLanes(data), [data]);
+  // Boxes whose text had to shrink a lot on the first pass grow into free space; lines that then (or already) run
+  // through a box are rerouted around the boxes.
+  const [needFor, setNeedFor] = useState<{ d: FlowData; n: Record<number, number> } | null>(null);
+  const need = needFor?.d === data ? needFor.n : null;
+  const shapes = useMemo(() => need ? growBoxes(base, need, data.lines.filter(l => l.kind === 'sep').map(sepY).sort((a, b) => a - b)) : base, [base, need, data]);
+  const flows = useMemo(() => {
+    const ls = data.lines.filter(l => l.kind !== 'sep');
+    const pts: Pt[][] = ls.map(l => linePoints(l) as Pt[]);
+    const moved = followEnds(pts, base, shapes);
+    return tidyLines(pts, moved, shapes).map((r, i) => ({ ...r, l: ls[i] }));
+  }, [data, base, shapes]);
   // Shrink each box's text until it fits inside the box, measured in the browser.
   const svgRef = useRef<SVGSVGElement>(null);
   const [fonts, setFonts] = useState<Record<number, number>>({});
@@ -88,14 +100,20 @@ export function Flow({ data, title, check, missing, carried, sourced, prevName, 
       if (f !== base) next[i] = f;
     });
     setFonts(next);
+    if (!need) {
+      const want: Record<number, number> = {};
+      for (const [i, f] of Object.entries(next)) { const s = shapes[+i], b = (s.sz || 5.44) * PT; if (s.kind === 'box' && f < b * 0.92) want[+i] = (b / f) ** 2 * 1.08; }
+      setNeedFor({ d: data, n: want });
+    }
   }, [shapes]);
   const box = useMemo(() => {
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    for (const s of data.shapes) { x0 = Math.min(x0, s.x); y0 = Math.min(y0, s.y); x1 = Math.max(x1, s.x + s.w); y1 = Math.max(y1, s.y + s.h); }
-    for (const l of data.lines) for (const [x, y] of linePoints(l)) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+    for (const s of shapes) { x0 = Math.min(x0, s.x); y0 = Math.min(y0, s.y); x1 = Math.max(x1, s.x + s.w); y1 = Math.max(y1, s.y + s.h); }
+    for (const l of data.lines.filter(l => l.kind === 'sep')) for (const [x, y] of linePoints(l)) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+    for (const f of flows) for (const [x, y] of f.pts) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
     const p = 6;
     return { x: x0 - p, y: y0 - p, w: x1 - x0 + 2 * p, h: y1 - y0 + 2 * p };
-  }, [data]);
+  }, [data, shapes, flows]);
 
   return (
     <div className="flow">
@@ -137,8 +155,8 @@ export function Flow({ data, title, check, missing, carried, sourced, prevName, 
               </g>
             );
           })}
-          {data.lines.filter(l => l.kind !== 'sep').map((l, i) => (
-            <polyline key={'l' + i} className={l.kind === 'dash' ? 'f-dash' : 'f-flow'} points={linePoints(l).map(p => p.join(',')).join(' ')}
+          {flows.map(({ l, pts }, i) => (
+            <polyline key={'l' + i} className={l.kind === 'dash' ? 'f-dash' : 'f-flow'} points={pts.map(p => p.join(',')).join(' ')}
               markerEnd={l.tail ? `url(#${l.kind === 'dash' ? 'fd' : 'fa'})` : undefined} />
           ))}
         </svg>
