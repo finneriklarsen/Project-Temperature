@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import baseQuestions from '../data/questions.json';
 import { backend } from '../backend';
 import { buildBank, type Bank } from './bank';
+import { DEFAULT_QUESTIONS, type SurveyQuestion } from './stakeholder';
 import { mergeConfig, type AppConfig, type Profile, type Question } from './types';
 
 interface Toast { id: number; text: string; tone?: 'ok' | 'err' | 'info' }
@@ -11,6 +12,8 @@ interface Ctx {
   profile: Profile | null;
   config: AppConfig;
   questions: Question[];
+  /** Stakeholder Survey interview questions, editable by admins. */
+  surveyQuestions: SurveyQuestion[];
   bank: Bank;
   live: number; // bumps when a live update arrives
   toast: (text: string, tone?: Toast['tone']) => void;
@@ -31,6 +34,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [config, setConfig] = useState<AppConfig>(mergeConfig(null));
   const [questions, setQuestions] = useState<Question[]>(baseQuestions as Question[]);
+  const [surveyQuestions, setSurveyQuestions] = useState<SurveyQuestion[]>(DEFAULT_QUESTIONS);
   const [live, setLive] = useState(0);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [adminOpen, setAdminOpen] = useState(false);
@@ -49,17 +53,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setQuestions(q && q.length ? q : (baseQuestions as Question[]));
   }, []);
 
+  const loadSurvey = useCallback(async () => {
+    const q = await backend.getSurveyQuestions().catch(() => null);
+    setSurveyQuestions(q && q.length ? q : DEFAULT_QUESTIONS);
+  }, []);
+
   useEffect(() => {
     let first = true;
-    Promise.all([backend.getProfile().then(setProfile), loadConfig(), loadQuestions()]).finally(() => setReady(true));
+    Promise.all([backend.getProfile().then(setProfile), loadConfig(), loadQuestions(), loadSurvey()]).finally(() => setReady(true));
     const offA = backend.onAuthChange(p => setProfile(p));
     const offD = backend.subscribe(async w => {
-      if (w === 'config') await loadConfig(); else await loadQuestions();
+      if (w === 'config') await loadConfig(); else if (w === 'survey') await loadSurvey(); else await loadQuestions();
       if (!first) setLive(n => n + 1);
     });
     first = false;
     return () => { offA(); offD(); };
-  }, [loadConfig, loadQuestions]);
+  }, [loadConfig, loadQuestions, loadSurvey]);
 
   // Accent color is live-editable from the admin panel.
   useEffect(() => { document.documentElement.style.setProperty('--y', config.accent); }, [config.accent]);
@@ -67,7 +76,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const bank = useMemo(() => buildBank(questions), [questions]);
 
   const value: Ctx = {
-    ready, profile, config, questions, bank, live, toast, toasts,
+    ready, profile, config, questions, surveyQuestions, bank, live, toast, toasts,
     refreshProfile: async () => setProfile(await backend.getProfile()),
     updateConfig: async c => { setConfig(c); await backend.setConfig(c); },
     adminOpen, setAdminOpen, adminGate, setAdminGate,

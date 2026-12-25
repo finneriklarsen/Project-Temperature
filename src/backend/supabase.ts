@@ -3,7 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import type { AppConfig, Employee, Profile, Question, Questionnaire, RiskProfile } from '../lib/types';
 import { usQuestion, usRemarks } from '../lib/spelling';
 import { DUPLICATE_MSG, DUPLICATE_SURVEY_MSG, LOCKED_MSG, type Backend } from './types';
-import type { StakeholderSurvey } from '../lib/stakeholder';
+import type { StakeholderSurvey, SurveyQuestion } from '../lib/stakeholder';
 
 export function createSupabaseBackend(url: string, key: string, siteUrl: string): Backend {
   const sb = createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
@@ -101,10 +101,16 @@ export function createSupabaseBackend(url: string, key: string, siteUrl: string)
       return (data as Question[]).map(usQuestion);
     },
     async saveQuestion(q) { ok(await sb.from('questions').upsert(q)); },
+    async getSurveyQuestions() {
+      const { data, error } = await sb.from('survey_questions').select('*').eq('survey', 'stakeholder').order('ord');
+      return error || !data?.length ? null : (data as SurveyQuestion[]);
+    },
+    async saveSurveyQuestion(q) { ok(await sb.from('survey_questions').upsert(q)); },
     subscribe(cb) {
       const ch = sb.channel('live')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'app_config' }, () => cb('config'))
         .on('postgres_changes', { event: '*', schema: 'public', table: 'questions' }, () => cb('questions'))
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'survey_questions' }, () => cb('survey'))
         .subscribe();
       return () => { sb.removeChannel(ch); };
     },

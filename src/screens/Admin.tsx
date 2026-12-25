@@ -5,6 +5,7 @@ import { AREAS, PHASES, progress, selectGroups } from '../lib/bank';
 import { RiskProfiles } from './RiskProfiles';
 import { useApp } from '../lib/store';
 import type { AppConfig, Profile, Question, Questionnaire } from '../lib/types';
+import type { SurveyQuestion } from '../lib/stakeholder';
 
 /** Opens the panel for admins; in demo mode asks for the demo passcode. Non-admins on a live backend see nothing. */
 export function AdminGate() {
@@ -32,13 +33,13 @@ export function AdminGate() {
   );
 }
 
-type Tab = 'live' | 'risk' | 'questions' | 'users' | 'activity';
+type Tab = 'live' | 'risk' | 'questions' | 'survey' | 'users' | 'activity';
 
 export function AdminPanel() {
   const { adminOpen, setAdminOpen, profile } = useApp();
   const [tab, setTab] = useState<Tab>('live');
   if (!adminOpen || !profile?.is_admin) return null;
-  const tabs: [Tab, string][] = [['live', 'Live settings'], ['questions', 'Question bank'], ['risk', 'Risk profiles'], ['users', 'Users'], ['activity', 'Activity']];
+  const tabs: [Tab, string][] = [['live', 'Live settings'], ['questions', 'Question bank'], ['survey', 'Survey questions'], ['risk', 'Risk profiles'], ['users', 'Users'], ['activity', 'Activity']];
   return (
     <div className="admin">
       <header className="admin-h">
@@ -49,6 +50,7 @@ export function AdminPanel() {
       <div className="admin-body fade-up" key={tab}>
         {tab === 'live' && <LiveSettings />}
         {tab === 'questions' && <QuestionBank />}
+        {tab === 'survey' && <SurveyBank />}
         {tab === 'risk' && <RiskProfiles />}
         {tab === 'users' && <Users />}
         {tab === 'activity' && <Activity />}
@@ -145,6 +147,71 @@ function QuestionBank() {
           <label className="field"><span>Question</span><textarea rows={4} value={edit.q} onChange={e => setEdit({ ...edit, q: e.target.value })} /></label>
           <label className="toggle"><span>Active</span><input type="checkbox" checked={edit.active !== false} onChange={e => setEdit({ ...edit, active: e.target.checked })} /><i /></label>
           <button className="btn p wide" disabled={!edit.q.trim() || !edit.d.trim() || !edit.sub.trim()} onClick={() => save({ ...edit, q: edit.q.trim(), d: edit.d.trim(), sub: edit.sub.trim() })}>Save and publish</button>
+        </>}
+      </Sheet>
+    </>
+  );
+}
+
+/** Stakeholder Survey interview questions. Answers are kept by question, so rewording keeps earlier answers with it;
+ *  for a different question, add a new one and hide the old one. */
+function SurveyBank() {
+  const { surveyQuestions, toast } = useApp();
+  const [edit, setEdit] = useState<SurveyQuestion | null>(null);
+  const [find, setFind] = useState('');
+  const list = [...surveyQuestions].sort((a, b) => a.ord - b.ord);
+  const sections = [...new Set(list.map(q => q.section))];
+  const shown = list.filter(q => (q.q + q.section).toLowerCase().includes(find.toLowerCase()));
+  const isNew = !!edit && !surveyQuestions.some(q => q.id === edit.id);
+  const save = async (q: SurveyQuestion) => { try { await backend.saveSurveyQuestion(q); toast('Saved. Live for everyone.', 'ok'); setEdit(null); } catch (e: any) { toast(e.message, 'err'); } };
+  const add = () => {
+    const sec = sections[sections.length - 2] || sections[0] || 'A. Questions';
+    const inSec = list.filter(q => q.section === sec);
+    setEdit({ id: 'q' + Date.now().toString(36), survey: 'stakeholder', section: sec, ord: (inSec[inSec.length - 1]?.ord ?? 0) + 1, q: '', active: true });
+  };
+  // Moving a question within its section swaps its place with its neighbor.
+  const move = async (q: SurveyQuestion, d: -1 | 1) => {
+    const sib = list.filter(x => x.section === q.section), i = sib.indexOf(q), o = sib[i + d];
+    if (!o) return;
+    try { await backend.saveSurveyQuestion({ ...q, ord: o.ord }); await backend.saveSurveyQuestion({ ...o, ord: q.ord }); } catch (e: any) { toast(e.message, 'err'); }
+  };
+  let n = 0;
+  return (
+    <>
+      <p className="mut small">The Stakeholder Survey interview questions. Changes are live for everyone straight away. Rewording a question keeps the answers already given to it; for a different question, add a new one and hide the old one, so earlier answers stay with the question they answered. Risk profiles use the active questions.</p>
+      <div className="search"><input type="search" placeholder="Search survey questions" value={find} onChange={e => setFind(e.target.value)} /><button className="btn p" onClick={add}>Add</button></div>
+      {sections.map(sec => {
+        const qs = shown.filter(q => q.section === sec);
+        if (!qs.length) return null;
+        return (
+          <section key={sec}>
+            <h4>{sec}</h4>
+            {qs.map((q, k) => (
+              <div key={q.id} className={'card qedit sq-row' + (q.active ? '' : ' off')}>
+                <button className="sq-main" onClick={() => setEdit({ ...q })}><small>{q.active ? `Question ${++n}` : 'Hidden'}</small><span>{q.q}</span></button>
+                <span className="sq-move">
+                  <button className="icon-btn" aria-label="Move up" disabled={k === 0 || !!find} onClick={() => move(q, -1)}>↑</button>
+                  <button className="icon-btn" aria-label="Move down" disabled={k === qs.length - 1 || !!find} onClick={() => move(q, 1)}>↓</button>
+                </span>
+              </div>
+            ))}
+          </section>
+        );
+      })}
+      <Sheet open={!!edit} onClose={() => setEdit(null)} title={isNew ? 'New survey question' : 'Edit survey question'}>
+        {edit && <>
+          <label className="field"><span>Section</span><input list="sq-sections" value={edit.section} onChange={e => setEdit({ ...edit, section: e.target.value })} /></label>
+          <datalist id="sq-sections">{sections.map(x => <option key={x} value={x} />)}</datalist>
+          <label className="field"><span>Question</span><textarea rows={4} value={edit.q} onChange={e => setEdit({ ...edit, q: e.target.value })} /></label>
+          <label className="toggle"><span>Active</span><input type="checkbox" checked={edit.active} onChange={e => setEdit({ ...edit, active: e.target.checked })} /><i /></label>
+          {!isNew && <p className="mut small">Answers already given to this question stay with it.</p>}
+          <button className="btn p wide" disabled={!edit.q.trim() || !edit.section.trim()} onClick={() => {
+            const sec = edit.section.trim();
+            // A question moved to another section goes to the end of it.
+            const orig = surveyQuestions.find(q => q.id === edit.id);
+            const ord = orig && orig.section === sec ? edit.ord : Math.max(0, ...list.filter(q => q.section === sec).map(q => q.ord), sections.includes(sec) ? 0 : (Math.max(0, ...list.map(q => q.ord)) + 100)) + 1;
+            save({ ...edit, section: sec, q: edit.q.trim(), ord });
+          }}>Save and publish</button>
         </>}
       </Sheet>
     </>
