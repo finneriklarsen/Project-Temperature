@@ -19,6 +19,7 @@ const RENAMES: [RegExp, string][] = [
   [/\|Post Go Live Support$/g, '|Hypercare'],
   [/\(Sys Integration\)/g, '(System Integration Test)'],
   [/\bRequirements Traceability Matrix\b/g, 'Requirements Catalog'],
+  [/\b(Draft|Updated or New) (O|o)perating and BCM procedures\b/g, '$1 $2perating and Business Continuity Management (BCM) procedures'],
   [/\bRICEFW Inventory\b/g, 'Development Objects Inventory'],
 ];
 export function toUS(s: string): string {
