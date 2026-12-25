@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { backend } from '../backend';
 import { Sheet, fmtDate } from '../components/ui';
+import { LEVELS, riskSummary, type RiskSummary } from '../lib/riskSummary';
 import { useApp } from '../lib/store';
 import type { RiskGroup, RiskProfile } from '../lib/types';
 
@@ -32,12 +33,15 @@ export function RiskProfiles() {
   const kind = (r: RiskProfile): Filter => r.level || 'waiting';
   const order = (r: RiskProfile) => (r.level ? BANDS.indexOf(r.level) : 3);
   const shown = list.filter(r => !filter || kind(r) === filter).sort((a, b) => order(a) - order(b) || b.responses - a.responses || title(a).localeCompare(title(b)));
+  const summary = riskSummary(list);
   const chips: [Filter, string][] = [...BANDS.map(b => [b, b] as [Filter, string]), ['waiting', 'Waiting for answers']];
 
   return (
     <>
       <p className="mut small">Risk to the project, written by AI from completed Stakeholder Survey interviews. Results are anonymous: they are grouped by team, department, region and sub region, and a group stays hidden until enough people have answered.</p>
       {!list.length && <p className="empty">No results yet. They appear here when interviews in a Stakeholder Survey are completed for people in the Employees list.</p>}
+      {summary && <Overall s={summary} />}
+      {list.length > 0 && <h4>Risk per group</h4>}
       {list.length > 0 && <div className="chips rp-chips">
         <button className={'tag' + (!filter ? ' on' : '')} onClick={() => setFilter(null)}>All <em>{list.length}</em></button>
         {chips.map(([k, l]) => <button key={k} className={'tag' + (filter === k ? ' on' : '')} onClick={() => setFilter(filter === k ? null : k)}>{l} <em>{list.filter(r => kind(r) === k).length}</em></button>)}
@@ -73,5 +77,28 @@ export function RiskProfiles() {
         <button className="btn wide" onClick={() => setDel(null)}>Cancel</button>
       </Sheet>
     </>
+  );
+}
+
+const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** The overall risk across every group that has a profile. */
+function Overall({ s }: { s: RiskSummary }) {
+  return (
+    <section className="card rp-all" aria-label="Overall risk">
+      <div className="row-b">
+        <div><h3>Overall risk to the project</h3><small>{count(s.people, 'person', 'people')} in {count(s.groups, 'group', 'groups')}</small></div>
+        <span className={'sh-pill big ' + s.level}>{s.level} risk</span>
+      </div>
+      <div className="rp-bar" aria-hidden>{LEVELS.map(l => s.spread[l].people > 0 && <i key={l} className={l} style={{ flexGrow: s.spread[l].people }} />)}</div>
+      <div className="legend">{LEVELS.map(l => <span key={l}><i className={'rp-key ' + l} />{l}: {count(s.spread[l].groups, 'group', 'groups')}, {count(s.spread[l].people, 'person', 'people')}</span>)}</div>
+      {s.level !== 'High' && s.highGroups.length > 0 && <p className="rp-note"><b>Needs attention:</b> {s.highGroups.map(g => `${title(g)} (${place(g)})`).join('; ')} {s.highGroups.length === 1 ? 'is' : 'are'} at high risk.</p>}
+
+      {s.themes.length > 0 && <><h4>Main risks</h4>
+        <ul className="rp-themes">{s.themes.map(t => <li key={t.theme}><span>{t.theme}<small>Found in {t.groups} of {count(s.groups, 'group', 'groups')}</small></span><span className={'sh-pill ' + t.level}>{t.level}</span></li>)}</ul></>}
+      {s.actions.length > 0 && <><h4>Start with</h4>
+        <ul className="rp-first">{s.actions.map(({ action, group }) => <li key={group.id}>{action.action}<small>{[title(group), action.owner, action.timing].filter(Boolean).join(' · ')}</small></li>)}</ul></>}
+      <small className="rp-meta">The overall level is the average of the group levels, weighted by how many people answered. Each main risk shows its highest level in any group.{s.waitingGroups > 0 ? ` ${count(s.waitingGroups, 'group is', 'groups are')} not included until enough people have answered.` : ''}</small>
+    </section>
   );
 }
