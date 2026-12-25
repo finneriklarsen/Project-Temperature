@@ -14,7 +14,7 @@ RELATED = {
     'scoping': {'Governance structure': 'Project Governance Structure', 'Stakeholder strategy': 'Stakeholder assessment'},
     'hld': {'KPIs and baselined measures for benefits tracking': 'Business Benefits Management Tracking Guide',
             'Conceptual BI data model': 'Conceptual Models and Diagrams'},
-    'build': {'RAR on roles': 'SoD Report on Roles', 'BCM Procedures Development': 'Draft operating and BCM procedures'},
+    'build': {'Risk Analysis and Remediation (RAR) on roles': 'SoD Report on Roles', 'BCM Procedures Development': 'Draft operating and BCM procedures'},
     'sit': {'Product test completion report and defect list': 'Test Completion Reports', 'Signed-off procedure documents': 'Updated or New Operating and BCM procedures',
             'Rollback and contingency management approach & scenario test': 'Roll Back Contingency Plan and Approach'},
     'uat': {'UAT completion report & defects list': 'Test Completion Reports', 'BCM Procedures Testing': 'Updated or New Operating and BCM procedures',
