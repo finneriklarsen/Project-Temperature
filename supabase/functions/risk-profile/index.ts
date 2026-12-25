@@ -1,11 +1,12 @@
 // Supabase Edge Function: an anonymous project risk profile per group, written by Claude from the completed
-// Stakeholder Survey interviews of everyone with the same Team, Department, Region and Sub region.
+// interviews of one survey (Stakeholder or Change Impact) with everyone in the same Team, Department, Region and Sub region.
 //
 // Anonymity: nothing is written or stored until MIN_RESPONSES people in the group have answered. Claude gets no names,
 // emails, roles or group name; known names are masked in the notes, and answers are shuffled per question so they
 // cannot be put back together per person. The result is stored without any link to a person or an interview.
 //
-// Called with { survey_id, stakeholder_id } when an interview is completed, or { group } by an admin.
+// Called with { survey, survey_id, stakeholder_id } when an interview is completed, or { survey, group } by an admin.
+// survey is 'stakeholder' (the default) or 'change_impact'.
 // The response never contains results; admins read them from public.risk_profiles.
 //
 // Deploy:  supabase functions deploy risk-profile
@@ -29,7 +30,7 @@ const json = (body: unknown, status = 200) =>
 const clip = (s: unknown, n: number) => String(s ?? '').slice(0, n);
 
 const LEVEL = { type: 'string', enum: ['High', 'Medium', 'Low'] } as const;
-const SCHEMA = {
+const schemaFor = (themes: readonly string[]) => ({
   type: 'object',
   additionalProperties: false,
   required: ['level', 'summary', 'risks', 'actions', 'gaps'],
@@ -43,7 +44,7 @@ const SCHEMA = {
         additionalProperties: false,
         required: ['theme', 'level', 'finding', 'spread'],
         properties: {
-          theme: { type: 'string', enum: ['Engagement', 'Understanding of the project', 'Concerns and barriers', 'Capacity and competing work', 'Communication', 'Readiness for change'] },
+          theme: { type: 'string', enum: themes },
           level: LEVEL,
           finding: { type: 'string' },
           spread: { type: 'string', enum: ['Most', 'About half', 'A few'] },
@@ -61,16 +62,15 @@ const SCHEMA = {
     },
     gaps: { type: 'string' },
   },
-} as const;
+}) as const;
 
-const SYSTEM = `You are a senior change management consultant. You read the combined notes of interviews with several people from one group in an organization and write one project risk profile for the group: what in the group's situation, views and engagement could put the project at risk, and what the project team should do about it.
+const systemFor = (s: Survey) => `You are a senior change management consultant. You read the combined notes of interviews with several people from one group in an organization and write one project risk profile for the group: ${s.focus}, and what the project team should do about it.
 
 You get the number of people interviewed, how their scores are spread, and their answers collected per question in random order.
-- Impact: how much the project affects them. Accountability: how much responsibility their role carries. Influence: their power to affect the project. Each is 9 (high), 5 (medium) or 1 (low).
-- Engagement is where they stand today: Unaware, Resistant, Neutral, Supportive or Leading.
+${s.scoring}
 
 Write:
-- level: the overall risk to the project from this group. Weigh what the notes say against the group's influence and impact. A supportive group that raises real barriers is not a low risk by default.
+- level: the overall risk to the project from this group. ${s.weigh}
 - summary: two or three plain sentences with the main point first.
 - risks: the risks the notes and scores support, most serious first, at most 6. finding says what the risk to the project is. spread says how many of the people it applies to. Leave a theme out when nothing supports it. An empty list is a valid answer.
 - actions: 1 to 5 specific steps for the project team, each starting with a verb. owner is a project role. timing says when.
@@ -105,11 +105,37 @@ const QUESTIONS: Record<string, string> = {
   other: 'Any other questions or comments?',
 };
 
+/** What differs between the surveys: where interviews are kept, how they are scored, and what the profile looks at. */
+interface Survey { label: string; table: string; people: string; scores: string[]; themes: string[]; focus: string; scoring: string; weigh: string; questions: Record<string, string> }
+const SURVEYS: Record<string, Survey> = {
+  stakeholder: {
+    label: 'Stakeholder Survey', table: 'stakeholder_surveys', people: 'stakeholders',
+    scores: ['impact', 'accountability', 'influence', 'engagement'],
+    themes: ['Engagement', 'Understanding of the project', 'Concerns and barriers', 'Capacity and competing work', 'Communication', 'Readiness for change'],
+    focus: "what in the group's situation, views and engagement could put the project at risk",
+    scoring: `- Impact: how much the project affects them. Accountability: how much responsibility their role carries. Influence: their power to affect the project. Each is 9 (high), 5 (medium) or 1 (low).
+- Engagement is where they stand today: Unaware, Resistant, Neutral, Supportive or Leading.`,
+    weigh: "Weigh what the notes say against the group's influence and impact. A supportive group that raises real barriers is not a low risk by default.",
+    questions: QUESTIONS,
+  },
+  change_impact: {
+    label: 'Change Impact Survey', table: 'change_impact_surveys', people: 'respondents',
+    scores: ['people', 'process', 'technology', 'policy', 'readiness'],
+    themes: ['People and roles', 'Skills and behavior', 'Process', 'Technology', 'Policy and compliance', 'Readiness for change'],
+    focus: 'how the change affects the group, and which of those impacts could put the project at risk if they are not prepared for',
+    scoring: `- People, Process, Technology and Policy: how much the change affects their area in each. Each is 9 (significant), 5 (measurable) or 1 (minor or none).
+- Readiness is how prepared their area is today: Not ready, Partly ready or Ready.`,
+    weigh: 'Weigh the size of the impacts against how ready the group is. A large impact on a group that is ready is a smaller risk than a medium impact on one that is not.',
+    // Always read from public.survey_questions, where schema.sql puts them.
+    questions: {},
+  },
+};
+
 interface Group { team: string; department: string; region: string; sub_region: string }
 interface Row { first_name: string; last_name: string; email: string; interview: any }
 
 /** What Claude gets: score counts and answers per question, with no way to tell which answers belong together. */
-function anonymize(people: Row[], questions: [string, string][] = Object.entries(QUESTIONS)) {
+function anonymize(people: Row[], questions: [string, string][], scores: string[]) {
   const names = people.flatMap(p => [p.email, p.interview.name, `${p.first_name} ${p.last_name}`, ...`${p.interview.name || ''} ${p.first_name} ${p.last_name}`.split(/\s+/)])
     .map(n => String(n || '').trim()).filter(n => n.length > 1).sort((a, b) => b.length - a.length)
     .map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
@@ -119,7 +145,7 @@ function anonymize(people: Row[], questions: [string, string][] = Object.entries
   const tally = (k: string) => people.reduce((o, p) => { const v = String(p.interview[k] ?? 'not scored'); o[v] = (o[v] || 0) + 1; return o; }, {} as Record<string, number>);
   return {
     people_interviewed: people.length,
-    scores: { impact: tally('impact'), accountability: tally('accountability'), influence: tally('influence'), engagement: tally('engagement') },
+    scores: Object.fromEntries(scores.map(k => [k, tally(k)])),
     answers: questions.map(([id, question]) => ({
       question,
       notes: shuffle(people.map(p => clean(clip(p.interview.answers?.[id], 4000)).trim()).filter(Boolean)),
@@ -142,6 +168,9 @@ Deno.serve(async (req) => {
   // Service role: bypasses row level security. Every use below is preceded by a check with the caller's own access.
   const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
   const body = await req.json().catch(() => null);
+  const kind = body?.survey ?? 'stakeholder';
+  if (!Object.hasOwn(SURVEYS, kind)) return json({ error: 'Unknown survey.' }, 400);
+  const survey = SURVEYS[kind];
   let group: Group;
   if (body?.group) {
     const { data: isAdmin } = await userClient.rpc('is_admin');
@@ -149,21 +178,21 @@ Deno.serve(async (req) => {
     group = { team: clip(body.group.team, 200), department: clip(body.group.department, 200), region: clip(body.group.region, 200), sub_region: clip(body.group.sub_region, 200) };
   } else {
     // Row level security decides here: only the person who recorded the survey gets the row.
-    const { data: survey } = await userClient.from('stakeholder_surveys').select('stakeholders').eq('id', clip(body?.survey_id, 60)).maybeSingle();
-    const p = (survey?.stakeholders || []).find((x: any) => x.id === body?.stakeholder_id);
+    const { data: row } = await userClient.from(survey.table).select(survey.people).eq('id', clip(body?.survey_id, 60)).maybeSingle();
+    const p = ((row as any)?.[survey.people] || []).find((x: any) => x.id === body?.stakeholder_id);
     if (!p) return json({ error: 'Interview not found.' }, 404);
     if (!p.completed_at) return json({ error: 'Complete the interview first.' }, 409);
-    const { data: employee } = await admin.from('employees').update({ survey: 'Stakeholder Survey', status: 'Completed' })
+    const { data: employee } = await admin.from('employees').update({ survey: survey.label, status: 'Completed' })
       .eq('email', clip(p.email, 200).trim().toLowerCase()).select('team, department, region, sub_region').maybeSingle();
     // Same answer whether or not the email is known, so this cannot be used to look up who is an employee.
     if (!employee || !Object.values(employee).some(Boolean)) return json({ ok: true });
     group = employee;
   }
 
-  const { data: rows, error: readError } = await admin.rpc('risk_group_interviews', { p_team: group.team, p_department: group.department, p_region: group.region, p_sub_region: group.sub_region });
+  const { data: rows, error: readError } = await admin.rpc('risk_group_interviews', { p_team: group.team, p_department: group.department, p_region: group.region, p_sub_region: group.sub_region, p_survey: kind });
   if (readError) { console.error('risk-profile: read', readError.message); return json({ error: 'The interviews could not be read.' }, 500); }
   const people = (rows || []) as Row[];
-  const save = (values: object) => admin.from('risk_profiles').upsert({ ...group, responses: people.length, min_responses: MIN_RESPONSES, ...values }, { onConflict: 'team,department,region,sub_region' });
+  const save = (values: object) => admin.from('risk_profiles').upsert({ survey: kind, ...group, responses: people.length, min_responses: MIN_RESPONSES, ...values }, { onConflict: 'survey,team,department,region,sub_region' });
 
   if (people.length < MIN_RESPONSES) {
     // Also clears an earlier profile if the group has dropped below the minimum.
@@ -180,17 +209,18 @@ Deno.serve(async (req) => {
   let out;
   try {
     // Active questions from the editable survey bank, in order; the built-in guide if the bank is empty.
-    const { data: sq } = await admin.from('survey_questions').select('id,q').eq('survey', 'stakeholder').eq('active', true).order('ord');
-    const questions: [string, string][] = sq?.length ? sq.map((r: { id: string; q: string }): [string, string] => [r.id, r.q]) : Object.entries(QUESTIONS);
+    const { data: sq } = await admin.from('survey_questions').select('id,q').eq('survey', kind).eq('active', true).order('ord');
+    const questions: [string, string][] = sq?.length ? sq.map((r: { id: string; q: string }): [string, string] => [r.id, r.q]) : Object.entries(survey.questions);
+    if (!questions.length) throw new Error(`no questions for ${kind}`);
     const client = new Anthropic({ apiKey });
     const res = await client.beta.messages.parse({
       model: MODEL,
       max_tokens: 16000,
       betas: ['server-side-fallback-2026-07-01'],
       fallbacks: 'default',
-      output_config: { effort: 'medium', format: betaJSONSchemaOutputFormat(SCHEMA) },
-      system: SYSTEM,
-      messages: [{ role: 'user', content: `Group interviews:\n${JSON.stringify(anonymize(people, questions), null, 1)}` }],
+      output_config: { effort: 'medium', format: betaJSONSchemaOutputFormat(schemaFor(survey.themes)) },
+      system: systemFor(survey),
+      messages: [{ role: 'user', content: `Group interviews:\n${JSON.stringify(anonymize(people, questions, survey.scores), null, 1)}` }],
     });
     if (res.stop_reason !== 'end_turn' || !res.parsed_output) throw new Error(`stopped: ${res.stop_reason}`);
     out = res.parsed_output;

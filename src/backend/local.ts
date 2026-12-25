@@ -2,7 +2,8 @@
 // Email confirmation is simulated: the code that would be emailed is shown on screen.
 import type { AppConfig, Employee, Profile, Question, Questionnaire, RiskProfile } from '../lib/types';
 import { usQuestion, usRemarks } from '../lib/spelling';
-import { DEFAULT_QUESTIONS, type StakeholderSurvey, type SurveyQuestion } from '../lib/stakeholder';
+import { withDefaultBanks, type ChangeImpactSurvey } from '../lib/changeImpact';
+import type { StakeholderSurvey, SurveyQuestion } from '../lib/stakeholder';
 import { type Backend, DUPLICATE_MSG, DUPLICATE_SURVEY_MSG, LOCKED_MSG, normName, uid } from './types';
 
 const mem: Record<string, string> = {};
@@ -15,7 +16,7 @@ const set = (k: string, v: unknown) => {
 };
 
 interface LUser extends Profile { pass: string; confirmed: boolean }
-const K = { users: 'mpt.users', codes: 'mpt.codes', session: 'mpt.session', qs: 'mpt.questionnaires', config: 'mpt.config', bank: 'mpt.bank', ss: 'mpt.stakeholders', employees: 'mpt.employees', risk: 'mpt.risk', sq: 'mpt.surveyQuestions' };
+const K = { users: 'mpt.users', codes: 'mpt.codes', session: 'mpt.session', qs: 'mpt.questionnaires', config: 'mpt.config', bank: 'mpt.bank', ss: 'mpt.stakeholders', ci: 'mpt.changeImpact', employees: 'mpt.employees', risk: 'mpt.risk', sq: 'mpt.surveyQuestions' };
 
 async function hash(s: string) {
   try {
@@ -44,6 +45,23 @@ export function createLocalBackend(adminCode: string): Backend {
     const { default: demo } = await import('../data/employees-demo.json');
     const list = (demo as Omit<Employee, 'id'>[]).map(e => ({ id: uid(), ...e }));
     set(K.employees, list); return list;
+  };
+  /** The user surveys work the same way; each kind has its own storage key. */
+  type Doc = { id: string; user_id: string; owner_email?: string; name: string; updated_at: string };
+  const surveys = {
+    async list<T extends Doc>(key: string) {
+      const u = me(); if (!u) return [];
+      return get<T[]>(key, []).filter(s => s.user_id === u.id).sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+    },
+    async save<T extends Doc>(key: string, s: T, kind: string): Promise<T> {
+      const u = me(); if (!u) throw new Error('Not signed in');
+      const list = get<T[]>(key, []);
+      const rec = { ...s, name: s.name.trim().replace(/\s+/g, ' '), user_id: s.user_id || u.id, owner_email: s.owner_email || u.email, updated_at: new Date().toISOString() };
+      if (list.some(x => x.user_id === rec.user_id && x.id !== rec.id && normName(x.name) === normName(rec.name))) throw new Error(DUPLICATE_SURVEY_MSG(rec.name, kind));
+      set(key, list.some(x => x.id === s.id) ? list.map(x => (x.id === s.id ? rec : x)) : [...list, rec]);
+      return rec;
+    },
+    async remove(key: string, id: string) { set(key, get<Doc[]>(key, []).filter(s => s.id !== id)); },
   };
   const issue = (email: string) => { const c = code(); set(K.codes, { ...get<Record<string, string>>(K.codes, {}), [email]: c }); return c; };
 
@@ -100,24 +118,17 @@ export function createLocalBackend(adminCode: string): Backend {
       if (list.find(q => q.id === id)?.locked && !me()?.is_admin) throw new Error(LOCKED_MSG);
       set(K.qs, list.filter(q => q.id !== id));
     },
-    async listStakeholderSurveys() {
-      const u = me(); if (!u) return [];
-      return get<StakeholderSurvey[]>(K.ss, []).filter(s => s.user_id === u.id).sort((a, b) => b.updated_at.localeCompare(a.updated_at));
-    },
-    async saveStakeholderSurvey(s) {
-      const u = me(); if (!u) throw new Error('Not signed in');
-      const list = get<StakeholderSurvey[]>(K.ss, []);
-      const rec = { ...s, name: s.name.trim().replace(/\s+/g, ' '), user_id: s.user_id || u.id, owner_email: s.owner_email || u.email, updated_at: new Date().toISOString() };
-      if (list.some(x => x.user_id === rec.user_id && x.id !== rec.id && normName(x.name) === normName(rec.name))) throw new Error(DUPLICATE_SURVEY_MSG(rec.name));
-      set(K.ss, list.some(x => x.id === s.id) ? list.map(x => (x.id === s.id ? rec : x)) : [...list, rec]);
-      return rec;
-    },
-    async deleteStakeholderSurvey(id) { set(K.ss, get<StakeholderSurvey[]>(K.ss, []).filter(s => s.id !== id)); },
+    listStakeholderSurveys: () => surveys.list<StakeholderSurvey>(K.ss),
+    saveStakeholderSurvey: s => surveys.save(K.ss, s, 'stakeholder'),
+    deleteStakeholderSurvey: id => surveys.remove(K.ss, id),
+    listChangeImpactSurveys: () => surveys.list<ChangeImpactSurvey>(K.ci),
+    saveChangeImpactSurvey: s => surveys.save(K.ci, s, 'change impact'),
+    deleteChangeImpactSurvey: id => surveys.remove(K.ci, id),
     async getConfig() { return get<Partial<AppConfig> | null>(K.config, null); },
     async setConfig(c) { set(K.config, c); emit('config'); },
     async getSurveyQuestions() { return get<SurveyQuestion[] | null>(K.sq, null); },
     async saveSurveyQuestion(q) {
-      const list = get<SurveyQuestion[] | null>(K.sq, null) || DEFAULT_QUESTIONS;
+      const list = withDefaultBanks(get<SurveyQuestion[] | null>(K.sq, null));
       set(K.sq, list.some(x => x.id === q.id) ? list.map(x => (x.id === q.id ? q : x)) : [...list, q]);
       emit('survey');
     },

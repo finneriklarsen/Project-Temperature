@@ -6,10 +6,11 @@ import { useApp } from '../lib/store';
 import { normName, uid } from '../backend/types';
 import type { Questionnaire, SurveyType } from '../lib/types';
 import { Setup, type Draft, type UserSurvey } from './Setup';
-import type { StakeholderSurvey } from '../lib/stakeholder';
+import { SURVEY_LABEL } from '../lib/stakeholder';
+import type { OpenSurvey } from '../App';
 import { Sheet, fmtDate } from '../components/ui';
 
-export function Home({ open, openSurvey }: { open: (q: Questionnaire, step?: 'questions' | 'results', views?: string[]) => void; openSurvey: (s: StakeholderSurvey) => void }) {
+export function Home({ open, openSurvey }: { open: (q: Questionnaire, step?: 'questions' | 'results', views?: string[]) => void; openSurvey: (s: OpenSurvey) => void }) {
   const { profile, toast, config } = useApp();
   const [draft, setDraft] = useState<Draft>({ name: '', survey_type: 'e2e', phases: PHASES, domains: DOMAINS.map(d => d.id) });
   const [type, setType] = useState<SurveyType | 'results'>('e2e');
@@ -40,12 +41,13 @@ export function Home({ open, openSurvey }: { open: (q: Questionnaire, step?: 'qu
 
   // User surveys use the same name field as questionnaires.
   const startSurvey = async (k: UserSurvey) => {
-    if (k !== 'stakeholder') return;
-    if (!draft.name.trim()) { toast('Give the stakeholder survey a name first, for example the project name.', 'err'); document.getElementById('qname')?.focus(); return; }
+    if (k === 'readiness') return;
+    if (!draft.name.trim()) { toast(`Give the ${SURVEY_LABEL[k]} a name first, for example the project name.`, 'err'); document.getElementById('qname')?.focus(); return; }
     setBusy(true); tap('medium');
     const now = new Date().toISOString();
     try {
-      const r = await backend.saveStakeholderSurvey({ id: uid(), user_id: profile!.id, owner_email: profile!.email, name: draft.name.trim().replace(/\s+/g, ' '), stakeholders: [], created_at: now, updated_at: now });
+      const base = { id: uid(), user_id: profile!.id, owner_email: profile!.email, name: draft.name.trim().replace(/\s+/g, ' '), created_at: now, updated_at: now };
+      const r: OpenSurvey = k === 'stakeholder' ? { kind: k, s: await backend.saveStakeholderSurvey({ ...base, stakeholders: [] }) } : { kind: k, s: await backend.saveChangeImpactSurvey({ ...base, respondents: [] }) };
       setDraft({ ...draft, name: '' }); openSurvey(r);
     } catch (e: any) { toast(e.message, 'err'); } finally { setBusy(false); }
   };

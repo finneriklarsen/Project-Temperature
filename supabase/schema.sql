@@ -295,3 +295,100 @@ insert into public.survey_questions (id, survey, section, ord, q) values
   ('14', 'stakeholder', 'C. Managing change', 304, 'What are the most effective methods for getting the project key messages across to the company employees?'),
   ('other', 'stakeholder', 'D. Any other questions or comments?', 401, 'Any other questions or comments?')
 on conflict (id) do nothing;
+
+-- Change Impact Survey: impact on People, Process, Technology and Policy, plus readiness, per person interviewed --
+create table if not exists public.change_impact_surveys (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users on delete cascade default auth.uid(),
+  owner_email text,
+  name text not null,
+  respondents jsonb not null default '[]',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create unique index if not exists change_impact_surveys_user_name_uniq
+  on public.change_impact_surveys (user_id, lower(regexp_replace(btrim(name), '\s+', ' ', 'g')));
+alter table public.change_impact_surveys enable row level security;
+-- As with stakeholder interviews, only the person who recorded them can read them; admins see the group results.
+drop policy if exists "owner only" on public.change_impact_surveys;
+create policy "owner only" on public.change_impact_surveys for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+revoke all on public.change_impact_surveys from anon;
+grant select, insert, update, delete on public.change_impact_surveys to authenticated;
+grant all on public.change_impact_surveys to service_role;
+
+-- Each survey has its own risk profiles.
+alter table public.risk_profiles add column if not exists survey text not null default 'stakeholder' check (survey in ('stakeholder','change_impact'));
+alter table public.risk_profiles drop constraint if exists risk_profiles_team_department_region_sub_region_key;
+create unique index if not exists risk_profiles_survey_group_uniq on public.risk_profiles (survey, team, department, region, sub_region);
+
+-- Replaces the four-argument version above: the completed interviews of one group in one survey, one per person (the latest).
+drop function if exists public.risk_group_interviews(text, text, text, text);
+create or replace function public.risk_group_interviews(p_team text, p_department text, p_region text, p_sub_region text, p_survey text default 'stakeholder')
+returns table (first_name text, last_name text, email text, interview jsonb)
+language sql stable security definer set search_path = public as $$
+  select distinct on (e.id) e.first_name, e.last_name, e.email, s
+  from public.employees e
+  join (
+    select jsonb_array_elements(stakeholders) s from public.stakeholder_surveys where p_survey = 'stakeholder'
+    union all
+    select jsonb_array_elements(respondents) from public.change_impact_surveys where p_survey = 'change_impact'
+  ) x on lower(btrim(s->>'email')) = e.email
+  where e.team = p_team and e.department = p_department and e.region = p_region and e.sub_region = p_sub_region
+    and s->>'completed_at' is not null
+  order by e.id, s->>'completed_at' desc
+$$;
+revoke all on function public.risk_group_interviews(text, text, text, text, text) from public, anon, authenticated;
+grant execute on function public.risk_group_interviews(text, text, text, text, text) to service_role;
+
+-- The Change Impact Survey's own question bank.
+insert into public.survey_questions (id, survey, section, ord, q) values
+  ('ci-1', 'change_impact', 'People', 101, 'Who are the impacted stakeholders of this change initiative? (i.e. business functions, roles, etc.)'),
+  ('ci-2', 'change_impact', 'People', 102, 'Will the change impact any unionized job positions?'),
+  ('ci-3', 'change_impact', 'People', 103, 'Will the change eliminate jobs?'),
+  ('ci-4', 'change_impact', 'People', 104, 'Will the change create new jobs?'),
+  ('ci-5', 'change_impact', 'People', 105, 'Will there be a migration of work from one area or role to another area or role?'),
+  ('ci-6', 'change_impact', 'People', 106, 'Will job functions vary significantly across locations?'),
+  ('ci-7', 'change_impact', 'People', 107, 'How will roles and responsibilities change for an employee''s job function?'),
+  ('ci-8', 'change_impact', 'People', 108, 'Will this project affect executive leadership relationships (e.g. do they sit on boards, etc.)?'),
+  ('ci-9', 'change_impact', 'People', 109, 'Is there a lack of leadership alignment?'),
+  ('ci-10', 'change_impact', 'People', 110, 'How will management change, if any change?'),
+  ('ci-11', 'change_impact', 'People', 111, 'How will the impacted stakeholders be expected to behave differently?'),
+  ('ci-12', 'change_impact', 'People', 112, 'What behaviors need to change to enable success?'),
+  ('ci-13', 'change_impact', 'People', 113, 'What new skills and knowledge are required for the future state?'),
+  ('ci-14', 'change_impact', 'People', 114, 'What are the changes to skill and knowledge requirements?'),
+  ('ci-15', 'change_impact', 'People', 115, 'Will a different behavior/mind-set be required to perform work after the change is implemented?'),
+  ('ci-16', 'change_impact', 'People', 116, 'Are there cultural barriers to changing?'),
+  ('ci-17', 'change_impact', 'People', 117, 'What are the changes to reporting structure and relationships, if any?'),
+  ('ci-18', 'change_impact', 'People', 118, 'Will there be structural changes to the impacted business groups? (i.e. accountability, number of employees, etc.)'),
+  ('ci-19', 'change_impact', 'People', 119, 'How will the change affect any customers, i.e. banks, etc.?'),
+  ('ci-20', 'change_impact', 'People', 120, 'How will the change affect vendors, if any?'),
+  ('ci-21', 'change_impact', 'Process', 201, 'How will current processes change, i.e. business, IT processes?'),
+  ('ci-22', 'change_impact', 'Process', 202, 'How will new processes be established and formalized?'),
+  ('ci-23', 'change_impact', 'Process', 203, 'Will the change be implemented in phases that will result in processes being done in different ways for a period of time?'),
+  ('ci-24', 'change_impact', 'Process', 204, 'Where does the process impact occur (e.g. changes to departments, changes to location, etc.)?'),
+  ('ci-25', 'change_impact', 'Process', 205, 'Which processes will be eliminated or added?'),
+  ('ci-26', 'change_impact', 'Process', 206, 'Will work that was once decentralized be centralized?'),
+  ('ci-27', 'change_impact', 'Process', 207, 'For process impacts, what are the changes to timing/frequency?'),
+  ('ci-28', 'change_impact', 'Process', 208, 'For process impacts, what are the changes to inputs/outputs?'),
+  ('ci-29', 'change_impact', 'Process', 209, 'For process impacts, what are the changes to metrics?'),
+  ('ci-30', 'change_impact', 'Process', 210, 'Will the change affect the accuracy or quality of work?'),
+  ('ci-31', 'change_impact', 'Process', 211, 'Is the process step/activity becoming automated (when the step was previously manual)?'),
+  ('ci-32', 'change_impact', 'Process', 212, 'Is the process step/activity becoming manual (when the step was previously automated)?'),
+  ('ci-33', 'change_impact', 'Process', 213, 'Are there any changes to who performs specific processes or process steps from where they are currently performed?'),
+  ('ci-34', 'change_impact', 'Technology', 301, 'How are tools/systems impacted?'),
+  ('ci-35', 'change_impact', 'Technology', 302, 'How will impacted people access information differently?'),
+  ('ci-36', 'change_impact', 'Technology', 303, 'How will end-user tools be impacted?'),
+  ('ci-37', 'change_impact', 'Technology', 304, 'Is there a need to acquire any new technology?'),
+  ('ci-38', 'change_impact', 'Technology', 305, 'How will new tools/systems be handled?'),
+  ('ci-39', 'change_impact', 'Technology', 306, 'Will the new technology trigger a need for changes and/or interactions to other systems?'),
+  ('ci-40', 'change_impact', 'Technology', 307, 'How will the new technology impact IT support teams?'),
+  ('ci-41', 'change_impact', 'Technology', 308, 'How will the new technology impact IT business users?'),
+  ('ci-42', 'change_impact', 'Technology', 309, 'How will old tools/systems be retired?'),
+  ('ci-43', 'change_impact', 'Technology', 310, 'Will existing tools/systems be used differently?'),
+  ('ci-44', 'change_impact', 'Policy', 401, 'What updates are required to existing policies?'),
+  ('ci-45', 'change_impact', 'Policy', 402, 'Will the change require a creation of new policy?'),
+  ('ci-46', 'change_impact', 'Policy', 403, 'Will the change impact compliance with any government or regulatory requirements?'),
+  ('ci-47', 'change_impact', 'Policy', 404, 'What rules will change in order to guide decisions and behaviors?'),
+  ('ci-48', 'change_impact', 'Policy', 405, 'What procedures will change for completing tasks and processes?'),
+  ('ci-49', 'change_impact', 'Policy', 406, 'How will non-compliance of policy be handled?')
+on conflict (id) do nothing;

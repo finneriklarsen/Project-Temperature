@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { backend } from '../backend';
+import { SurveySwitch } from '../components/survey';
 import { Sheet, fmtDate } from '../components/ui';
 import { LEVELS, riskSummary, type RiskSummary } from '../lib/riskSummary';
+import { SURVEY_LABEL, type SurveyKind } from '../lib/stakeholder';
 import { useApp } from '../lib/store';
 import type { RiskGroup, RiskProfile } from '../lib/types';
 
@@ -11,25 +13,27 @@ const place = (g: RiskGroup) => [g.region, g.sub_region].filter(Boolean).join(',
 const title = (g: RiskGroup) => [g.team, g.department].filter(Boolean).join(', ') || place(g);
 const SPREAD = { Most: 'Most of the group', 'About half': 'About half of the group', 'A few': 'A few in the group' };
 
-/** Anonymous AI risk profiles, one per Team + Department + Region + Sub region. Rendered inside the admin panel only. */
+/** Anonymous AI risk profiles, one per survey and Team + Department + Region + Sub region. Rendered inside the admin panel only. */
 export function RiskProfiles() {
   const { toast } = useApp();
-  const [list, setList] = useState<RiskProfile[] | null>(null);
+  const [all, setAll] = useState<RiskProfile[] | null>(null);
+  const [survey, setSurvey] = useState<SurveyKind>('stakeholder');
   const [failed, setFailed] = useState('');
   const [filter, setFilter] = useState<Filter | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [busy, setBusy] = useState('');
   const [del, setDel] = useState<RiskProfile | null>(null);
 
-  const load = () => backend.listRiskProfiles().then(l => { setList(l); setFailed(''); }).catch(e => setFailed(e.message));
+  const load = () => backend.listRiskProfiles().then(l => { setAll(l); setFailed(''); }).catch(e => setFailed(e.message));
   useEffect(() => { load(); }, []);
   const rewrite = async (r: RiskProfile) => {
     setBusy(r.id);
-    try { await backend.rewriteRiskProfile!(r); toast('Risk profile updated.', 'ok'); await load(); } catch (e: any) { toast(e.message, 'err'); } finally { setBusy(''); }
+    try { await backend.rewriteRiskProfile!(survey, r); toast('Risk profile updated.', 'ok'); await load(); } catch (e: any) { toast(e.message, 'err'); } finally { setBusy(''); }
   };
 
   if (failed) return <p className="empty">Could not load risk profiles: {failed}<br /><button className="link" onClick={load}>Try again</button></p>;
-  if (!list) return <div>{[0, 1].map(i => <div key={i} className="card skel" />)}</div>;
+  if (!all) return <div>{[0, 1].map(i => <div key={i} className="card skel" />)}</div>;
+  const list = all.filter(r => r.survey === survey);
   const kind = (r: RiskProfile): Filter => r.level || 'waiting';
   const order = (r: RiskProfile) => (r.level ? BANDS.indexOf(r.level) : 3);
   const shown = list.filter(r => !filter || kind(r) === filter).sort((a, b) => order(a) - order(b) || b.responses - a.responses || title(a).localeCompare(title(b)));
@@ -38,8 +42,9 @@ export function RiskProfiles() {
 
   return (
     <>
-      <p className="mut small">Risk to the project, written by AI from completed Stakeholder Survey interviews. Results are anonymous: they are grouped by team, department, region and sub region, and a group stays hidden until enough people have answered.</p>
-      {!list.length && <p className="empty">No results yet. They appear here when interviews in a Stakeholder Survey are completed for people in the Employees list.</p>}
+      <SurveySwitch kind={survey} set={k => { setSurvey(k); setFilter(null); setOpen(null); }} />
+      <p className="mut small">Risk to the project, written by AI from completed {SURVEY_LABEL[survey]} interviews. Results are anonymous: they are grouped by team, department, region and sub region, and a group stays hidden until enough people have answered.</p>
+      {!list.length && <p className="empty">No results yet. They appear here when interviews in a {SURVEY_LABEL[survey]} are completed for people in the Employees list.</p>}
       {summary && <Overall s={summary} />}
       {list.length > 0 && <h4>Risk per group</h4>}
       {list.length > 0 && <div className="chips rp-chips">

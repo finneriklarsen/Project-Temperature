@@ -2,7 +2,7 @@ import type { Employee, EmployeeStatus } from './types';
 import { uid } from '../backend/types';
 
 export const STATUSES: EmployeeStatus[] = ['Not started', 'In progress', 'Completed'];
-export const SURVEYS = ['Stakeholder Survey', 'Business Readiness Survey'];
+export const SURVEYS = ['Stakeholder Survey', 'Change Impact Survey', 'Business Readiness Survey'];
 
 export type EmployeeField = Exclude<keyof Employee, 'id'>;
 export const FIELDS: [EmployeeField, string][] = [
