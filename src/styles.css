@@ -625,3 +625,15 @@ input[type=color]::-webkit-color-swatch-wrapper{padding:0}input[type=color]::-we
 .survey-div{border:0;border-top:2px solid var(--y);margin:28px 0;opacity:.55}
 @media (min-width:560px){.types.two{grid-template-columns:1fr 1fr}}
 @media (max-width:520px){.survey-box{padding:14px 12px;border-radius:18px}}
+
+/* User surveys on the landing page */
+.hero-surveys{display:block;margin-top:24px;color:var(--ink);text-decoration:none;max-width:520px}
+.hero-surveys b{font-weight:600}
+.hero-surveys span{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.hero-surveys em{font-style:normal;font-size:14.5px;padding:6px 13px;border-radius:99px;background:var(--card);border:1px solid var(--line)}
+.hero-surveys small{display:inline;color:var(--mut);font-size:inherit}
+.hero-surveys:hover em{background:var(--soft)}
+#surveys{padding-top:100px}
+#surveys .lead{max-width:56ch;margin-bottom:0}
+#surveys .soon-tag{font-size:13px;margin-top:12px}
+.anon{margin-top:22px;max-width:70ch}
