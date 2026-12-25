@@ -258,3 +258,40 @@ create policy "owner read" on public.stakeholder_surveys for select using (user_
 
 -- Daily AI limits are counted per kind of request.
 alter table public.ai_requests add column if not exists kind text not null default 'recommend';
+
+-- Stakeholder Survey interview questions (editable by admins, like the question bank) --
+create table if not exists public.survey_questions (
+  id text primary key,
+  survey text not null default 'stakeholder',
+  section text not null,
+  ord int not null,
+  q text not null,
+  active boolean not null default true
+);
+alter table public.survey_questions enable row level security;
+drop policy if exists "signed-in read survey questions" on public.survey_questions;
+create policy "signed-in read survey questions" on public.survey_questions for select to authenticated using (true);
+drop policy if exists "admins write survey questions" on public.survey_questions;
+create policy "admins write survey questions" on public.survey_questions for all using (public.is_admin()) with check (public.is_admin());
+grant select, insert, update, delete on public.survey_questions to authenticated;
+grant all on public.survey_questions to service_role;
+do $$ begin
+  alter publication supabase_realtime add table public.survey_questions;
+exception when duplicate_object then null; end $$;
+insert into public.survey_questions (id, survey, section, ord, q) values
+  ('1', 'stakeholder', 'A. Background and context to the change initiative', 101, 'What is your understanding of the project?'),
+  ('2', 'stakeholder', 'A. Background and context to the change initiative', 102, 'What benefits do you expect from the implementation of the project?'),
+  ('3', 'stakeholder', 'A. Background and context to the change initiative', 103, 'What do you consider to be the biggest challenges facing your area because of the project?'),
+  ('4', 'stakeholder', 'A. Background and context to the change initiative', 104, 'What are the leadership qualities or traits that will make the project vision successful?'),
+  ('5', 'stakeholder', 'B. Other initiatives and projects', 201, 'What other projects or initiatives are you (or your area of the business) involved in? What is the status of these projects?'),
+  ('6', 'stakeholder', 'B. Other initiatives and projects', 202, 'Are there any synergies between these other initiatives and the project?'),
+  ('7', 'stakeholder', 'B. Other initiatives and projects', 203, 'Do you feel you and your area of the business have received adequate information about the project? If not, what would you like to know and from whom?'),
+  ('8', 'stakeholder', 'B. Other initiatives and projects', 204, 'What do you see as your role in making the changes associated with the project happen?'),
+  ('9', 'stakeholder', 'B. Other initiatives and projects', 205, 'What are your (or your area of the business'') major concerns for the project?'),
+  ('10', 'stakeholder', 'B. Other initiatives and projects', 206, 'What are the barriers or "show stoppers" the project is likely to encounter?'),
+  ('11', 'stakeholder', 'C. Managing change', 301, 'If you could change three things about the way the company normally approaches change, what would they be?'),
+  ('12', 'stakeholder', 'C. Managing change', 302, 'What three things would you consider the company does well in terms of managing change? Which should be maintained at all costs?'),
+  ('13', 'stakeholder', 'C. Managing change', 303, 'What are the key messages about the project that need to be given to the company employees?'),
+  ('14', 'stakeholder', 'C. Managing change', 304, 'What are the most effective methods for getting the project key messages across to the company employees?'),
+  ('other', 'stakeholder', 'D. Any other questions or comments?', 401, 'Any other questions or comments?')
+on conflict (id) do nothing;

@@ -1,5 +1,5 @@
 import type { AiRec, AppConfig, Employee, Profile, Question, Questionnaire, RiskGroup, RiskProfile } from '../lib/types';
-import type { StakeholderSurvey } from '../lib/stakeholder';
+import type { StakeholderSurvey, SurveyQuestion } from '../lib/stakeholder';
 
 export interface SignUpResult { needsConfirmation: boolean; demoCode?: string }
 
@@ -27,7 +27,10 @@ export interface Backend {
   setConfig(c: AppConfig): Promise<void>;
   getQuestions(): Promise<Question[] | null>;
   saveQuestion(q: Question): Promise<void>;
-  subscribe(cb: (what: 'config' | 'questions') => void): () => void;
+  subscribe(cb: (what: 'config' | 'questions' | 'survey') => void): () => void;
+  // Stakeholder Survey interview questions (null: not set up, use the built-in guide)
+  getSurveyQuestions(): Promise<SurveyQuestion[] | null>;
+  saveSurveyQuestion(q: SurveyQuestion): Promise<void>;
   // admin
   listUsers(): Promise<Profile[]>;
   setAdmin(id: string, on: boolean): Promise<void>;

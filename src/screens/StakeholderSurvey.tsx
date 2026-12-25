@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { backend } from '../backend';
 import { uid } from '../backend/types';
 import { Sheet } from '../components/ui';
@@ -6,7 +6,7 @@ import { tap } from '../lib/platform';
 import { useApp } from '../lib/store';
 import type { Employee } from '../lib/types';
 import {
-  ENGAGEMENT, FACTORS, LEVELS, QUESTION_COUNT, SECTIONS, answeredCount, influenceBand, interest, missingToComplete, scored, strategy,
+  ENGAGEMENT, FACTORS, LEVELS, answeredCount, sectionsFrom, influenceBand, interest, missingToComplete, scored, strategy,
   type Band, type Stakeholder, type StakeholderSurvey as Survey,
 } from '../lib/stakeholder';
 
@@ -99,6 +99,9 @@ function Pill({ band, label }: { band: Band | null; label: string }) {
 
 function StakeholderCard({ p, open, toggle, set, onDelete, employees, complete }: { employees: Employee[]; complete: (on: boolean) => void; p: Stakeholder; open: boolean; toggle: () => void; set: (x: Partial<Stakeholder>) => void; onDelete: () => void }) {
   const it = interest(p), inf = influenceBand(p.influence), missing = missingToComplete(p);
+  const { surveyQuestions } = useApp();
+  const sections = useMemo(() => sectionsFrom(surveyQuestions), [surveyQuestions]);
+  const ids = useMemo(() => sections.flatMap(x => x.qs.map(q => q[0])), [sections]);
   const setEmail = (email: string) => {
     const e = employees.find(x => x.email === email.trim().toLowerCase());
     set({ email, ...(e && !p.name.trim() ? { name: `${e.first_name} ${e.last_name}` } : {}), ...(e && !p.role.trim() ? { role: e.team || e.department } : {}) });
@@ -154,13 +157,13 @@ function StakeholderCard({ p, open, toggle, set, onDelete, employees, complete }
             </div>
           </div>
 
-          <h4>Interview <span className="mut">· {answeredCount(p)} of {QUESTION_COUNT} answered</span></h4>
-          {SECTIONS.map(sec => (
+          <h4>Interview <span className="mut">· {answeredCount(p, ids)} of {ids.length} answered</span></h4>
+          {sections.map(sec => (
             <details key={sec.t} className="sh-sec" open={sec.t.startsWith('A')}>
               <summary>{sec.t}</summary>
               {sec.qs.map(([id, q]) => (
                 <label key={id} className="sh-q">
-                  {id !== 'other' && <span><em>{id}.</em> {q}</span>}
+                  {!(sec.qs.length === 1 && q.trim() === sec.t.replace(/^[A-Z]\.\s*/, '').trim()) && <span><em>{ids.indexOf(id) + 1}.</em> {q}</span>}
                   <textarea rows={2} value={p.answers[id] || ''} placeholder="Notes from the interview" onChange={e => set({ answers: { ...p.answers, [id]: e.target.value } })} />
                 </label>
               ))}

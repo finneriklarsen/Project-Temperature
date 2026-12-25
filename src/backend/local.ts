@@ -2,7 +2,7 @@
 // Email confirmation is simulated: the code that would be emailed is shown on screen.
 import type { AppConfig, Employee, Profile, Question, Questionnaire, RiskProfile } from '../lib/types';
 import { usQuestion, usRemarks } from '../lib/spelling';
-import type { StakeholderSurvey } from '../lib/stakeholder';
+import { DEFAULT_QUESTIONS, type StakeholderSurvey, type SurveyQuestion } from '../lib/stakeholder';
 import { type Backend, DUPLICATE_MSG, DUPLICATE_SURVEY_MSG, LOCKED_MSG, normName, uid } from './types';
 
 const mem: Record<string, string> = {};
@@ -15,7 +15,7 @@ const set = (k: string, v: unknown) => {
 };
 
 interface LUser extends Profile { pass: string; confirmed: boolean }
-const K = { users: 'mpt.users', codes: 'mpt.codes', session: 'mpt.session', qs: 'mpt.questionnaires', config: 'mpt.config', bank: 'mpt.bank', ss: 'mpt.stakeholders', employees: 'mpt.employees', risk: 'mpt.risk' };
+const K = { users: 'mpt.users', codes: 'mpt.codes', session: 'mpt.session', qs: 'mpt.questionnaires', config: 'mpt.config', bank: 'mpt.bank', ss: 'mpt.stakeholders', employees: 'mpt.employees', risk: 'mpt.risk', sq: 'mpt.surveyQuestions' };
 
 async function hash(s: string) {
   try {
@@ -29,10 +29,10 @@ const wait = (ms = 250) => new Promise(r => setTimeout(r, ms));
 
 export function createLocalBackend(adminCode: string): Backend {
   const authL = new Set<(p: Profile | null) => void>();
-  const dataL = new Set<(w: 'config' | 'questions') => void>();
+  const dataL = new Set<(w: 'config' | 'questions' | 'survey') => void>();
   let bc: BroadcastChannel | null = null;
   try { bc = new BroadcastChannel('mpt-live'); bc.onmessage = e => { dataL.forEach(f => f(e.data)); }; } catch { /* no BroadcastChannel */ }
-  const emit = (w: 'config' | 'questions') => { dataL.forEach(f => f(w)); bc?.postMessage(w); };
+  const emit = (w: 'config' | 'questions' | 'survey') => { dataL.forEach(f => f(w)); bc?.postMessage(w); };
   const users = () => get<LUser[]>(K.users, []);
   const me = () => users().find(u => u.id === get<string | null>(K.session, null)) || null;
   const notify = () => { const u = me(); authL.forEach(f => f(u ? strip(u) : null)); };
@@ -115,6 +115,12 @@ export function createLocalBackend(adminCode: string): Backend {
     async deleteStakeholderSurvey(id) { set(K.ss, get<StakeholderSurvey[]>(K.ss, []).filter(s => s.id !== id)); },
     async getConfig() { return get<Partial<AppConfig> | null>(K.config, null); },
     async setConfig(c) { set(K.config, c); emit('config'); },
+    async getSurveyQuestions() { return get<SurveyQuestion[] | null>(K.sq, null); },
+    async saveSurveyQuestion(q) {
+      const list = get<SurveyQuestion[] | null>(K.sq, null) || DEFAULT_QUESTIONS;
+      set(K.sq, list.some(x => x.id === q.id) ? list.map(x => (x.id === q.id ? q : x)) : [...list, q]);
+      emit('survey');
+    },
     async getQuestions() { return get<Question[] | null>(K.bank, null)?.map(usQuestion) ?? null; },
     async saveQuestion(q) {
       const { default: base } = await import('../data/questions.json');
@@ -124,7 +130,7 @@ export function createLocalBackend(adminCode: string): Backend {
     },
     subscribe(cb) {
       dataL.add(cb);
-      const onStorage = (e: StorageEvent) => { if (e.key === K.config) cb('config'); if (e.key === K.bank) cb('questions'); };
+      const onStorage = (e: StorageEvent) => { if (e.key === K.config) cb('config'); if (e.key === K.bank) cb('questions'); if (e.key === K.sq) cb('survey'); };
       addEventListener('storage', onStorage);
       return () => { dataL.delete(cb); removeEventListener('storage', onStorage); };
     },

@@ -74,6 +74,22 @@ export const SECTIONS: { t: string; qs: [string, string][] }[] = [
 ];
 export const QUESTION_COUNT = SECTIONS.reduce((n, s) => n + s.qs.length, 0);
 
+/** One editable interview question (table public.survey_questions). Answers are stored by id, so rewording a question keeps its answers. */
+export interface SurveyQuestion { id: string; survey: string; section: string; ord: number; q: string; active: boolean }
+/** The built-in guide, used until the bank is loaded and as the seed. */
+export const DEFAULT_QUESTIONS: SurveyQuestion[] = SECTIONS.flatMap((sec, si) => sec.qs.map(([id, q], qi) => ({ id, survey: 'stakeholder', section: sec.t, ord: (si + 1) * 100 + qi + 1, q, active: true })));
+export type Section = { t: string; qs: [string, string][] };
+/** Active questions grouped by section, in order. */
+export function sectionsFrom(list: SurveyQuestion[]): Section[] {
+  const out: Section[] = [];
+  for (const q of [...list].filter(x => x.active).sort((a, b) => a.ord - b.ord)) {
+    let sec = out.find(x => x.t === q.section);
+    if (!sec) { sec = { t: q.section, qs: [] }; out.push(sec); }
+    sec.qs.push([q.id, q.q]);
+  }
+  return out;
+}
+
 /** Where a stakeholder sits on the Interest × Influence grid, and what that calls for. */
 export function strategy(i: Band, f: Band): string {
   if (f === 'High' && i === 'High') return 'Manage closely';
@@ -92,4 +108,4 @@ export function missingToComplete(s: Stakeholder): string | null {
   if (!answeredCount(s)) return 'Fill in at least one interview answer';
   return null;
 }
-export const answeredCount = (s: Stakeholder) => Object.values(s.answers || {}).filter(v => v.trim()).length;
+export const answeredCount = (s: Stakeholder, ids?: string[]) => Object.entries(s.answers || {}).filter(([k, v]) => v.trim() && (!ids || ids.includes(k))).length;
