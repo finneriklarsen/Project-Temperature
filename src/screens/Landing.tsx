@@ -28,6 +28,13 @@ const FEATURES = [
   ['iPhone, Android and web', 'Start on a laptop in the workshop, finish on your phone. Your account syncs everywhere.'],
 ];
 
+/** The user surveys; the last flag is false for one that is not available yet. */
+const SURVEYS: [string, string, boolean][] = [
+  ['Stakeholder Survey', 'Find out who your key stakeholders are, how much influence they have and how engaged they feel.', true],
+  ['Change Impact Survey', 'See how the change affects people, process, technology and policy, and how ready each group is.', true],
+  ['Business Readiness Survey', 'Check that the business is ready for go-live.', false],
+];
+
 export function Landing({ goApp }: { goApp: (m: 'login' | 'signup') => void }) {
   const { config, questions, profile, setAdminGate } = useApp();
   const secret = useSecretTaps(() => profile && setAdminGate(true));
@@ -50,7 +57,7 @@ export function Landing({ goApp }: { goApp: (m: 'login' | 'signup') => void }) {
     <div className="site">
       <nav className={'site-nav' + (scrolled ? ' solid' : '')}>
         <a className="brand" href="#top"><Logo size={22} tile={false} /><span>{config.appName}</span></a>
-        <div className="nav-links"><a href="#how">How it works</a><a href="#features">Features</a><a href="#teams">For teams</a></div>
+        <div className="nav-links"><a href="#how">How it works</a><a href="#surveys">Surveys</a><a href="#features">Features</a><a href="#teams">For teams</a></div>
         <div className="nav-cta">
           {profile ? <button className="btn p" onClick={() => goApp('login')}>Open app</button>
             : <><button className="btn ghost" onClick={() => goApp('login')}>Log in</button><button className="btn p" onClick={() => goApp('signup')}>{config.landing.cta}</button></>}
@@ -65,6 +72,10 @@ export function Landing({ goApp }: { goApp: (m: 'login' | 'signup') => void }) {
             <button className="btn p lg" onClick={() => goApp(profile ? 'login' : 'signup')}>{profile ? 'Open app' : config.landing.cta}</button>
             <a className="btn ghost lg" href="#how">See how it works</a>
           </div>
+          <a className="hero-surveys fade-up d3" href="#surveys">
+            <b>Plus three user surveys with anonymous group results</b>
+            <span>{SURVEYS.map(([t, , live]) => <em key={t}>{t}{!live && <small> · coming soon</small>}</em>)}</span>
+          </a>
           <p className="mut small fade-up d3">Works on iPhone, Android and in your browser.</p>
         </div>
         <div className="hero-art hero-gauges fade-in">
@@ -95,6 +106,17 @@ export function Landing({ goApp }: { goApp: (m: 'login' | 'signup') => void }) {
           <div className="hero-wheel"><Wheel phase="Build" groups={groups} answers={answers} scoring={config.scoring} accent={config.accent} /></div>
           <p className="caption">Confidence wheel, Build phase · sample data</p>
         </div>
+      </section>
+
+      <section className="wrap" id="surveys">
+        <h2 className="reveal">Three surveys for the people behind the project</h2>
+        <p className="lead reveal">The questionnaire measures the project. The user surveys show how people experience it.</p>
+        <div className="feat">
+          {SURVEYS.map(([t, d, live], i) => (
+            <div key={t} className="fcard reveal" style={{ transitionDelay: `${i * 80}ms` }}><h3>{t}</h3><p>{d}</p>{!live && <em className="soon-tag">Coming soon</em>}</div>
+          ))}
+        </div>
+        <p className="mut reveal anon">Group results are anonymous. They show no names, and appear only when at least five people in a group have answered.</p>
       </section>
 
       <section className="wrap" id="features">
