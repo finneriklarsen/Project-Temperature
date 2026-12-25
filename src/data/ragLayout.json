@@ -96,8 +96,8 @@
     ],
     "Build": [
      {
-      "label": "SoD Report on Roles",
-      "d": "SoD Report on Roles"
+      "label": "Segregation of Duties (SoD) Report on Roles",
+      "d": "Segregation of Duties (SoD) Report on Roles"
      }
     ],
     "Test": [
