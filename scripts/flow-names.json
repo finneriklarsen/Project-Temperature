@@ -114,22 +114,17 @@
   },
   "_bank_note": "Second pass, applied by scripts/flow-bank.py after short forms are written out: flowchart name -> bank deliverable, on every page, capital letters ignored. Several boxes that share one bank deliverable keep what tells them apart in brackets or after 'for'.",
   "_bank": {
-    "Governance structure": "Project Organization Structure",
     "Agreed process architecture to Level 4": "Business Process Masterlist",
     "Business Continuity Management (BCM) scope, approach and delivery plan": "Backup and recovery business continuity management approach",
     "Refined data strategy & governance": "Data Governance and Data Management Roadmap",
     "System Integrated Architecture Landscape": "Solution Architecture",
     "Systems & integrated architecture landscape": "Solution Architecture",
-    "Current infrastructure assessment": "Infrastructure Strategy",
     "Deployment strategy": "Deployment Approach",
     "Detailed sizing assessment of infrastructure": "Infrastructure Environment Sizing",
     "Migration procedures": "Data Migration Procedures",
     "Organizational design implementation plan": "Organization Implementation Plan",
-    "Updated Configuration designs": "Core Business Configuration",
-    "Product and performance test plan & approach": "System Integration Test Plan",
     "Benefits tracker - based on Key Performance Indicators (KPIs)": "Benefits Tracking",
     "Benefit tracker – based on Key Performance Indicators (KPIs)": "Benefits Tracking",
-    "Business Readiness & Assurance results": "Business Assurance Check",
     "Signed-off procedure documents": "Updated or New Operating and Business Continuity Management (BCM) procedures",
     "Go/No-Go plan": "Cutover Go/No-Go Checklist",
     "Role & user management process for Hypercare": "Role and User Management Process for Hypercare",
@@ -143,10 +138,7 @@
     "Non-Functional Test Plan & approach": "Non-Functional Test Plan",
     "Regression Test Plan & approach": "Regression Test Plan",
     "User Acceptance Test (UAT) Plan & approach": "User Acceptance Test Plan",
-    "Business readiness testing results": "Business Readiness Testing",
-    "User to role mapping": "User Provisioning Worksheet",
-    "Signed off Cutover plan (agreed & frozen)": "Timeline Report and Cutover Strategy",
-    "Operational Support Service": "Hypercare"
+    "Business readiness testing results": "Business Readiness Testing"
   },
   "_bank_outputs": {
     "support": {

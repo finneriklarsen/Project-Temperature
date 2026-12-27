@@ -17,7 +17,7 @@ export const SUPPORT_CHECK: Record<string, Fit> = {
   'Engagement effectiveness results': { s: 'R' },
   'Post go-live engagement assessment': { s: 'R' },
   'Concession Items Implemented & Signed Off': { s: 'R' },
-  'Hypercare': { s: 'G', bank: 'Hypercare' },
+  'Operational Support Service': { s: 'R' },
   'Lessons Learned Report': { s: 'R' },
   'Project Closure Report': { s: 'G', bank: 'Project Closure Report' },
   'Budget update & Estimate at Completion Position (EAC)': { s: 'R' },
@@ -29,10 +29,11 @@ export const SUPPORT_CHECK: Record<string, Fit> = {
   'Site Operations Stabilized': { s: 'R' },
   'Cutover Activities closure report': { s: 'R' },
   'Process Performance Statistics': { s: 'R' },
+  'Hypercare': { s: 'G', bank: 'Hypercare' },
   'Reinforcement Communications and Events': { s: 'G', bank: 'Reinforcement Communications and Events' },
 };
 export const SUPPORT_MISSING = [];
 /** Outputs that the next phase takes as inputs (null: next phase has no flowchart yet). */
 export const SUPPORT_CARRIED: string[] | null = null;
 /** Inputs that come from the previous phase outputs (null: first phase). */
-export const SUPPORT_SOURCED: string[] | null = ['Final Controls Framework', 'Updated control gaps and impact assessment', 'Role documentation', 'Roles and access cutover plan', 'Segregation of Duties (SoD) matrix with assigned risk owners', 'Risks & Issues logs', 'Budget update & Estimate at Completion Position (EAC)', 'Go/No-Go Results', 'Knowledge transfer for Key Performance Indicator (KPI) and benefit tracking in Business as Usual (BaU)', 'Forecast and updated cost budgets', 'Cost and forecast reporting', 'Cutover data migration', 'Updated batch processing & scheduling document', 'Transport list for production', 'Roles & authorization for production', 'Refined Stakeholder Strategy', 'Refined communication strategy', 'Refined engagement strategy', 'Engagement events', 'Communications deliverables', 'Shakedown test plan', 'Timeline Report and Cutover Strategy', 'Cutover Resource work plans (including roles/responsibilities for cutover)', 'Go/No-go criteria completion reports', 'End User Training Delivery', 'Transition plan from project to business', 'Business Assurance Check', 'Training Feedback Evaluation', 'People Transition Plan', 'Engagement effectiveness results', 'Ratified business Go/No-Go communication plan', 'Refined cutover communications plan', 'Risk Analysis and Remediation (RAR) on users', 'Role and User Management Process for Hypercare', 'Role and User Management Process for Business as Usual (BaU)', 'Batch processing & scheduling document', 'Performance Baseline and Transition Approach'];
+export const SUPPORT_SOURCED: string[] | null = ['Final Controls Framework', 'Updated control gaps and impact assessment', 'Role documentation', 'Roles and access cutover plan', 'Segregation of Duties (SoD) matrix with assigned risk owners', 'User Provisioning Worksheet', 'Risks & Issues logs', 'Budget update & Estimate at Completion Position (EAC)', 'Go/No-Go Results', 'Knowledge transfer for Key Performance Indicator (KPI) and benefit tracking in Business as Usual (BaU)', 'Forecast and updated cost budgets', 'Cost and forecast reporting', 'Cutover data migration', 'Updated batch processing & scheduling document', 'Transport list for production', 'Roles & authorization for production', 'Refined Stakeholder Strategy', 'Refined communication strategy', 'Refined engagement strategy', 'Engagement events', 'Communications deliverables', 'Shakedown test plan', 'Signed off Cutover plan (agreed & frozen)', 'Timeline Report and Cutover Strategy', 'Cutover Resource work plans (including roles/responsibilities for cutover)', 'Go/No-go criteria completion reports', 'End User Training Delivery', 'Transition plan from project to business', 'Business Readiness & Assurance results', 'Training Feedback Evaluation', 'People Transition Plan', 'Engagement effectiveness results', 'Ratified business Go/No-Go communication plan', 'Refined cutover communications plan', 'Risk Analysis and Remediation (RAR) on users', 'Role and User Management Process for Hypercare', 'Role and User Management Process for Business as Usual (BaU)', 'Batch processing & scheduling document', 'Performance Baseline and Transition Approach'];
