@@ -69,12 +69,13 @@ def word(t):
         w = m.group(0); u = US[w.lower()]
         return u.upper() if w.isupper() else u[0].upper() + u[1:] if w[0].isupper() else u
     return re.sub(r'\b(' + '|'.join(sorted(US, key=len, reverse=True)) + r')\b', us, t, flags=re.I)
+from short_forms import write_out
 NAMES = json.load(open(os.path.join(os.path.dirname(__file__), 'flow-names.json')))
 NAMES = {**{k: v for k, v in NAMES.items() if not k.startswith('_')}, **NAMES.get('_files', {}).get(os.path.basename(sys.argv[2]), {})}
 def name(t):
     bu = t.startswith('• ')
     core = t[2:] if bu else t
-    core = NAMES.get(core, core)
+    core = write_out(NAMES.get(core, core))
     return ('• ' if bu else '') + core if core else None
 for sh in out['shapes']:
     sh['text'] = [t for t in (name(word(t)) for t in sh['text']) if t]

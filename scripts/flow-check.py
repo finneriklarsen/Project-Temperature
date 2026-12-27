@@ -8,20 +8,20 @@ import json, re
 # Flowchart pages in handover order: (file, bank phase, constant prefix, label). Test has two pages.
 PHASES = [('scoping', 'Scoping', 'SCOPING', 'Planning & Scoping'), ('hld', 'High Level Design', 'HLD', 'High Level Design'),
           ('dd', 'Detailed Design', 'DD', 'Detailed Design'), ('build', 'Build', 'BUILD', 'Build'),
-          ('sit', 'Test', 'SIT', 'System Integration Test'), ('uat', 'Test', 'UAT', 'UAT'),
+          ('sit', 'Test', 'SIT', 'System Integration Test'), ('uat', 'Test', 'UAT', 'User Acceptance Test'),
           ('impl', 'Implement', 'IMPL', 'Implement'), ('support', 'Support', 'SUPPORT', 'Support')]
 RELATED = {
     'scoping': {'Governance structure': 'Project Governance Structure', 'Stakeholder strategy': 'Stakeholder assessment'},
-    'hld': {'KPIs and baselined measures for benefits tracking': 'Business Benefits Management Tracking Guide',
-            'Conceptual BI data model': 'Conceptual Models and Diagrams'},
+    'hld': {'Key Performance Indicators (KPIs) and baselined measures for benefits tracking': 'Business Benefits Management Tracking Guide',
+            'Conceptual Business Intelligence (BI) data model': 'Conceptual Models and Diagrams'},
     'build': {'Risk Analysis and Remediation (RAR) on roles': 'Segregation of Duties (SoD) Report on Roles', 'Business Continuity Management (BCM) Procedures Development': 'Draft operating and Business Continuity Management (BCM) procedures'},
     'sit': {'Product test completion report and defect list': 'Test Completion Reports', 'Signed-off procedure documents': 'Updated or New Operating and Business Continuity Management (BCM) procedures',
             'Rollback and contingency management approach & scenario test': 'Roll Back Contingency Plan and Approach'},
-    'uat': {'UAT completion report & defects list': 'Test Completion Reports', 'Business Continuity Management (BCM) Procedures Testing': 'Updated or New Operating and Business Continuity Management (BCM) procedures',
+    'uat': {'User Acceptance Test (UAT) completion report & defects list': 'Test Completion Reports', 'Business Continuity Management (BCM) Procedures Testing': 'Updated or New Operating and Business Continuity Management (BCM) procedures',
             'User to role mapping': 'Role and User Management Process', 'Go/No-Go plan': 'Cutover Go/No-Go Checklist'},
     'impl': {'Go/No-go criteria completion reports': 'Go/No-go Criteria', 'Business Readiness & Assurance results': 'Business Readiness Testing',
              'Transition plan from project to business': 'People Transition Plan', 'Signed off Cutover plan (agreed & frozen)': 'Timeline Report and Cutover Strategy',
-             'Knowledge transfer for KPI and benefit tracking in BaU': 'Performance Baseline and Transition Approach'},
+             'Knowledge transfer for Key Performance Indicator (KPI) and benefit tracking in Business as Usual (BaU)': 'Performance Baseline and Transition Approach'},
     'support': {'Operational Support Service': 'Hypercare', 'End User Training Delivery': 'Refresher Training'},
 }
 bank = json.load(open('src/data/questions.json'))

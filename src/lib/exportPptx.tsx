@@ -210,7 +210,7 @@ export async function exportPptx(q: Questionnaire, groups: Deliverable[], bank: 
       gs.forEach((g, j) => {
         const r = st(g), y = 2.5 + j * (th + 0.1);
         s.addShape(pptx.ShapeType.roundRect, { x, y, w: cw, h: th, rectRadius: 0.08, fill: { color: r ? C[r] : C.none }, line: { color: r ? C[r] : C.line } });
-        s.addText(clip(g.d, 60), { x: x + 0.12, y, w: cw - 0.24, h: th, fontFace: FONT, fontSize: fs(10.5), bold: !!r, color: r ? ON[r] : C.mut, valign: 'middle', margin: 0 });
+        s.addText(clip(g.d, 95), { x: x + 0.12, y, w: cw - 0.24, h: th, fontFace: FONT, fontSize: fs(10.5), bold: !!r, color: r ? ON[r] : C.mut, valign: 'middle', margin: 0 });
       });
     });
 

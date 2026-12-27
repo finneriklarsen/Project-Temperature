@@ -26,13 +26,13 @@ const page = (label: string, data: unknown, c: Record<string, unknown>, k: strin
   carried: c[k + '_CARRIED'] as string[] | null, sourced: c[k + '_SOURCED'] as string[] | null,
 });
 
-/** Flowchart pages per phase, in handover order. Test is split into System Integration Test and UAT. */
+/** Flowchart pages per phase, in handover order. Test is split into System Integration Test and User Acceptance Test. */
 const FLOWS: Record<string, Page[]> = {
   Scoping: [page('Planning & Scoping', scoping, scopingC, 'SCOPING')],
   'High Level Design': [page('High Level Design', hld, hldC, 'HLD')],
   'Detailed Design': [page('Detailed Design', dd, ddC, 'DD')],
   Build: [page('Build', build, buildC, 'BUILD')],
-  Test: [page('System Integration Test', sit, sitC, 'SIT'), page('UAT', uat, uatC, 'UAT')],
+  Test: [page('System Integration Test', sit, sitC, 'SIT'), page('User Acceptance Test', uat, uatC, 'UAT')],
   Implement: [page('Implement', impl, implC, 'IMPL')],
   Support: [page('Support', support, supportC, 'SUPPORT')],
 };
