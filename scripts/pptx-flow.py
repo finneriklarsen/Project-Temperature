@@ -1,7 +1,7 @@
 """Turn a one-slide PowerPoint flowchart into JSON for the Introduction tab.
 
 Usage: python3 scripts/pptx-flow.py <unzipped>/ppt/slides/slide1.xml src/data/flows/<phase>.json
-Units are EMU / 10000. Text goes through WORDING so it matches the question bank (US English, current terms).
+Then run scripts/flow-bank.py and scripts/flow-check.py. Units are EMU / 10000. Text goes through WORDING so it matches the question bank (US English, current terms).
 """
 import re, json, sys
 from xml.etree import ElementTree as ET

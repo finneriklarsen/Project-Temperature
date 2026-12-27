@@ -10,28 +10,29 @@ export const SUPPORT_CHECK: Record<string, Fit> = {
   'Technology Supplier Quality Assurance (QA)/Health Checks as required.': { s: 'R' },
   'Results of operating effectiveness testing': { s: 'R' },
   'Post cutover activities (handover & transition)': { s: 'R' },
-  'End User Training Delivery': { s: 'A', bank: 'Refresher Training' },
+  'Refresher Training': { s: 'G', bank: 'Refresher Training' },
   'First Line Ticket Status Reporting including Prioritization': { s: 'R' },
   'Post Implementation Assessments': { s: 'R' },
   'Execute transition plan – support the business': { s: 'R' },
   'Engagement effectiveness results': { s: 'R' },
   'Post go-live engagement assessment': { s: 'R' },
   'Concession Items Implemented & Signed Off': { s: 'R' },
-  'Operational Support Service': { s: 'A', bank: 'Hypercare' },
+  'Hypercare': { s: 'G', bank: 'Hypercare' },
   'Lessons Learned Report': { s: 'R' },
   'Project Closure Report': { s: 'G', bank: 'Project Closure Report' },
   'Budget update & Estimate at Completion Position (EAC)': { s: 'R' },
   'Updated Business Case & Benefits Tracking Framework': { s: 'R' },
-  'Benefit tracker – based on Key Performance Indicators (KPIs)': { s: 'R' },
+  'Benefits Tracking': { s: 'G', bank: 'Benefits Tracking' },
   'Benefit Realization Report': { s: 'R' },
   'Forecast and updated cost budgets': { s: 'R' },
   'Updates to final controls framework': { s: 'R' },
   'Site Operations Stabilized': { s: 'R' },
   'Cutover Activities closure report': { s: 'R' },
   'Process Performance Statistics': { s: 'R' },
+  'Reinforcement Communications and Events': { s: 'G', bank: 'Reinforcement Communications and Events' },
 };
-export const SUPPORT_MISSING = ['Hypercare', 'Refresher Training', 'Reinforcement Communications and Events'];
+export const SUPPORT_MISSING = [];
 /** Outputs that the next phase takes as inputs (null: next phase has no flowchart yet). */
 export const SUPPORT_CARRIED: string[] | null = null;
 /** Inputs that come from the previous phase outputs (null: first phase). */
-export const SUPPORT_SOURCED: string[] | null = ['Final Controls Framework', 'Updated control gaps and impact assessment', 'Role documentation', 'Roles and access cutover plan', 'Segregation of Duties (SoD) matrix with assigned risk owners', 'Risks & Issues logs', 'Budget update & Estimate at Completion Position (EAC)', 'Go/No-Go Results', 'Knowledge transfer for Key Performance Indicator (KPI) and benefit tracking in Business as Usual (BaU)', 'Forecast and updated cost budgets', 'Cost and forecast reporting', 'Cutover data migration', 'Updated batch processing & scheduling document', 'Transport list for production', 'Roles & authorization for production', 'Refined Stakeholder Strategy', 'Refined communication strategy', 'Refined engagement strategy', 'Engagement events', 'Communications deliverables', 'Shakedown test plan', 'Signed off Cutover plan (agreed & frozen)', 'Cutover Resource work plans (including roles/responsibilities for cutover)', 'Go/No-go criteria completion reports', 'End User Training Delivery', 'Transition plan from project to business', 'Business Readiness & Assurance results', 'Engagement effectiveness results', 'Ratified business Go/No-Go communication plan', 'Refined cutover communications plan', 'Risk Analysis and Remediation (RAR) on users', 'Role & user management process for Hypercare', 'Role and User management process for Business as Usual (BaU)', 'Batch processing & scheduling document'];
+export const SUPPORT_SOURCED: string[] | null = ['Final Controls Framework', 'Updated control gaps and impact assessment', 'Role documentation', 'Roles and access cutover plan', 'Segregation of Duties (SoD) matrix with assigned risk owners', 'Risks & Issues logs', 'Budget update & Estimate at Completion Position (EAC)', 'Go/No-Go Results', 'Knowledge transfer for Key Performance Indicator (KPI) and benefit tracking in Business as Usual (BaU)', 'Forecast and updated cost budgets', 'Cost and forecast reporting', 'Cutover data migration', 'Updated batch processing & scheduling document', 'Transport list for production', 'Roles & authorization for production', 'Refined Stakeholder Strategy', 'Refined communication strategy', 'Refined engagement strategy', 'Engagement events', 'Communications deliverables', 'Shakedown test plan', 'Timeline Report and Cutover Strategy', 'Cutover Resource work plans (including roles/responsibilities for cutover)', 'Go/No-go criteria completion reports', 'End User Training Delivery', 'Transition plan from project to business', 'Business Assurance Check', 'Training Feedback Evaluation', 'People Transition Plan', 'Engagement effectiveness results', 'Ratified business Go/No-Go communication plan', 'Refined cutover communications plan', 'Risk Analysis and Remediation (RAR) on users', 'Role and User Management Process for Hypercare', 'Role and User Management Process for Business as Usual (BaU)', 'Batch processing & scheduling document', 'Performance Baseline and Transition Approach'];

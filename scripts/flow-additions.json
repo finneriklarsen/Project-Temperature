@@ -1,0 +1,44 @@
+{"_note": "Bank deliverables that are not on the slides. scripts/flow-bank.py adds each as an output box, and lists it as an input of the next phase. Units are slide units (EMU / 10000).", 
+  "outputs": [
+    {"flow": "scoping", "text": "Future State Test Management Requirements", "x": 512.5, "y": 122, "w": 150, "h": 14.9},
+    {"flow": "scoping", "text": "Data Standards, Data policies and Data procedures", "x": 890, "y": 161.5, "w": 125, "h": 16.7},
+    {"flow": "scoping", "text": "Vision and Case for Change", "x": 512.5, "y": 302.7, "w": 120.9, "h": 14.9},
+    {"flow": "scoping", "text": "Business Readiness Approach", "x": 664, "y": 302.7, "w": 120.9, "h": 14.9},
+    {"flow": "scoping", "text": "End User Communications and Events", "x": 905, "y": 346.3, "w": 110, "h": 15.6},
+    {"flow": "hld", "text": "Data Migration Impact Assessment", "x": 543.5, "y": 160.5, "w": 70, "h": 14},
+    {"flow": "hld", "text": "Change Readiness Assessment", "x": 660, "y": 303.9, "w": 92, "h": 8.4},
+    {"flow": "dd", "text": "Talent Management Approach", "x": 885, "y": 366.6, "w": 100, "h": 11.8},
+    {"flow": "build", "text": "Assembly Test Plan", "x": 930, "y": 135.5, "w": 100, "h": 9.5},
+    {"flow": "build", "text": "Test Data Requirements", "x": 930, "y": 149, "w": 100, "h": 9.5},
+    {"flow": "build", "text": "New ways of working", "x": 890, "y": 387.7, "w": 90, "h": 9.5},
+    {"flow": "sit", "text": "Data Validation Report", "x": 780, "y": 178.8, "w": 95, "h": 14.6},
+    {"flow": "sit", "text": "Career Path Framework", "x": 730, "y": 351.7, "w": 110, "h": 14.6},
+    {"flow": "impl", "text": "Performance Baseline and Transition Approach", "x": 478.3, "y": 222.5, "w": 92, "h": 18},
+    {"flow": "impl", "text": "Training Feedback Evaluation", "x": 640, "y": 350.2, "w": 110, "h": 18},
+    {"flow": "impl", "text": "People Transition Plan", "x": 640, "y": 394.9, "w": 110, "h": 18},
+    {"flow": "support", "text": "Reinforcement Communications and Events", "x": 480.4, "y": 449.5, "w": 150, "h": 14}], 
+  "inputs": [
+    {"flow": "hld", "add": ["Data Standards, Data policies and Data procedures"], "after": "Asset hierarchy"},
+    {"flow": "hld", "add": ["End User Communications and Events"], "after": "Engagement effectiveness strategy"},
+    {"flow": "hld", "add": ["Future State Test Management Requirements"], "box": [265.8, 118, 161.8, 12]},
+    {"flow": "hld", "add": ["Vision and Case for Change", "Business Readiness Approach"], "box": [265.8, 303.5, 161.8, 20.4]},
+    {"flow": "dd", "add": ["Data Migration Impact Assessment"], "after": "High level migration technical architecture requirements"},
+    {"flow": "dd", "add": ["Change Readiness Assessment"], "after": "High Level Organization Design"},
+    {"flow": "build", "add": ["Talent Management Approach"], "after": "Procedure scope/list of procedures"},
+    {"flow": "sit", "add": ["Assembly Test Plan", "Test Data Requirements"], "after": "Regression Test Plan"},
+    {"flow": "sit", "add": ["New ways of working"], "after": "Business Continuity Management (BCM) Procedures Development"},
+    {"flow": "uat", "add": ["Data Validation Report"], "after": "Master data management process"},
+    {"flow": "uat", "add": ["Career Path Framework"], "after": "Business continuity plan"},
+    {"flow": "support", "add": ["Performance Baseline and Transition Approach"], "box": [259.6, 212, 176.9, 18]},
+    {"flow": "support", "add": ["Training Feedback Evaluation", "People Transition Plan"], "after": "Business Assurance Check"}],
+  "_adjust_note": "Room made on a slide for an added box: a box's new width, and a line replaced by other lines.",
+  "widths": [
+    {"flow": "hld", "text": "High Level Change Impact Assessment", "w": 106}
+  ],
+  "lines": [
+    {"flow": "hld", "replace": {"x": 702.2, "y": 308.1}, "with": [
+      {"x": 650.2, "y": 308.1, "w": 9.8, "h": 0, "prst": "line", "tail": true, "kind": "flow"},
+      {"x": 752, "y": 308.1, "w": 8.9, "h": 0, "prst": "line", "tail": true, "kind": "flow"}
+    ]}
+  ]
+}
