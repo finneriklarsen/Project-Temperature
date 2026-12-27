@@ -22,6 +22,8 @@ const RENAMES: [RegExp, string][] = [
   [/\b(Draft|Updated or New) (O|o)perating and BCM procedures\b/g, '$1 $2perating and Business Continuity Management (BCM) procedures'],
   [/\|SoD Report on Roles$/g, '|Segregation of Duties (SoD) Report on Roles'],
   [/^SoD Report on Roles$/g, 'Segregation of Duties (SoD) Report on Roles'],
+  [/\bProduction Test & UAT Scenarios\b/g, 'Production Test & User Acceptance Test (UAT) Scenarios'],
+  [/(^|\|)SI Test Plan$/g, '$1System Integration Test Plan'],
   [/\bRICEFW Inventory\b/g, 'Development Objects Inventory'],
 ];
 export function toUS(s: string): string {

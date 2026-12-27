@@ -9,6 +9,7 @@ export type Pt = [number, number];
 type Rect = { x0: number; y0: number; x1: number; y1: number };
 
 const GAP = 2.5;      // space kept between boxes when growing
+const LINES = 14;     // space kept between the inputs and the outputs, for the lines between them
 const CLEAR = 1.6;    // space kept between a rerouted line and a box
 const EDGE = 1.6;     // how close a line end must be to a box edge to count as attached to it
 const BEND = 14;      // cost of one bend, in slide units of length
@@ -19,12 +20,13 @@ const rect = (s: FlowShape, pad = 0): Rect => ({ x0: s.x - pad, y0: s.y - pad, x
 export function growBoxes(shapes: FlowShape[], need: Record<number, number>, bands: number[]): FlowShape[] {
   const out = shapes.map(s => ({ ...s }));
   const order = Object.keys(need).map(Number).sort((a, b) => shapes[a].x - shapes[b].x || shapes[a].y - shapes[b].y);
+  const outX = Math.max(...shapes.filter(s => s.kind === 'head').map(s => s.x)) - 5; // where the outputs start
   for (const i of order) {
     const s = out[i], f = Math.min(need[i], 3.2);
     const others = out.filter((o, j) => j !== i);
     // Right: up to the nearest shape that overlaps this box vertically.
     let maxR = Infinity;
-    for (const o of others) if (o.y < s.y + s.h + GAP && o.y + o.h > s.y - GAP && o.x >= s.x + s.w - 0.5) maxR = Math.min(maxR, o.x - GAP);
+    for (const o of others) if (o.y < s.y + s.h + GAP && o.y + o.h > s.y - GAP && o.x >= s.x + s.w - 0.5) maxR = Math.min(maxR, o.x - (s.x < outX && o.x >= outX ? LINES : GAP));
     const w = Math.max(s.w, Math.min(s.w * Math.min(f, 2.2), (isFinite(maxR) ? maxR : s.x + s.w * 2.2) - s.x));
     const left = f / (w / s.w);
     s.w = w;

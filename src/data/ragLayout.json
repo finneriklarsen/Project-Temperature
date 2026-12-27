@@ -44,7 +44,7 @@
       "d": "Business Process Design"
      },
      {
-      "label": "Business Blueprint Mgmt Summary",
+      "label": "Business Blueprint Management Summary",
       "d": "Business Blueprint Management Summary"
      },
      {
@@ -56,7 +56,7 @@
       "d": "Development Objects Inventory"
      },
      {
-      "label": "Roles & Access Mgmt Approach Document",
+      "label": "Roles & Access Management Approach Document",
       "d": "Roles and Access Management Approach Document"
      },
      {
@@ -64,7 +64,7 @@
       "d": "Reporting Strategy"
      },
      {
-      "label": "Application Decommisioning Scope",
+      "label": "Application Decommissioning Scope",
       "d": "Application Decommission Scope"
      }
     ],
@@ -102,7 +102,7 @@
     ],
     "Test": [
      {
-      "label": "Role & User Mgmt Process",
+      "label": "Role & User Management Process",
       "d": "Role and User Management Process"
      }
     ],
@@ -119,7 +119,7 @@
    "ar": "Technology",
    "label": [
     "2. Technology",
-    "i. Configuration & Dev",
+    "i. Configuration & Development",
     "ii. Data Management",
     "iii. Test",
     "iv.Infrastructure"
@@ -132,11 +132,11 @@
       "d": "Data Standards, Data policies and Data procedures"
      },
      {
-      "label": "Data Governance & Data Mgmt Roadmap",
+      "label": "Data Governance & Data Management Roadmap",
       "d": "Data Governance and Data Management Roadmap"
      },
      {
-      "label": "Future-State Test Mgmt Requirements",
+      "label": "Future-State Test Management Requirements",
       "d": "Future State Test Management Requirements"
      },
      {
@@ -144,7 +144,7 @@
       "d": "Infrastructure Strategy"
      },
      {
-      "label": "Backup & Recovery\nBusiness Continuity Mgmt Approach",
+      "label": "Backup & Recovery\nBusiness Continuity Management Approach",
       "d": "Backup and recovery business continuity management approach"
      },
      {
@@ -180,8 +180,8 @@
       "d": "Test Plan"
      },
      {
-      "label": "Product Test & UAT Scenarios (System Integration Test)",
-      "d": "Production Test & UAT Scenarios (System Integration Test)"
+      "label": "Production Test & User Acceptance Test (UAT) Scenarios (System Integration Test)",
+      "d": "Production Test & User Acceptance Test (UAT) Scenarios (System Integration Test)"
      }
     ],
     "Build": [
@@ -210,8 +210,8 @@
       "d": "Assembly Test Plan"
      },
      {
-      "label": "System Integation Test Plan",
-      "d": "SI Test Plan"
+      "label": "System Integration Test Plan",
+      "d": "System Integration Test Plan"
      }
     ],
     "Test": [
@@ -249,7 +249,7 @@
    "ar": "Implementation",
    "label": [
     "3. Implementation",
-    "i. People & Org. Change",
+    "i. People & Organizational Change",
     "ii. Service Introduction"
    ],
    "rows": 7,
@@ -272,7 +272,7 @@
       "d": "Business Engagement Approach"
      },
      {
-      "label": "End User Comms and Events",
+      "label": "End User Communications and Events",
       "d": "End User Communications and Events"
      },
      {
@@ -342,7 +342,7 @@
     ],
     "Build": [
      {
-      "label": "Org Implementation Plan",
+      "label": "Organization Implementation Plan",
       "d": "Organization Implementation Plan"
      },
      {
@@ -350,7 +350,7 @@
       "d": "Training Material"
      },
      {
-      "label": "Draft Operating & Business Continuity Mgmt (BCM) Procedures",
+      "label": "Draft Operating & Business Continuity Management (BCM) Procedures",
       "d": "Draft operating and Business Continuity Management (BCM) procedures"
      },
      {
@@ -376,7 +376,7 @@
       "d": "Updated Training Material"
      },
      {
-      "label": "Updated or New Operating & Business Continuity Mgmt (BCM) Procedures",
+      "label": "Updated or New Operating & Business Continuity Management (BCM) Procedures",
       "d": "Updated or New Operating and Business Continuity Management (BCM) procedures"
      },
      {
@@ -461,7 +461,7 @@
       "d": "Project Governance Structure"
      },
      {
-      "label": "Business Benefits Mgmt Framework",
+      "label": "Business Benefits Management Framework",
       "d": "Business Benefits Management Framework"
      }
     ],
@@ -475,7 +475,7 @@
       "d": "Updated Project Plan"
      },
      {
-      "label": "Business Benefits Mgmt Tracking Guide",
+      "label": "Business Benefits Management Tracking Guide",
       "d": "Business Benefits Management Tracking Guide"
      }
     ],

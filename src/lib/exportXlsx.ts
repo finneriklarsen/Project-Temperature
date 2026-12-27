@@ -40,7 +40,8 @@ export async function exportXlsx(q: Questionnaire, groups: Deliverable[], bank: 
   for (let c = 1; c <= 17; c++) ws.getCell(3, c).border = { bottom: thin };
   let row = 4;
   areas.forEach(a => {
-    for (let k = 0; k < a.rows; k++) ws.getRow(row + k).height = 38;
+    // long names need a fourth line
+    for (let k = 0; k < a.rows; k++) ws.getRow(row + k).height = a.cols.some(c => (c[k]?.label.length || 0) > 66) ? 50 : 38;
     ws.mergeCells(`B${row}:B${row + a.rows - 1}`);
     const lc = ws.getCell(`B${row}`); lc.value = a.label.join('\n'); lc.fill = fill('FFFFFFFF'); lc.border = box;
     lc.font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FF646464' } };
