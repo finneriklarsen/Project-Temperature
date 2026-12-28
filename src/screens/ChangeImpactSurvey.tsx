@@ -1,7 +1,9 @@
 import { backend } from '../backend';
+import { Gauge } from '../components/AreaGauges';
+import { RAG, ThemeIcon } from '../components/RiskGauges';
 import { Calculated, Choice, PeopleGrid, PersonCard, Pill, SurveyPage, type PersonProps } from '../components/survey';
 import {
-  IMPACT_LEVELS, IMPACT_TYPES, READINESS, approach, impactBand, impactMissing, impactScored, overallImpact, typeImpact,
+  IMPACT_LEVELS, IMPACT_TYPES, READINESS, approach, impactBand, impactGauge, impactMissing, impactScored, overallImpact, typeImpact,
   type ChangeImpactSurvey as Survey, type Readiness, type Respondent,
 } from '../lib/changeImpact';
 import { LEVELS, type Band } from '../lib/stakeholder';
@@ -38,19 +40,28 @@ function Summary({ list }: { list: Respondent[] }) {
   return (
     <div className="sh-sum">
       <section className="card">
-        <div className="row-b"><h3>Impact by type</h3>{avg !== null && <span className={'sh-pill big ' + impactBand(avg)}>Overall: {impactBand(avg)} ({round(avg)})</span>}</div>
-        <p className="mut small">The average rating of everyone interviewed, from 1 (minor or none) to 9 (significant).</p>
-        <div className="ci-types">
+        <div className="row-b ci-head">
+          {avg !== null && <div className="ag-dial"><Gauge value={impactGauge(avg)} /><b className="ag-score">{round(avg)}</b></div>}
+          <div className="rp-title">
+            <h3>Impact by type</h3>
+            <p className="mut small">The average rating of everyone interviewed, from 1 (minor or none) to 9 (significant). On the gauges, red is a high impact and green a low one.</p>
+          </div>
+          {avg !== null && <span className={'sh-pill big ' + impactBand(avg)}>Overall: {impactBand(avg)} ({round(avg)})</span>}
+        </div>
+        <div className="ag ci-types">
           {IMPACT_TYPES.map(t => {
             const x = typeImpact(list, t.k);
             return (
-              <div key={t.k} className="ci-type">
-                <div className="row-b"><b>{t.label}</b>{x ? <span className={'sh-pill ' + x.band}>{x.band} ({round(x.score)})</span> : <span className="sh-pill">Not rated</span>}</div>
+              <article key={t.k} className="ag-card">
+                <div className="ag-dial"><Gauge value={x && impactGauge(x.score)} /><b className="ag-score">{x ? round(x.score) : '–'}</b></div>
+                <span className="ag-rag">{x ? <><i className={'dot ' + RAG[x.band]} />{x.band} impact</> : 'Not rated'}</span>
+                <ThemeIcon theme={t.theme} />
+                <h4>{t.label}</h4>
                 {x && <>
                   <div className="rp-bar" aria-hidden>{BANDS.map((b, i) => x.counts[i] > 0 && <i key={b} className={b} style={{ flexGrow: x.counts[i] }} />)}</div>
-                  <small>{LEVELS.map((l, i) => `${x.counts[i]} ${IMPACT_LEVELS[l].toLowerCase()}`).join(' · ')}</small>
+                  <small className="ag-n">{LEVELS.map((l, i) => <span key={l}>{i > 0 && ' · '}<span className="nowrap">{x.counts[i]} {IMPACT_LEVELS[l].toLowerCase()}</span></span>)}</small>
                 </>}
-              </div>
+              </article>
             );
           })}
         </div>

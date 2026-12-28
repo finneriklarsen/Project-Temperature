@@ -553,9 +553,10 @@ input[type=color]::-webkit-color-swatch-wrapper{padding:0}input[type=color]::-we
 .sh-engbar div{border-radius:12px;padding:10px 6px;text-align:center;background:color-mix(in srgb,var(--e) 14%,var(--card));border-top:4px solid var(--e)}
 .sh-engbar b{display:block;font-size:22px;font-family:var(--hfont)}.sh-engbar span{font-size:12px;color:var(--mut)}
 .sh-engbar.ready{grid-template-columns:repeat(3,minmax(0,1fr))}
-.ci-types{display:grid;gap:10px;margin-top:12px}
-@media (min-width:700px){.ci-types{grid-template-columns:1fr 1fr}}
-.ci-type{padding:12px;border-radius:14px;background:var(--bg);border:1px solid var(--line)}.ci-type .rp-bar{margin:10px 0 6px}
+.ci-types .ag-card{box-shadow:none;background:var(--bg)}.ci-types .ag-dial{width:min(130px,100%)}
+.ci-types .nowrap{white-space:nowrap}.ci-types .rp-bar{align-self:stretch;margin:8px 0 0}
+.ci-head{align-items:center;flex-wrap:wrap}.ci-head .ag-dial{flex:none;width:128px;text-align:center}
+@media (max-width:640px){.ci-head .ag-dial{width:104px}}
 .sh-table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
 .sh-table th{text-align:left;font-size:12px;color:var(--mut);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
 .sh-table td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top;white-space:nowrap}

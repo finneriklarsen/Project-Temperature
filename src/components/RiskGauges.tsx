@@ -15,19 +15,24 @@ const THEME: Record<string, [string, JSX.Element]> = {
   Technology: ['#3B82F6', <><rect x="7" y="7" width="10" height="10" rx="2" /><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4" /></>],
   'Policy and compliance': ['#8B5CF6', <path d="M12 3l7.5 3v5.5c0 4.5-3 8-7.5 9.5-4.5-1.5-7.5-5-7.5-9.5V6zM8.8 12l2.3 2.3 4.2-4.3" />],
 };
-const RAG = { High: 'R', Medium: 'A', Low: 'G' } as const;
+export const RAG = { High: 'R', Medium: 'A', Low: 'G' } as const;
+
+export function ThemeIcon({ theme }: { theme: string }) {
+  const info = THEME[theme];
+  return info ? <svg className="ag-icon" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke={info[0]} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{info[1]}</svg> : null;
+}
 
 /** One gauge per risk theme, in the questionnaire's style. `numbers` shows the average; a single group has only a level. */
 export function RiskGauges({ items, numbers }: { items: { theme: string; score: number; note: string }[]; numbers?: boolean }) {
   return (
     <div className="ag rp-gauges">
       {items.map(({ theme, score, note }) => {
-        const level = scoreLevel(score), info = THEME[theme];
+        const level = scoreLevel(score);
         return (
           <article key={theme} className="ag-card">
             <div className="ag-dial"><Gauge value={score} />{numbers && <b className="ag-score">{score.toFixed(1)}</b>}</div>
             <span className="ag-rag"><i className={'dot ' + RAG[level]} />{level} risk</span>
-            {info && <svg className="ag-icon" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke={info[0]} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{info[1]}</svg>}
+            <ThemeIcon theme={theme} />
             <h4>{theme}</h4>
             <small className="ag-n">{note}</small>
           </article>

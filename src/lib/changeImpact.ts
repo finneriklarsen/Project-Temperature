@@ -4,10 +4,10 @@
 import { DEFAULT_QUESTIONS, LEVELS, answeredCount, contactProblem, type Band, type Level, type SurveyPerson, type SurveyQuestion } from './stakeholder';
 
 export const IMPACT_TYPES = [
-  { k: 'people', label: 'People', how: 'Roles, jobs, skills, behavior and reporting lines.' },
-  { k: 'process', label: 'Process', how: 'How the work is done, by whom, where and how often.' },
-  { k: 'technology', label: 'Technology', how: 'The tools, systems and information people use.' },
-  { k: 'policy', label: 'Policy', how: 'Policies, rules, procedures and compliance.' },
+  { k: 'people', label: 'People', theme: 'People and roles', how: 'Roles, jobs, skills, behavior and reporting lines.' },
+  { k: 'process', label: 'Process', theme: 'Process', how: 'How the work is done, by whom, where and how often.' },
+  { k: 'technology', label: 'Technology', theme: 'Technology', how: 'The tools, systems and information people use.' },
+  { k: 'policy', label: 'Policy', theme: 'Policy and compliance', how: 'Policies, rules, procedures and compliance.' },
 ] as const;
 export type ImpactType = typeof IMPACT_TYPES[number]['k'];
 export const IMPACT_LEVELS: Record<Level, string> = { 9: 'Significant', 5: 'Measurable', 1: 'Minor or none' };
@@ -29,6 +29,8 @@ export interface ChangeImpactSurvey {
 
 /** Bands meet halfway between two ratings: an average of 7 or more is High, 3 or more is Medium. */
 export const impactBand = (avg: number): Band => (avg >= 7 ? 'High' : avg >= 3 ? 'Medium' : 'Low');
+/** An average impact (9 significant to 1 minor) on the 1 (red) to 5 (green) gauge; the bands fall on the same colors as the risk gauges. */
+export const impactGauge = (avg: number) => 5 - (avg - 1) / 2;
 /** Overall impact = the average of the four ratings; null until all four are given. */
 export function overallImpact(r: Respondent): { score: number; band: Band } | null {
   const v = IMPACT_TYPES.map(t => r[t.k]);
