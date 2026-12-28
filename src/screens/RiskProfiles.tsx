@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { backend } from '../backend';
+import { Gauge } from '../components/AreaGauges';
+import { RiskGauges } from '../components/RiskGauges';
 import { SurveySwitch } from '../components/survey';
 import { Sheet, fmtDate } from '../components/ui';
-import { LEVELS, riskSummary, type RiskSummary } from '../lib/riskSummary';
+import { LEVELS, gaugeScore, riskSummary, type RiskSummary } from '../lib/riskSummary';
 import { SURVEY_LABEL, type SurveyKind } from '../lib/stakeholder';
 import { useApp } from '../lib/store';
 import type { RiskGroup, RiskProfile } from '../lib/types';
@@ -59,11 +61,13 @@ export function RiskProfiles() {
           <section key={r.id} className="card rp">
             <button className="rp-head" aria-expanded={on} disabled={!r.level} onClick={() => setOpen(on ? null : r.id)}>
               <span><b>{title(r)}</b><small>{place(r)}</small></span>
-              {r.level ? <span className={'sh-pill ' + r.level}>{r.level} risk</span> : <span className="sh-pill">{r.responses} of {r.min_responses} answers</span>}
+              {r.level ? <span className="rp-dial"><Gauge value={gaugeScore(r.level)} /><span className={'sh-pill ' + r.level}>{r.level} risk</span></span> : <span className="sh-pill">{r.responses} of {r.min_responses} answers</span>}
             </button>
             {r.level ? <p className="rp-sum">{r.summary}</p> : <p className="rp-sum mut">{ready ? 'Enough people have answered, but the profile has not been written yet.' : 'Hidden until enough people have answered, so nobody can be identified.'}</p>}
             {on && <div className="rp-body">
-              {r.risks.length > 0 && <><h4>Risks to the project</h4>
+              {r.risks.length > 0 && <><RiskGauges items={LEVELS.flatMap(l => r.risks.filter(x => x.level === l)).filter((x, i, a) => a.findIndex(y => y.theme === x.theme) === i)
+                .map(x => ({ theme: x.theme, score: gaugeScore(x.level), note: SPREAD[x.spread] }))} />
+                <h4>Risks to the project</h4>
                 {r.risks.map((x, i) => <div key={i} className="rp-risk"><div className="row-b"><b>{x.theme}</b><span className={'sh-pill ' + x.level}>{x.level}</span></div><p>{x.finding}</p><small>{SPREAD[x.spread]}</small></div>)}</>}
               {r.actions.length > 0 && <><h4>Suggested actions</h4><ul>{r.actions.map((a, i) => <li key={i}>{a.action}<small>{[a.owner, a.timing].filter(Boolean).join(' · ')}</small></li>)}</ul></>}
               {r.gaps && <><h4>Not covered by the interviews</h4><p>{r.gaps}</p></>}
@@ -92,18 +96,21 @@ function Overall({ s }: { s: RiskSummary }) {
   return (
     <section className="card rp-all" aria-label="Overall risk">
       <div className="row-b">
-        <div><h3>Overall risk to the project</h3><small>{count(s.people, 'person', 'people')} in {count(s.groups, 'group', 'groups')}</small></div>
+        <div className="ag-dial"><Gauge value={s.score} /><b className="ag-score">{s.score.toFixed(1)}</b></div>
+        <div className="rp-title"><h3>Overall risk to the project</h3><small>{count(s.people, 'person', 'people')} in {count(s.groups, 'group', 'groups')}</small></div>
         <span className={'sh-pill big ' + s.level}>{s.level} risk</span>
       </div>
       <div className="rp-bar" aria-hidden>{LEVELS.map(l => s.spread[l].people > 0 && <i key={l} className={l} style={{ flexGrow: s.spread[l].people }} />)}</div>
       <div className="legend">{LEVELS.map(l => <span key={l}><i className={'rp-key ' + l} />{l}: {count(s.spread[l].groups, 'group', 'groups')}, {count(s.spread[l].people, 'person', 'people')}</span>)}</div>
       {s.level !== 'High' && s.highGroups.length > 0 && <p className="rp-note"><b>Needs attention:</b> {s.highGroups.map(g => `${title(g)} (${place(g)})`).join('; ')} {s.highGroups.length === 1 ? 'is' : 'are'} at high risk.</p>}
 
+      {s.themes.length > 0 && <><h4>Average per risk</h4>
+        <RiskGauges numbers items={s.themes.map(t => ({ theme: t.theme, score: t.score, note: `Found in ${t.groups} of ${count(s.groups, 'group', 'groups')}` }))} /></>}
       {s.themes.length > 0 && <><h4>Main risks</h4>
         <ul className="rp-themes">{s.themes.map(t => <li key={t.theme}><span>{t.theme}<small>Found in {t.groups} of {count(s.groups, 'group', 'groups')}</small></span><span className={'sh-pill ' + t.level}>{t.level}</span></li>)}</ul></>}
       {s.actions.length > 0 && <><h4>Start with</h4>
         <ul className="rp-first">{s.actions.map(({ action, group }) => <li key={group.id}>{action.action}<small>{[title(group), action.owner, action.timing].filter(Boolean).join(' · ')}</small></li>)}</ul></>}
-      <small className="rp-meta">The overall level is the average of the group levels, weighted by how many people answered. Each main risk shows its highest level in any group.{s.waitingGroups > 0 ? ` ${count(s.waitingGroups, 'group is', 'groups are')} not included until enough people have answered.` : ''}</small>
+      <small className="rp-meta">The gauges run from 1 (high risk) to 5 (low risk), like the questionnaire. The overall level is the average of the group levels, weighted by how many people answered. The gauge of each risk is the average of the groups where it was found; the Main risks list shows its highest level in any group.{s.waitingGroups > 0 ? ` ${count(s.waitingGroups, 'group is', 'groups are')} not included until enough people have answered.` : ''}</small>
     </section>
   );
 }

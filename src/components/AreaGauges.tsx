@@ -26,7 +26,7 @@ const INFO: Record<string, { color: string; text: string; icon: JSX.Element }> =
 const rag = (v: number, s: Scoring): Rag => (v >= s.greenMin ? 'G' : v <= s.redMax ? 'R' : 'A');
 const RAG_WORD: Record<Rag, string> = { G: 'Green', A: 'Amber', R: 'Red' };
 
-function Gauge({ value }: { value: number | null }) {
+export function Gauge({ value }: { value: number | null }) {
   // Semicircle from 1 (left, red) to 5 (right, green). Needle points at the score.
   const t = value == null ? null : (Math.min(5, Math.max(1, value)) - 1) / 4;
   const ang = t == null ? 0 : Math.PI * (1 - t);

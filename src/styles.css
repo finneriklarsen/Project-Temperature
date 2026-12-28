@@ -595,6 +595,13 @@ input[type=color]::-webkit-color-swatch-wrapper{padding:0}input[type=color]::-we
 .rp-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;width:100%;padding:0;border:0;background:none;text-align:left}
 .rp-head:disabled{cursor:default}
 .rp-chips{margin:12px 0}
+.rp-all>.row-b{align-items:center}.rp-all .ag-dial{flex:none;text-align:center}.rp-title{flex:1 1 180px}
+.rp-dial{flex:none;display:grid;justify-items:center;gap:4px;width:92px}
+.rp-gauges{grid-template-columns:repeat(3,minmax(0,1fr));margin:0 0 6px}
+.rp-gauges .ag-card{box-shadow:none;background:var(--bg)}.rp-gauges .ag-dial{width:min(120px,100%)}
+.admin-body .rp-gauges .ag-card h4{margin:4px 0 0;font-size:14px;line-height:1.25;color:var(--ink)}
+.rp-body .rp-gauges{margin-top:14px}
+@media (max-width:640px){.rp-gauges{grid-template-columns:repeat(2,minmax(0,1fr))}.rp-all>.row-b{flex-wrap:wrap}.rp-all>.row-b .ag-dial{width:104px}}
 .rp-all{margin-top:14px;padding:18px}.rp-all h3{font-size:19px;margin-bottom:4px}.admin-body .rp-all h4{margin:18px 0 6px}
 .sh-pill.big{font-size:15px;padding:6px 14px}
 .rp-bar{display:flex;gap:2px;height:10px;margin-top:14px;border-radius:9px;overflow:hidden}
