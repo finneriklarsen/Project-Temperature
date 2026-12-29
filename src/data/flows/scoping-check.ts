@@ -5,7 +5,7 @@ export const SCOPING_CHECK: Record<string, Fit> = {
   'High Level Requirements (prioritized) & Business Requirements Document (BRD)': { s: 'R' },
   'Requirements Catalog': { s: 'G', bank: 'Requirements Catalog' },
   'As-is process maps': { s: 'R' },
-  'Agreed process architecture to Level 4': { s: 'R' },
+  'Business Process Masterlist': { s: 'G', bank: 'Business Process Masterlist' },
   'Legacy systems Landscape': { s: 'G', bank: 'Legacy systems Landscape' },
   'Logical representation of business data': { s: 'R' },
   'Legacy systems-data dictionary': { s: 'R' },
@@ -21,7 +21,7 @@ export const SCOPING_CHECK: Record<string, Fit> = {
   'Product Roadmap': { s: 'R' },
   'Proofs of concept': { s: 'R' },
   'Project Charter': { s: 'G', bank: 'Project Charter' },
-  'Governance structure': { s: 'A', bank: 'Project Governance Structure' },
+  'Governance structure': { s: 'R' },
   'Release Plan and Roadmap': { s: 'G', bank: 'Release Plan and Roadmap' },
   'Resource model & scope solution': { s: 'R' },
   'Budget version 1 estimate (by vendor)': { s: 'R' },
@@ -41,9 +41,16 @@ export const SCOPING_CHECK: Record<string, Fit> = {
   '• Project planning approach': { s: 'R' },
   '• Risk & issue management strategy & tools': { s: 'R' },
   'Internal communication approach & plans': { s: 'R' },
+  'Project Organization Structure': { s: 'G', bank: 'Project Organization Structure' },
+  'Infrastructure Strategy': { s: 'G', bank: 'Infrastructure Strategy' },
+  'Future State Test Management Requirements': { s: 'G', bank: 'Future State Test Management Requirements' },
+  'Data Standards, Data policies and Data procedures': { s: 'G', bank: 'Data Standards, Data policies and Data procedures' },
+  'Vision and Case for Change': { s: 'G', bank: 'Vision and Case for Change' },
+  'Business Readiness Approach': { s: 'G', bank: 'Business Readiness Approach' },
+  'End User Communications and Events': { s: 'G', bank: 'End User Communications and Events' },
 };
-export const SCOPING_MISSING = ['Project Organization Structure', 'Business Readiness Approach', 'Vision and Case for Change', 'End User Communications and Events', 'Solution Architecture', 'Business Process Masterlist', 'Data Standards, Data policies and Data procedures', 'Data Governance and Data Management Roadmap', 'Future State Test Management Requirements', 'Infrastructure Strategy', 'Backup and recovery business continuity management approach'];
+export const SCOPING_MISSING = ['Solution Architecture (shown in High Level Design, Detailed Design)', 'Data Governance and Data Management Roadmap (shown in High Level Design)', 'Backup and recovery business continuity management approach (shown in High Level Design)'];
 /** Outputs that the next phase takes as inputs (null: next phase has no flowchart yet). */
-export const SCOPING_CARRIED: string[] | null = ['High Level Requirements (prioritized) & Business Requirements Document (BRD)', 'Requirements Catalog', 'As-is process maps', 'Agreed process architecture to Level 4', 'Legacy systems Landscape', 'Logical representation of business data', 'Legacy systems-data dictionary', 'Data conversion & cleansing strategy', 'Asset hierarchy', 'Business Warehouse (BW) Reporting – Legacy landscape', 'Risk and Control Framework', 'Stakeholder strategy', 'Stakeholder assessment', 'Communications and Events Playbook', 'Business Engagement Approach', 'Engagement effectiveness strategy', 'Product Roadmap', 'Proofs of concept', 'Project Charter', 'Governance structure', 'Release Plan and Roadmap', 'Resource model & scope solution', 'Budget version 1 estimate (by vendor)', 'Stage gate 1 results & completed checklist', 'Project Plan', 'Project Governance Structure', 'Project Budget', 'Project Approach', 'Business case', 'Business Benefits Management Framework', 'Sanctioned cost budget', 'Cost tracking approach', 'Forecasting approach', 'Contracts for service providers', 'Work package procurement', 'Document management policy', 'Quality management approach', 'Change request management approach', 'On-boarding document', 'Team Roles & Responsibilities', 'Time sheet management approach', 'Common team processes & procedures', 'Resource tracking', 'Project planning approach', 'Reporting packs', 'Risk & issue management strategy & tools', 'Internal communication approach & plans'];
+export const SCOPING_CARRIED: string[] | null = ['High Level Requirements (prioritized) & Business Requirements Document (BRD)', 'Requirements Catalog', 'As-is process maps', 'Business Process Masterlist', 'Legacy systems Landscape', 'Logical representation of business data', 'Legacy systems-data dictionary', 'Data conversion & cleansing strategy', 'Asset hierarchy', 'Business Warehouse (BW) Reporting – Legacy landscape', 'Risk and Control Framework', 'Stakeholder strategy', 'Stakeholder assessment', 'Communications and Events Playbook', 'Business Engagement Approach', 'Engagement effectiveness strategy', 'Product Roadmap', 'Proofs of concept', 'Project Charter', 'Governance structure', 'Release Plan and Roadmap', 'Resource model & scope solution', 'Budget version 1 estimate (by vendor)', 'Stage gate 1 results & completed checklist', 'Project Plan', 'Project Governance Structure', 'Project Budget', 'Project Approach', 'Business case', 'Business Benefits Management Framework', 'Sanctioned cost budget', 'Cost tracking approach', 'Forecasting approach', 'Contracts for service providers', 'Work package procurement', 'Document management policy', 'Quality management approach', 'Change request management approach', 'On-boarding document', 'Team Roles & Responsibilities', 'Time sheet management approach', 'Common team processes & procedures', 'Resource tracking', 'Project planning approach', 'Reporting packs', 'Risk & issue management strategy & tools', 'Internal communication approach & plans', 'Project Organization Structure', 'Infrastructure Strategy', 'Future State Test Management Requirements', 'Data Standards, Data policies and Data procedures', 'Vision and Case for Change', 'Business Readiness Approach', 'End User Communications and Events'];
 /** Inputs that come from the previous phase outputs (null: first phase). */
 export const SCOPING_SOURCED: string[] | null = null;
