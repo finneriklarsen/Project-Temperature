@@ -203,7 +203,7 @@ function ImportForm({ all, busy, onSave }: { all: Employee[]; busy: boolean; onS
     try { setRes(readImport(await f.text(), all)); } catch (e: any) { setErr(e.message); }
   };
   return <>
-    <p className="mut small">Use a CSV file with a header row. First name, last name and email are required. People already listed are matched by email and updated. Each survey has its own column: write Not started, In progress or Completed, or leave it empty if the survey is not assigned.</p>
+    <p className="mut small">Use a CSV file with a header row. First name, last name and email are required. People already listed are matched by email and updated. Surveys are not part of the file: assign them here in the app. An import never changes them.</p>
     <button className="link" onClick={() => saveFile('employees-template.csv', new TextEncoder().encode(CSV_TEMPLATE).buffer as ArrayBuffer, 'text/csv')}>Download a template</button>
     <input ref={file} type="file" accept=".csv,text/csv" hidden aria-label="CSV file" onChange={e => { read(e.target.files?.[0]); e.target.value = ''; }} />
     <button className="btn wide" onClick={() => file.current?.click()}>Choose CSV file</button>

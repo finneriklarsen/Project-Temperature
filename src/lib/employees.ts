@@ -54,34 +54,11 @@ export function parseCsv(text: string): string[][] {
 }
 
 const key = (s: string) => s.toLowerCase().replace(/[^a-z]/g, '');
-/** A column is a text field, one survey (its cells hold a status), or the earlier pair "Survey assigned" + "Completion status". */
-type Column = EmployeeField | AssignedSurvey | 'one_survey' | 'one_status';
-const ALIASES: Record<string, Column> = { emailaddress: 'email', survey: 'one_survey', surveyassigned: 'one_survey', status: 'one_status', completionstatus: 'one_status' };
-const surveyFor = (h: string) => SURVEYS.find(([k, short, full]) => [k, short, full].some(n => key(n) === key(h)))?.[0];
-const statusFor = (s: string) => STATUSES.find(x => key(x) === key(s));
-const fieldFor = (h: string): Column | undefined => FIELDS.find(([k, l]) => key(k) === key(h) || key(l) === key(h))?.[0] ?? surveyFor(h) ?? ALIASES[key(h)];
-
-/** The surveys of one row, starting from what the person already has. Throws the problem with the row, if any. */
-function readSurveys(got: Partial<Record<Column, string>>, old: Employee['surveys'] = {}): Employee['surveys'] {
-  const out = { ...old };
-  const read = (s: string) => { const st = statusFor(s); if (!st) throw new Error(`"${s}" is not a status (use ${STATUSES.join(', ')})`); return st; };
-  for (const [k] of SURVEYS) {
-    const v = got[k]?.trim();
-    if (v === undefined) continue;
-    if (!v || key(v) === 'notassigned') delete out[k]; else out[k] = read(v);
-  }
-  const name = got.one_survey?.trim(), status = got.one_status?.trim();
-  if (name) {
-    const k = surveyFor(name);
-    if (!k) throw new Error(`"${name}" is not a survey (use ${SURVEYS.map(s => s[2]).join(', ')})`);
-    out[k] = status ? read(status) : old[k] ?? 'Not started';
-  } else if (status && read(status) !== 'Not started') throw new Error(`the status "${status}" has no survey next to it`);
-  return out;
-}
+const fieldFor = (h: string): EmployeeField | undefined => FIELDS.find(([k, l]) => key(k) === key(h) || key(l) === key(h))?.[0] ?? (key(h) === 'emailaddress' ? 'email' : undefined);
 
 export interface ImportResult { save: Employee[]; added: number; updated: number; problems: string[] }
 
-/** Matches rows to existing people by email. Columns that are not in the file keep their current value; an empty cell under a survey means not assigned. */
+/** Matches rows to existing people by email. Columns that are not in the file keep their current value. Surveys are set in the app: an import never reads or changes them. */
 export function readImport(text: string, existing: Employee[]): ImportResult {
   const [head, ...rows] = parseCsv(text);
   const cols = (head || []).map(fieldFor);
@@ -91,15 +68,13 @@ export function readImport(text: string, existing: Employee[]): ImportResult {
   const save = new Map<string, Employee>(), problems: string[] = [];
   let added = 0, updated = 0;
   rows.forEach((r, i) => {
-    const got: Partial<Record<Column, string>> = {};
+    const got: Partial<Record<EmployeeField, string>> = {};
     cols.forEach((k, c) => { if (k) got[k] = r[c] ?? ''; });
     const line = `Row ${i + 2}`, old = byEmail.get((got.email || '').trim().toLowerCase());
     const next = { ...(old || blankEmployee()) };
     for (const [k] of FIELDS) next[k] = got[k] ?? next[k];
-    let bad: string | null = null;
-    try { next.surveys = readSurveys(got, old?.surveys); } catch (x: any) { bad = x.message; }
     const e = cleanEmployee(next);
-    const p = employeeProblem(e) || bad || (save.has(e.email) ? `${e.email} appears more than once` : null);
+    const p = employeeProblem(e) || (save.has(e.email) ? `${e.email} appears more than once` : null);
     if (p) { problems.push(`${line}: ${p}`); return; }
     save.set(e.email, e);
     if (old) updated++; else added++;
@@ -107,4 +82,4 @@ export function readImport(text: string, existing: Employee[]): ImportResult {
   return { save: [...save.values()], added, updated, problems };
 }
 
-export const CSV_TEMPLATE = [...FIELDS.map(f => f[1]), ...SURVEYS.map(s => s[2])].join(',') + '\nAlex,Example,alex.example@example.com,Development,Engineering,North America,East,Not started,In progress,,Completed\n';
+export const CSV_TEMPLATE = FIELDS.map(f => f[1]).join(',') + '\nAlex,Example,alex.example@example.com,Development,Engineering,North America,East\n';
