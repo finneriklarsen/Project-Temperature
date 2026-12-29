@@ -4,14 +4,13 @@ import {
   ENGAGEMENT, FACTORS, LEVELS, influenceBand, interest, missingToComplete, scored, strategy,
   type Band, type Stakeholder, type StakeholderSurvey as Survey,
 } from '../lib/stakeholder';
-import { useApp } from '../lib/store';
 import { RiskProfiles } from './RiskProfiles';
 
 const BANDS: Band[] = ['High', 'Medium', 'Low'];
 
 export function StakeholderSurvey({ initial, onClose }: { initial: Survey; onClose: () => void }) {
   return <SurveyPage<Survey, Stakeholder> initial={initial} listKey="stakeholders" kind="stakeholder" label="Stakeholder Survey" noun="stakeholder" tabLabel="Stakeholders"
-    save={backend.saveStakeholderSurvey} Card={StakeholderCard} Summary={Summary} onClose={onClose}
+    save={backend.saveStakeholderSurvey} Card={StakeholderCard} Summary={Summary} Risk={Risk} onClose={onClose}
     intro={list => `Add each stakeholder you interview. Rate Impact, Accountability and Influence on a 9 / 5 / 1 scale; Interest is worked out from Impact × Accountability. ${list.length ? `${list.filter(scored).length} of ${list.length} fully scored.` : ''}`} />;
 }
 
@@ -29,9 +28,13 @@ function StakeholderCard(props: PersonProps<Stakeholder>) {
     </>} />;
 }
 
-/** Risk profiles (admins only), Interest × Influence grid, the engagement spread and a table of every stakeholder. */
+/** The anonymous risk profiles, starting with the groups of the people in this survey. */
+function Risk({ list }: { list: Stakeholder[] }) {
+  return <section className="rp-embed" aria-label="Risk profiles"><RiskProfiles survey="stakeholder" emails={list.flatMap(p => p.email || [])} /></section>;
+}
+
+/** Interest × Influence grid, the engagement spread and a table of every stakeholder. */
 function Summary({ list }: { list: Stakeholder[] }) {
-  const { profile } = useApp();
   const rated = list.map(p => ({ p, i: interest(p)?.band || null, f: influenceBand(p.influence) }));
   const placed = rated.flatMap(({ p, i, f }) => (i && f ? [{ id: p.id, name: p.name, role: p.role, y: f, x: i, cls: 'e-' + (p.engagement || 'none') }] : []));
   if (!list.length) return <p className="empty">Add stakeholders to see the summary.</p>;
@@ -39,11 +42,6 @@ function Summary({ list }: { list: Stakeholder[] }) {
   const rows = [...rated].sort((a, b) => (order[a.f || 'Low'] - order[b.f || 'Low']) || (order[a.i || 'Low'] - order[b.i || 'Low']) || a.p.name.localeCompare(b.p.name));
   return (
     <div className="sh-sum">
-      {profile?.is_admin && <section className="rp-embed" aria-label="Risk profiles">
-        <h3>Risk profiles</h3>
-        <RiskProfiles survey="stakeholder" emails={list.flatMap(p => p.email || [])} />
-      </section>}
-
       <section className="card">
         <h3>Interest and influence</h3>
         <p className="mut small">{placed.length} of {list.length} stakeholders placed. Unscored stakeholders are left off the grid.</p>

@@ -53,7 +53,7 @@ export function AdminPanel() {
         {tab === 'questions' && <QuestionBank />}
         {tab === 'survey' && <SurveyBank />}
         {tab === 'risk' && <>
-          <p className="card small">Stakeholder Survey risk profiles are now on the survey itself: open a Stakeholder Survey and choose Summary.</p>
+          <p className="card small">Stakeholder Survey risk profiles are now on the survey itself: open a Stakeholder Survey and choose Risk.</p>
           <h4>{SURVEY_LABEL.change_impact}</h4>
           <RiskProfiles survey="change_impact" />
         </>}

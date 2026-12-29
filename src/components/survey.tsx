@@ -14,12 +14,14 @@ export interface PersonProps<P extends SurveyPerson> {
 }
 
 /** One open survey: its people, autosave, completing an interview, and the frame around it. */
-export function SurveyPage<S extends { id: string; name: string }, P extends SurveyPerson>({ initial, listKey, kind, label, noun, tabLabel, save: store, intro, Card, Summary, onClose }: {
+export function SurveyPage<S extends { id: string; name: string }, P extends SurveyPerson>({ initial, listKey, kind, label, noun, tabLabel, save: store, intro, Card, Summary, Risk, onClose }: {
   initial: S; listKey: keyof S; kind: SurveyKind; label: string;
   /** What a person in the list is called, e.g. "stakeholder"; `tabLabel` names the list. */
   noun: string; tabLabel: string;
   save: (s: S) => Promise<unknown>; intro: (list: P[]) => string;
-  Card: (props: PersonProps<P>) => JSX.Element; Summary: (props: { list: P[] }) => JSX.Element; onClose: () => void;
+  Card: (props: PersonProps<P>) => JSX.Element; Summary: (props: { list: P[] }) => JSX.Element;
+  /** Adds a Risk tab, for admins only. */
+  Risk?: (props: { list: P[] }) => JSX.Element; onClose: () => void;
 }) {
   const { toast, profile } = useApp();
   const people = (x: S) => x[listKey] as unknown as P[];
@@ -30,7 +32,7 @@ export function SurveyPage<S extends { id: string; name: string }, P extends Sur
   useEffect(() => { if (profile?.is_admin) backend.listEmployees().then(setEmployees).catch(() => {}); }, [profile?.is_admin]);
   const [first] = useState<P | null>(() => (people(initial).length ? null : blank()));
   const [s, setS] = useState<S>(first ? withPeople(initial, [first]) : initial);
-  const [view, setView] = useState<'people' | 'summary'>('people');
+  const [view, setView] = useState<'people' | 'summary' | 'risk'>('people');
   const [saved, setSaved] = useState<SaveState>('saved');
   const [openId, setOpenId] = useState<string | null>(first?.id || null);
   const [del, setDel] = useState<P | null>(null);
@@ -68,7 +70,8 @@ export function SurveyPage<S extends { id: string; name: string }, P extends Sur
   };
 
   const list = people(s);
-  const views = [['people', tabLabel], ['summary', 'Summary']] as const;
+  const showRisk = !!Risk && !!profile?.is_admin;
+  const views: [typeof view, string][] = [['people', tabLabel], ['summary', 'Summary'], ...(showRisk ? [['risk', 'Risk'] as [typeof view, string]] : [])];
   return (
     <div className="assess">
       <header className="a-head">
@@ -80,7 +83,7 @@ export function SurveyPage<S extends { id: string; name: string }, P extends Sur
       </header>
       <nav className="seg sh-seg">
         {views.map(([v, l]) => <button key={v} className={view === v ? 'on' : ''} onClick={() => { setView(v); tap(); }}>{l}</button>)}
-        <i className="seg-ind" style={{ width: 'calc((100% - 8px)/2)', transform: `translateX(${views.findIndex(x => x[0] === view) * 100}%)` }} />
+        <i className="seg-ind" style={{ width: `calc((100% - 8px)/${views.length})`, transform: `translateX(${views.findIndex(x => x[0] === view) * 100}%)` }} />
       </nav>
       <div className="a-body pad">
         {view === 'people' ? <>
@@ -91,7 +94,7 @@ export function SurveyPage<S extends { id: string; name: string }, P extends Sur
               set={x => patch(p.id, x)} onDelete={() => setDel(p)} />
           ))}
           <button className="btn wide" onClick={add}>+ Add {noun}</button>
-        </> : <Summary list={list} />}
+        </> : view === 'risk' && Risk && showRisk ? <Risk list={list} /> : <Summary list={list} />}
       </div>
       <Sheet open={!!del} onClose={() => setDel(null)} title={`Remove ${del?.name || `this ${noun}`}?`}>
         <p className="mut">Their scores and interview notes are removed from this survey.</p>
