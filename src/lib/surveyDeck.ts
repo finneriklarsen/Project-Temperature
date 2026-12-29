@@ -7,11 +7,11 @@ import type { Scoring } from './bank';
 import { average, bankOf, isScored, ownView, readinessResult, readyApproach, readyLevel, rulesOf, scoredSections, type Participant } from './readiness';
 import { LEVELS, gaugeScore, groupPlace, groupTitle, riskSummary, scoreLevel, type RiskLevel } from './riskSummary';
 import { ENGAGEMENT, SURVEY_LABEL, influenceBand, interest, strategy, type Band, type Stakeholder, type SurveyKind, type SurveyPerson, type SurveyQuestion } from './stakeholder';
-import { C, FONT, ON, SLATE, TINT, W, clip, createDeck, fs, gaugePng, plural, textHeight } from './pptxKit';
+import { AMBER_TEXT, C, FONT, ON, ON_SLATE, SLATE, TINT, W, clip, createDeck, fs, gaugePng, plural, textHeight } from './pptxKit';
 
 type Done = RiskProfile & { level: RiskLevel };
 const RAG: Record<RiskLevel, Rag> = { High: 'R', Medium: 'A', Low: 'G' };
-const TEXT: Record<RiskLevel, string> = { High: C.R, Medium: 'B47A00', Low: C.G };
+const TEXT: Record<RiskLevel, string> = { High: C.R, Medium: AMBER_TEXT, Low: C.G };
 const REVIEW: Record<RiskLevel, string> = { High: 'Weekly', Medium: 'Every 2 weeks', Low: 'Monthly' };
 const SPREAD = { Most: 'Most of the group', 'About half': 'About half of the group', 'A few': 'A few in the group' };
 /** With fewer people than this, counts could point to someone, so they are left out. */
@@ -96,7 +96,7 @@ export async function exportSurveyPptx(kind: SurveyKind, name: string, people: S
       s.addShape(pptx.ShapeType.roundRect, { x, y, w: cw, h: 2.75, rectRadius: 0.12, fill: { color: SLATE.card }, line: { color: i ? SLATE.line : 'FFFFFF' } });
       s.addImage({ data: await gaugePng(c.score), x: x + (cw - gw) / 2, y: top, w: gw, h: gh });
       s.addText(c.score.toFixed(1), { x, y: y + 1.2, w: cw, h: 0.42, fontFace: FONT, fontSize: fs(22), bold: true, color: 'FFFFFF', align: 'center', margin: 0 });
-      s.addText([{ text: '● ', options: { color: C[RAG[level]] } }, { text: `${level} risk`, options: { color: SLATE.mut } }], { x, y: y + 1.6, w: cw, h: 0.3, fontFace: FONT, fontSize: fs(11), align: 'center', margin: 0 });
+      s.addText([{ text: '● ', options: { color: ON_SLATE[RAG[level]] } }, { text: `${level} risk`, options: { color: SLATE.mut } }], { x, y: y + 1.6, w: cw, h: 0.3, fontFace: FONT, fontSize: fs(11), align: 'center', margin: 0 });
       s.addText(c.label, { x: x + 0.06, y: y + 1.9, w: cw - 0.12, h: 0.5, fontFace: FONT, fontSize: fs(cw < 2 ? 11.5 : 15), bold: true, color: 'FFFFFF', align: 'center', valign: 'middle', margin: 0 });
       s.addText(c.note, { x, y: y + 2.42, w: cw, h: 0.26, fontFace: FONT, fontSize: fs(9.5), color: SLATE.mut, align: 'center', margin: 0 });
     }
@@ -127,7 +127,7 @@ export async function exportSurveyPptx(kind: SurveyKind, name: string, people: S
       if (w) s.addShape(pptx.ShapeType.rect, { x, y: 5.55, w, h: 0.32, fill: { color: C[RAG[l]] }, line: { color: C[RAG[l]] } });
       x += w;
       s.addShape(pptx.ShapeType.roundRect, { x: cx, y: 6.0, w: 1.6, h: 0.9, rectRadius: 0.12, fill: { color: C.card }, line: { color: C.line } });
-      s.addText(String(cnt[l]), { x: cx + 0.15, y: 6.05, w: 1.3, h: 0.5, fontFace: FONT, fontSize: fs(24), bold: true, color: C[RAG[l]] });
+      s.addText(String(cnt[l]), { x: cx + 0.15, y: 6.05, w: 1.3, h: 0.5, fontFace: FONT, fontSize: fs(24), bold: true, color: TEXT[l] });
       s.addText(l, { x: cx + 0.15, y: 6.52, w: 1.3, h: 0.3, fontFace: FONT, fontSize: fs(11), color: C.mut });
     });
   }

@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import { AREAS, DOMAINS, PHASES, PHASE_COL, RAG_NAME, ROW_ORDER, SCORE_RAG, areaLabel, progress, ragCounts, status, type Bank, type Scoring } from './bank';
 import { toAction } from './actions';
-import { C, FONT, ON, SLATE, TINT, W, clip, createDeck, fs, gaugePng, plural, textHeight } from './pptxKit';
+import { AMBER_TEXT, C, FONT, ON, ON_SLATE, SLATE, TINT, W, clip, createDeck, fs, gaugePng, plural, textHeight } from './pptxKit';
 import { svgToPng, Wheel } from '../components/Wheel';
 import type { AiRecs, Deliverable, Questionnaire, Rag, Score } from './types';
 
@@ -32,7 +32,7 @@ async function wheelPng(phase: string, groups: Deliverable[], answers: Record<st
   try {
     flushSync(() => root.render(<Wheel phase={phase} groups={groups} answers={answers} scoring={scoring} accent="" />));
     const svg = host.querySelector('svg');
-    return svg ? b64(await svgToPng(svg, 1400)) : null;
+    return svg ? b64(await svgToPng(svg, 1400, { '--r': '#' + C.R, '--a': '#' + C.A, '--g': '#' + C.G })) : null;
   } finally { root.unmount(); host.remove(); }
 }
 
@@ -54,7 +54,7 @@ export async function exportPptx(q: Questionnaire, groups: Deliverable[], bank: 
     ([['G', cnt.G], ['A', cnt.A], ['R', cnt.R], ['N', cnt.N]] as [Rag | 'N', number][]).forEach(([k, n], i) => {
       const cx = x + i * 1.75;
       s.addShape(pptx.ShapeType.roundRect, { x: cx, y, w: 1.6, h: 0.9, rectRadius: 0.12, fill: { color: dark ? '1A3B37' : C.card }, line: { color: dark ? '24504A' : C.line } });
-      s.addText(String(n), { x: cx + 0.15, y: y + 0.05, w: 1.3, h: 0.5, fontFace: FONT, fontSize: fs(24), bold: true, color: k === 'N' ? (dark ? 'FFFFFF' : C.ink) : C[k] });
+      s.addText(String(n), { x: cx + 0.15, y: y + 0.05, w: 1.3, h: 0.5, fontFace: FONT, fontSize: fs(24), bold: true, color: k === 'N' ? (dark ? 'FFFFFF' : C.ink) : k === 'A' ? AMBER_TEXT : C[k] });
       s.addText(k === 'N' ? 'Unscored' : RAG_NAME[k], { x: cx + 0.15, y: y + 0.52, w: 1.3, h: 0.3, fontFace: FONT, fontSize: fs(11), color: dark ? C.sand : C.mut });
     });
   };
@@ -71,7 +71,7 @@ export async function exportPptx(q: Questionnaire, groups: Deliverable[], bank: 
       s.addShape(pptx.ShapeType.roundRect, { x, y, w: cw, h: 2.75, rectRadius: 0.15, fill: { color: SLATE.card }, line: { color: SLATE.line } });
       s.addImage({ data: await gaugePng(score), x: x + 0.4, y: y + 0.22, w: cw - 0.8, h: (cw - 0.8) * 310 / 600 });
       s.addText(score == null ? '–' : score.toFixed(1), { x, y: y + 1.12, w: cw, h: 0.5, fontFace: FONT, fontSize: fs(24), bold: true, color: 'FFFFFF', align: 'center', margin: 0 });
-      s.addText(rag ? [{ text: '● ', options: { color: C[rag] } }, { text: RAG_NAME[rag], options: { color: SLATE.mut } }] : [{ text: 'Not scored', options: { color: SLATE.mut } }],
+      s.addText(rag ? [{ text: '● ', options: { color: ON_SLATE[rag] } }, { text: RAG_NAME[rag], options: { color: SLATE.mut } }] : [{ text: 'Not scored', options: { color: SLATE.mut } }],
         { x, y: y + 1.62, w: cw, h: 0.32, fontFace: FONT, fontSize: fs(12), align: 'center', margin: 0 });
       s.addText(areaLabel(ar), { x: x + 0.1, y: y + 2.0, w: cw - 0.2, h: 0.4, fontFace: FONT, fontSize: fs(15), bold: true, color: 'FFFFFF', align: 'center', margin: 0, fit: 'shrink' });
       s.addText(v.length ? `${v.length} questions answered` : 'No questions answered', { x, y: y + 2.38, w: cw, h: 0.28, fontFace: FONT, fontSize: fs(10), color: SLATE.mut, align: 'center', margin: 0 });
@@ -124,7 +124,7 @@ export async function exportPptx(q: Questionnaire, groups: Deliverable[], bank: 
         const gs = groups.filter(g => g.ar === a && g.ph === p), c = ragCounts(gs, A, sc);
         if (!gs.length) return { text: '–', options: { color: C.mut, align: 'center' as const, fill: { color: C.card } } };
         const worst: Rag | 'N' = c.R ? 'R' : c.A ? 'A' : c.G ? 'G' : 'N';
-        const parts = (['G', 'A', 'R'] as Rag[]).filter(k => c[k]).map(k => ({ text: `${c[k]} ${RAG_NAME[k]}  `, options: { color: C[k], bold: true } }));
+        const parts = (['G', 'A', 'R'] as Rag[]).filter(k => c[k]).map(k => ({ text: `${c[k]} ${RAG_NAME[k]}  `, options: { color: k === 'A' ? AMBER_TEXT : C[k], bold: true } }));
         if (c.N) parts.push({ text: `${c.N} unscored`, options: { color: C.mut, bold: false } });
         return { text: parts as any, options: { align: 'center' as const, fill: { color: TINT[worst] } } };
       }),
@@ -166,7 +166,7 @@ export async function exportPptx(q: Questionnaire, groups: Deliverable[], bank: 
         lines.push({ text: areaLabel(a), options: { bold: true, color: C.ink, breakLine: true, paraSpaceBefore: lines.length ? 10 : 0 } });
         lines.push({ text: `${c.G} Green · ${c.A} Amber · ${c.R} Red${c.N ? ` · ${c.N} unscored` : ''}`, options: { color: C.mut, breakLine: true } });
         gs.filter(g => st(g) === 'R' || st(g) === 'A').forEach(g =>
-          lines.push({ text: `${st(g) === 'R' ? 'Red' : 'Amber'}: ${g.d}`, options: { color: st(g) === 'R' ? C.R : 'B47A00', breakLine: true, bullet: { indent: 12 } } }));
+          lines.push({ text: `${st(g) === 'R' ? 'Red' : 'Amber'}: ${g.d}`, options: { color: st(g) === 'R' ? C.R : AMBER_TEXT, breakLine: true, bullet: { indent: 12 } } }));
       }
       w2.addText(lines, { x: 6.6, y: 1.45, w: 6.1, h: 5.3, fontFace: FONT, fontSize: fs(12), valign: 'top', fit: 'shrink' });
     }
@@ -199,7 +199,7 @@ export async function exportPptx(q: Questionnaire, groups: Deliverable[], bank: 
       const open = g.qs.filter(id => !A[id]);
       const rec = aiBy.get(g.k);
       const found: { text: string; options: any }[] = weak.map(id => ({ text: `${RAG_NAME[SCORE_RAG[A[id] as Score]]} (${A[id]}): ${clip(bank.byId.get(id)?.q || '', 400)}`,
-        options: { breakLine: true, bullet: { indent: 10 }, color: A[id] === 1 ? C.R : 'B47A00' } }));
+        options: { breakLine: true, bullet: { indent: 10 }, color: A[id] === 1 ? C.R : AMBER_TEXT } }));
       if (rec?.finding) found.unshift({ text: rec.finding, options: { breakLine: true, color: C.ink, bold: true } });
       const remark = q.remarks[g.k]?.trim();
       if (remark) found.push({ text: `Reviewer note: ${clip(remark, 300)}`, options: { breakLine: true, bullet: { indent: 10 }, color: C.mut } });

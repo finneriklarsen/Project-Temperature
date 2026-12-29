@@ -112,12 +112,12 @@ function fontFaces() {
   return faces;
 }
 
-export async function svgToPng(svg: SVGSVGElement, size = 1800): Promise<ArrayBuffer> {
+export async function svgToPng(svg: SVGSVGElement, size = 1800, colors: Record<string, string> = {}): Promise<ArrayBuffer> {
   const clone = svg.cloneNode(true) as SVGSVGElement;
   const cs = getComputedStyle(document.documentElement);
   clone.querySelectorAll('circle').forEach(c => {
     const f = (c as SVGElement).style.fill; const m = f.match(/var\((--\w+)\)/);
-    if (m) (c as SVGElement).style.fill = cs.getPropertyValue(m[1]).trim();
+    if (m) (c as SVGElement).style.fill = colors[m[1]] || cs.getPropertyValue(m[1]).trim();
     (c as SVGElement).style.animation = 'none'; (c as SVGElement).style.opacity = '1';
   });
   clone.querySelectorAll('.wseg').forEach(s => { (s as SVGElement).style.animation = 'none'; });

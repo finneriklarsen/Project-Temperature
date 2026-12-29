@@ -4,9 +4,14 @@ import type { Rag } from './types';
 
 export const C = {
   dark: '12302D', teal: '0F766E', soft: 'A8DAD3', sand: 'E8DCC6', bg: 'F7F3EC', card: 'FFFDF9', ink: '1F2A29', mut: '6E6A60',
-  line: 'E6DED0', none: 'EFE8DC', phase: '4F46E5', R: 'D93025', A: 'F5A300', G: '2E9E4F',
+  line: 'E6DED0', none: 'EFE8DC', phase: '3D5A6B',
+  // Subdued on slides, where they fill large areas: brick, ochre and sage instead of the app's bright red, amber and green.
+  R: 'A8564E', A: 'DDB871', G: '557F66',
 };
-export const TINT: Record<Rag | 'N', string> = { R: 'FBE3E1', A: 'FEF0D2', G: 'E3F2E7', N: 'FFFDF9' };
+/** The same three for small dots on the slate title slide, and amber dark enough for text. */
+export const ON_SLATE: Record<Rag, string> = { R: 'DE978F', A: 'E6CA92', G: '9CC7AB' };
+export const AMBER_TEXT = '86621F';
+export const TINT: Record<Rag | 'N', string> = { R: 'F3E2DF', A: 'F7EDD7', G: 'E3ECE5', N: 'FFFDF9' };
 export const ON: Record<Rag, string> = { R: 'FFFFFF', A: '1F2A29', G: 'FFFFFF' };
 export const FONT = 'Comic Sans MS';
 // Comic Sans runs wide, so every size is scaled down to keep text inside its box.
@@ -17,13 +22,13 @@ export const W = 13.333;
 export const BARS: [string, boolean][] = [['398886', true], ['A3DCE9', false], ['50AA32', true], ['50AA32', false], ['50AA32', true], ['91B338', false], ['F66660', true]];
 export const SLATE = { bg: '3D5A6B', card: '47667A', line: '5A7A8E', text: 'F4F2EE', mut: 'C9D6DC' };
 
-/** Red-to-green semicircle gauge with a short pointer, as a PNG (base64), matching the app's overall-status gauges. */
+/** Red-to-green semicircle gauge with a short pointer, as a PNG (base64), shaped like the app's overall-status gauges, in the slides' softer colors. */
 export async function gaugePng(value: number | null, needle = '#FFFFFF') {
   const t = value == null ? null : (Math.min(5, Math.max(1, value)) - 1) / 4;
   const ang = t == null ? 0 : Math.PI * (1 - t), cx = 60, cy = 58, r = 44;
   const at = (rad: number, off = 0) => `${(cx + rad * Math.cos(ang + off)).toFixed(2)} ${(cy - rad * Math.sin(ang + off)).toFixed(2)}`;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 62" width="600" height="310"><defs><linearGradient id="g" x1="0" x2="1">`
-    + `<stop offset="0" stop-color="#D93025"/><stop offset=".3" stop-color="#F28C28"/><stop offset=".5" stop-color="#F5D547"/><stop offset=".72" stop-color="#B5D33D"/><stop offset="1" stop-color="#2E9E4F"/></linearGradient></defs>`
+    + `<stop offset="0" stop-color="#B8635A"/><stop offset=".3" stop-color="#D39A6A"/><stop offset=".5" stop-color="#E3CB86"/><stop offset=".72" stop-color="#B3BF85"/><stop offset="1" stop-color="#6A9A7C"/></linearGradient></defs>`
     + `<path d="M${cx - r} ${cy}A${r} ${r} 0 0 1 ${cx + r} ${cy}" fill="none" stroke="${t == null ? '#5A7A8E' : 'url(#g)'}" stroke-width="14"/>`
     + (t == null ? '' : `<path d="M${at(35)}L${at(22, 0.17)}L${at(22, -0.17)}Z" fill="${needle}"/>`) + `</svg>`;
   const img = new Image();
