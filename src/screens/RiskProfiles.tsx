@@ -2,12 +2,11 @@ import { useEffect, useState } from 'react';
 import { backend } from '../backend';
 import { Gauge } from '../components/AreaGauges';
 import { RiskGauges } from '../components/RiskGauges';
-import { SurveySwitch } from '../components/survey';
 import { Sheet, fmtDate } from '../components/ui';
 import { LEVELS, gaugeScore, riskSummary, type RiskSummary } from '../lib/riskSummary';
 import { SURVEY_LABEL, type SurveyKind } from '../lib/stakeholder';
 import { useApp } from '../lib/store';
-import type { RiskGroup, RiskProfile } from '../lib/types';
+import type { Employee, RiskGroup, RiskProfile } from '../lib/types';
 
 const BANDS = ['High', 'Medium', 'Low'] as const;
 type Filter = typeof BANDS[number] | 'waiting';
@@ -15,18 +14,22 @@ const place = (g: RiskGroup) => [g.region, g.sub_region].filter(Boolean).join(',
 const title = (g: RiskGroup) => [g.team, g.department].filter(Boolean).join(', ') || place(g);
 const SPREAD = { Most: 'Most of the group', 'About half': 'About half of the group', 'A few': 'A few in the group' };
 
-/** Anonymous AI risk profiles, one per survey and Team + Department + Region + Sub region. Rendered inside the admin panel only. */
-export function RiskProfiles() {
+const groupKey = (g: RiskGroup) => JSON.stringify([g.team, g.department, g.region, g.sub_region]);
+
+/** Anonymous AI risk profiles of one survey kind, one per Team + Department + Region + Sub region. Render for admins only.
+ *  With `emails` (the people in one open survey) it starts with their groups and can switch to every group. */
+export function RiskProfiles({ survey, emails }: { survey: SurveyKind; emails?: string[] }) {
   const { toast } = useApp();
   const [all, setAll] = useState<RiskProfile[] | null>(null);
-  const [survey, setSurvey] = useState<SurveyKind>('stakeholder');
+  const [employees, setEmployees] = useState<Employee[]>([]);
+  const [everyone, setEveryone] = useState(!emails);
   const [failed, setFailed] = useState('');
   const [filter, setFilter] = useState<Filter | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [busy, setBusy] = useState('');
   const [del, setDel] = useState<RiskProfile | null>(null);
 
-  const load = () => backend.listRiskProfiles().then(l => { setAll(l); setFailed(''); }).catch(e => setFailed(e.message));
+  const load = () => Promise.all([backend.listRiskProfiles(), emails ? backend.listEmployees() : []]).then(([l, e]) => { setEmployees(e); setAll(l); setFailed(''); }).catch(e => setFailed(e.message));
   useEffect(() => { load(); }, []);
   const rewrite = async (r: RiskProfile) => {
     setBusy(r.id);
@@ -35,7 +38,9 @@ export function RiskProfiles() {
 
   if (failed) return <p className="empty">Could not load risk profiles: {failed}<br /><button className="link" onClick={load}>Try again</button></p>;
   if (!all) return <div>{[0, 1].map(i => <div key={i} className="card skel" />)}</div>;
-  const list = all.filter(r => r.survey === survey);
+  const here = new Set((emails || []).map(e => e.trim().toLowerCase()));
+  const mine = new Set(employees.filter(e => here.has(e.email.toLowerCase())).map(groupKey));
+  const list = all.filter(r => r.survey === survey && (everyone || mine.has(groupKey(r))));
   const kind = (r: RiskProfile): Filter => r.level || 'waiting';
   const order = (r: RiskProfile) => (r.level ? BANDS.indexOf(r.level) : 3);
   const shown = list.filter(r => !filter || kind(r) === filter).sort((a, b) => order(a) - order(b) || b.responses - a.responses || title(a).localeCompare(title(b)));
@@ -44,9 +49,10 @@ export function RiskProfiles() {
 
   return (
     <>
-      <SurveySwitch kind={survey} set={k => { setSurvey(k); setFilter(null); setOpen(null); }} />
+      {emails && <div className="seg small rp-scope">{([[false, 'Groups in this survey'], [true, 'All groups']] as const).map(([v, l]) =>
+        <button key={l} className={everyone === v ? 'on' : ''} aria-pressed={everyone === v} onClick={() => { setEveryone(v); setFilter(null); setOpen(null); }}>{l}</button>)}</div>}
       <p className="mut small">Risk to the project, written by AI from completed {SURVEY_LABEL[survey]} interviews. Results are anonymous: they are grouped by team, department, region and sub region, and a group stays hidden until enough people have answered.</p>
-      {!list.length && <p className="empty">No results yet. They appear here when interviews in a {SURVEY_LABEL[survey]} are completed for people in the Employees list.</p>}
+      {!list.length && <p className="empty">{everyone ? 'No results yet.' : 'No results yet for the groups in this survey.'} They appear here when interviews in a {SURVEY_LABEL[survey]} are completed for people in the Employees list.</p>}
       {summary && <Overall s={summary} />}
       {list.length > 0 && <h4>Risk per group</h4>}
       {list.length > 0 && <div className="chips rp-chips">

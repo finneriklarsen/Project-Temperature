@@ -52,7 +52,11 @@ export function AdminPanel() {
         {tab === 'live' && <LiveSettings />}
         {tab === 'questions' && <QuestionBank />}
         {tab === 'survey' && <SurveyBank />}
-        {tab === 'risk' && <RiskProfiles />}
+        {tab === 'risk' && <>
+          <p className="card small">Stakeholder Survey risk profiles are now on the survey itself: open a Stakeholder Survey and choose Summary.</p>
+          <h4>{SURVEY_LABEL.change_impact}</h4>
+          <RiskProfiles survey="change_impact" />
+        </>}
         {tab === 'users' && <Users />}
         {tab === 'activity' && <Activity />}
       </div>

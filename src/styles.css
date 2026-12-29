@@ -592,18 +592,19 @@ input[type=color]::-webkit-color-swatch-wrapper{padding:0}input[type=color]::-we
 @media (min-width:1200px){.emp-table{display:block}.emp-cards{display:none}}
 @media (max-width:640px){.emp-search select{flex:1 1 140px}}
 
-/* AI risk profiles (admin panel) and completing an interview */
+/* AI risk profiles (admin panel, Stakeholder Survey summary) and completing an interview */
 .rp-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;width:100%;padding:0;border:0;background:none;text-align:left}
 .rp-head:disabled{cursor:default}
 .rp-chips{margin:12px 0}
+.rp-embed{margin-bottom:24px}.rp-scope{margin:10px 0 12px!important}
 .rp-all>.row-b{align-items:center}.rp-all .ag-dial{flex:none;text-align:center}.rp-title{flex:1 1 180px}
 .rp-dial{flex:none;display:grid;justify-items:center;gap:4px;width:92px}
 .rp-gauges{grid-template-columns:repeat(3,minmax(0,1fr));margin:0 0 6px}
 .rp-gauges .ag-card{box-shadow:none;background:var(--bg)}.rp-gauges .ag-dial{width:min(120px,100%)}
-.admin-body .rp-gauges .ag-card h4{margin:4px 0 0;font-size:14px;line-height:1.25;color:var(--ink)}
+:is(.admin-body,.rp-embed) .rp-gauges .ag-card h4{margin:4px 0 0;font-size:14px;line-height:1.25;color:var(--ink)}
 .rp-body .rp-gauges{margin-top:14px}
 @media (max-width:640px){.rp-gauges{grid-template-columns:repeat(2,minmax(0,1fr))}.rp-all>.row-b{flex-wrap:wrap}.rp-all>.row-b .ag-dial{width:104px}}
-.rp-all{margin-top:14px;padding:18px}.rp-all h3{font-size:19px;margin-bottom:4px}.admin-body .rp-all h4{margin:18px 0 6px}
+.rp-all{margin-top:14px;padding:18px}.rp-all h3{font-size:19px;margin-bottom:4px}:is(.admin-body,.rp-embed) .rp-all h4{margin:18px 0 6px}
 .sh-pill.big{font-size:15px;padding:6px 14px}
 .rp-bar{display:flex;gap:2px;height:10px;margin-top:14px;border-radius:9px;overflow:hidden}
 .rp-bar .High,.rp-key.High{background:var(--r)}.rp-bar .Medium,.rp-key.Medium{background:var(--a)}.rp-bar .Low,.rp-key.Low{background:var(--g)}
@@ -614,7 +615,7 @@ input[type=color]::-webkit-color-swatch-wrapper{padding:0}input[type=color]::-we
 .rp-first{margin:0;padding-left:20px;display:grid;gap:8px;font-size:14.5px}
 .rp-sum{margin-top:8px;font-size:15px}
 .rp-body ul{margin:0;padding-left:20px;display:grid;gap:8px;font-size:14.5px}.rp-body p{font-size:14.5px}
-.admin-body .rp-body h4{margin:16px 0 8px}
+:is(.admin-body,.rp-embed) .rp-body h4{margin:16px 0 8px}
 .rp-risk{padding:10px 0;border-top:1px solid var(--line)}
 .rp-foot{align-items:center;margin-top:12px}
 .rp-meta{margin-top:8px}

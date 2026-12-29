@@ -4,6 +4,8 @@ import {
   ENGAGEMENT, FACTORS, LEVELS, influenceBand, interest, missingToComplete, scored, strategy,
   type Band, type Stakeholder, type StakeholderSurvey as Survey,
 } from '../lib/stakeholder';
+import { useApp } from '../lib/store';
+import { RiskProfiles } from './RiskProfiles';
 
 const BANDS: Band[] = ['High', 'Medium', 'Low'];
 
@@ -27,8 +29,9 @@ function StakeholderCard(props: PersonProps<Stakeholder>) {
     </>} />;
 }
 
-/** Interest × Influence grid, the engagement spread and a table of every stakeholder. */
+/** Risk profiles (admins only), Interest × Influence grid, the engagement spread and a table of every stakeholder. */
 function Summary({ list }: { list: Stakeholder[] }) {
+  const { profile } = useApp();
   const rated = list.map(p => ({ p, i: interest(p)?.band || null, f: influenceBand(p.influence) }));
   const placed = rated.flatMap(({ p, i, f }) => (i && f ? [{ id: p.id, name: p.name, role: p.role, y: f, x: i, cls: 'e-' + (p.engagement || 'none') }] : []));
   if (!list.length) return <p className="empty">Add stakeholders to see the summary.</p>;
@@ -36,6 +39,11 @@ function Summary({ list }: { list: Stakeholder[] }) {
   const rows = [...rated].sort((a, b) => (order[a.f || 'Low'] - order[b.f || 'Low']) || (order[a.i || 'Low'] - order[b.i || 'Low']) || a.p.name.localeCompare(b.p.name));
   return (
     <div className="sh-sum">
+      {profile?.is_admin && <section className="rp-embed" aria-label="Risk profiles">
+        <h3>Risk profiles</h3>
+        <RiskProfiles survey="stakeholder" emails={list.flatMap(p => p.email || [])} />
+      </section>}
+
       <section className="card">
         <h3>Interest and influence</h3>
         <p className="mut small">{placed.length} of {list.length} stakeholders placed. Unscored stakeholders are left off the grid.</p>
