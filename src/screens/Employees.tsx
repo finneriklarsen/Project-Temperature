@@ -4,7 +4,7 @@ import { Sheet } from '../components/ui';
 import { CSV_TEMPLATE, FIELDS, STATUSES, SURVEYS, blankEmployee, cleanEmployee, employeeProblem, readImport, type EmployeeField, type ImportResult } from '../lib/employees';
 import { saveFile } from '../lib/platform';
 import { useApp } from '../lib/store';
-import type { Employee, EmployeeStatus } from '../lib/types';
+import type { AssignedSurvey, Employee, EmployeeStatus } from '../lib/types';
 
 const PAGE = 25;
 const LIT: Record<EmployeeStatus, string> = { 'Not started': 'R', 'In progress': 'A', Completed: 'G' };
@@ -31,6 +31,7 @@ export function Employees() {
   const [search, setSearch] = useState('');
   const [dept, setDept] = useState('');
   const [region, setRegion] = useState('');
+  const [survey, setSurvey] = useState<AssignedSurvey | 'none' | ''>('');
   const [status, setStatus] = useState('');
   const [sort, setSort] = useState<{ k: SortKey; dir: 1 | -1 }>({ k: 'first_name', dir: 1 });
   const [page, setPage] = useState(0);
@@ -41,17 +42,23 @@ export function Employees() {
 
   const load = () => backend.listEmployees().then(l => { setList(l); setFailed(''); }).catch(e => setFailed(e.message));
   useEffect(() => { load(); }, []);
-  useEffect(() => setPage(0), [search, dept, region, status, sort]);
+  useEffect(() => setPage(0), [search, dept, region, survey, status, sort]);
 
   const all = list || [];
   const options = (k: EmployeeField) => [...new Set(all.map(e => e[k]).filter(Boolean))].sort();
   const shown = useMemo(() => {
     const words = search.toLowerCase().split(/\s+/).filter(Boolean);
+    // With a survey and a status chosen, the status must be that survey's own.
+    const matches = (e: Employee) => {
+      if (survey === 'none') return !Object.keys(e.surveys).length;
+      const has = survey ? [e.surveys[survey]] : Object.values(e.surveys);
+      return status ? has.includes(status as EmployeeStatus) : !survey || !!has[0];
+    };
     return all
-      .filter(e => (!dept || e.department === dept) && (!region || e.region === region) && (!status || Object.values(e.surveys).includes(status as EmployeeStatus)))
+      .filter(e => (!dept || e.department === dept) && (!region || e.region === region) && matches(e))
       .filter(e => { const hay = [...FIELDS.map(([k]) => e[k]), ...SURVEYS.flatMap(([k, , full]) => e.surveys[k] ? [full, e.surveys[k]] : [])].join(' ').toLowerCase(); return words.every(w => hay.includes(w)); })
       .sort((a, b) => sort.dir * (sortText(a, sort.k).localeCompare(sortText(b, sort.k)) || nameOf(a).localeCompare(nameOf(b))));
-  }, [list, search, dept, region, status, sort]);
+  }, [list, search, dept, region, survey, status, sort]);
   const pages = Math.max(1, Math.ceil(shown.length / PAGE)), at = Math.min(page, pages - 1);
   const rows = shown.slice(at * PAGE, (at + 1) * PAGE);
 
@@ -76,7 +83,8 @@ export function Employees() {
         <input type="search" placeholder="Search name, email, team…" value={search} onChange={e => setSearch(e.target.value)} aria-label="Search employees" />
         <select value={dept} onChange={e => setDept(e.target.value)} aria-label="Department"><option value="">All departments</option>{options('department').map(o => <option key={o}>{o}</option>)}</select>
         <select value={region} onChange={e => setRegion(e.target.value)} aria-label="Region"><option value="">All regions</option>{options('region').map(o => <option key={o}>{o}</option>)}</select>
-        <select value={status} onChange={e => setStatus(e.target.value)} aria-label="Completion status"><option value="">All statuses</option>{STATUSES.map(o => <option key={o}>{o}</option>)}</select>
+        <select value={survey} onChange={e => { setSurvey(e.target.value as typeof survey); if (e.target.value === 'none') setStatus(''); }} aria-label="Survey assigned"><option value="">All surveys</option>{SURVEYS.map(([k, , full]) => <option key={k} value={k}>{full}</option>)}<option value="none">No survey assigned</option></select>
+        <select value={status} disabled={survey === 'none'} onChange={e => setStatus(e.target.value)} aria-label="Completion status"><option value="">All statuses</option>{STATUSES.map(o => <option key={o}>{o}</option>)}</select>
       </div>
 
       {failed && <p className="empty">Could not load employees: {failed}<br /><button className="link" onClick={load}>Try again</button></p>}
