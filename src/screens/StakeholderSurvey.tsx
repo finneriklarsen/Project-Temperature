@@ -4,13 +4,12 @@ import {
   ENGAGEMENT, FACTORS, LEVELS, influenceBand, interest, missingToComplete, scored, strategy,
   type Band, type Stakeholder, type StakeholderSurvey as Survey,
 } from '../lib/stakeholder';
-import { RiskProfiles } from './RiskProfiles';
 
 const BANDS: Band[] = ['High', 'Medium', 'Low'];
 
 export function StakeholderSurvey({ initial, onClose }: { initial: Survey; onClose: () => void }) {
   return <SurveyPage<Survey, Stakeholder> initial={initial} listKey="stakeholders" kind="stakeholder" label="Stakeholder Survey" noun="stakeholder" tabLabel="Stakeholders"
-    save={backend.saveStakeholderSurvey} Card={StakeholderCard} Summary={Summary} Risk={Risk} onClose={onClose}
+    save={backend.saveStakeholderSurvey} Card={StakeholderCard} Summary={Summary} onClose={onClose}
     intro={list => `Add each stakeholder you interview. Rate Impact, Accountability and Influence on a 9 / 5 / 1 scale; Interest is worked out from Impact × Accountability. ${list.length ? `${list.filter(scored).length} of ${list.length} fully scored.` : ''}`} />;
 }
 
@@ -26,11 +25,6 @@ function StakeholderCard(props: PersonProps<Stakeholder>) {
       <Calculated label="Interest" how="Calculated: Impact × Accountability. 81 or 45 = High; 25 or 9 = Medium; 5 or 1 = Low." score={it?.score} band={it?.band} hint="Rate Impact and Accountability" />
       <Choice label="Engagement" how="Where the stakeholder stands today." className="eng" value={p.engagement} set={v => set({ engagement: v })} options={ENGAGEMENT.map(e => ({ v: e, text: e, cls: 'e-' + e }))} />
     </>} />;
-}
-
-/** The anonymous risk profiles, starting with the groups of the people in this survey. */
-function Risk({ list }: { list: Stakeholder[] }) {
-  return <section className="rp-embed" aria-label="Risk profiles"><RiskProfiles survey="stakeholder" emails={list.flatMap(p => p.email || [])} /></section>;
 }
 
 /** Interest × Influence grid, the engagement spread and a table of every stakeholder. */

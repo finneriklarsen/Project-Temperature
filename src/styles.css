@@ -592,7 +592,7 @@ input[type=color]::-webkit-color-swatch-wrapper{padding:0}input[type=color]::-we
 @media (min-width:1200px){.emp-table{display:block}.emp-cards{display:none}}
 @media (max-width:640px){.emp-search select{flex:1 1 140px}}
 
-/* AI risk profiles (admin panel, Stakeholder Survey Risk tab) and completing an interview */
+/* AI risk profiles (admin panel, Temperature tab of the user surveys) and completing an interview */
 .rp-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;width:100%;padding:0;border:0;background:none;text-align:left}
 .rp-head:disabled{cursor:default}
 .rp-chips{margin:12px 0}
