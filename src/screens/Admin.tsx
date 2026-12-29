@@ -3,7 +3,6 @@ import { backend } from '../backend';
 import { SurveySwitch } from '../components/survey';
 import { Sheet, fmtDate } from '../components/ui';
 import { AREAS, PHASES, progress, selectGroups } from '../lib/bank';
-import { RiskProfiles } from './RiskProfiles';
 import { useApp } from '../lib/store';
 import type { AppConfig, Profile, Question, Questionnaire } from '../lib/types';
 import { SURVEY_LABEL, type SurveyKind, type SurveyQuestion } from '../lib/stakeholder';
@@ -34,13 +33,13 @@ export function AdminGate() {
   );
 }
 
-type Tab = 'live' | 'risk' | 'questions' | 'survey' | 'users' | 'activity';
+type Tab = 'live' | 'questions' | 'survey' | 'users' | 'activity';
 
 export function AdminPanel() {
   const { adminOpen, setAdminOpen, profile } = useApp();
   const [tab, setTab] = useState<Tab>('live');
   if (!adminOpen || !profile?.is_admin) return null;
-  const tabs: [Tab, string][] = [['live', 'Live settings'], ['questions', 'Question bank'], ['survey', 'Survey questions'], ['risk', 'Risk profiles'], ['users', 'Users'], ['activity', 'Activity']];
+  const tabs: [Tab, string][] = [['live', 'Live settings'], ['questions', 'Question bank'], ['survey', 'Survey questions'], ['users', 'Users'], ['activity', 'Activity']];
   return (
     <div className="admin">
       <header className="admin-h">
@@ -52,11 +51,6 @@ export function AdminPanel() {
         {tab === 'live' && <LiveSettings />}
         {tab === 'questions' && <QuestionBank />}
         {tab === 'survey' && <SurveyBank />}
-        {tab === 'risk' && <>
-          <p className="card small">Stakeholder Survey risk profiles are now on the survey itself: open a Stakeholder Survey and choose Temperature.</p>
-          <h4>{SURVEY_LABEL.change_impact}</h4>
-          <RiskProfiles survey="change_impact" />
-        </>}
         {tab === 'users' && <Users />}
         {tab === 'activity' && <Activity />}
       </div>

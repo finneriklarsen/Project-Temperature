@@ -58,7 +58,7 @@ export function SurveyPage<S extends { id: string; name: string }, P extends Sur
     if (!on) return;
     setOpenId(null);
     toast('Interview completed.', 'ok');
-    // If this fails, an admin can start it again from the Risk profiles page.
+    // If this fails, an admin can start it again from the Temperature tab.
     backend.submitInterview?.(kind, s.id, id).catch(e => { if (profile?.is_admin) toast(e.message, 'err'); });
   };
   const add = () => {

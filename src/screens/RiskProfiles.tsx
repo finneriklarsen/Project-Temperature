@@ -17,19 +17,19 @@ const SPREAD = { Most: 'Most of the group', 'About half': 'About half of the gro
 const groupKey = (g: RiskGroup) => JSON.stringify([g.team, g.department, g.region, g.sub_region]);
 
 /** Anonymous AI risk profiles of one survey kind, one per Team + Department + Region + Sub region. Render for admins only.
- *  With `emails` (the people in one open survey) it starts with their groups and can switch to every group. */
-export function RiskProfiles({ survey, emails }: { survey: SurveyKind; emails?: string[] }) {
+ *  `emails` are the people in the open survey: it starts with their groups and can switch to every group. */
+export function RiskProfiles({ survey, emails }: { survey: SurveyKind; emails: string[] }) {
   const { toast } = useApp();
   const [all, setAll] = useState<RiskProfile[] | null>(null);
   const [employees, setEmployees] = useState<Employee[]>([]);
-  const [everyone, setEveryone] = useState(!emails);
+  const [everyone, setEveryone] = useState(false);
   const [failed, setFailed] = useState('');
   const [filter, setFilter] = useState<Filter | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [busy, setBusy] = useState('');
   const [del, setDel] = useState<RiskProfile | null>(null);
 
-  const load = () => Promise.all([backend.listRiskProfiles(), emails ? backend.listEmployees() : []]).then(([l, e]) => { setEmployees(e); setAll(l); setFailed(''); }).catch(e => setFailed(e.message));
+  const load = () => Promise.all([backend.listRiskProfiles(), backend.listEmployees()]).then(([l, e]) => { setEmployees(e); setAll(l); setFailed(''); }).catch(e => setFailed(e.message));
   useEffect(() => { load(); }, []);
   const rewrite = async (r: RiskProfile) => {
     setBusy(r.id);
@@ -38,7 +38,7 @@ export function RiskProfiles({ survey, emails }: { survey: SurveyKind; emails?: 
 
   if (failed) return <p className="empty">Could not load risk profiles: {failed}<br /><button className="link" onClick={load}>Try again</button></p>;
   if (!all) return <div>{[0, 1].map(i => <div key={i} className="card skel" />)}</div>;
-  const here = new Set((emails || []).map(e => e.trim().toLowerCase()));
+  const here = new Set(emails.map(e => e.trim().toLowerCase()));
   const mine = new Set(employees.filter(e => here.has(e.email.toLowerCase())).map(groupKey));
   const list = all.filter(r => r.survey === survey && (everyone || mine.has(groupKey(r))));
   const kind = (r: RiskProfile): Filter => r.level || 'waiting';
@@ -49,8 +49,8 @@ export function RiskProfiles({ survey, emails }: { survey: SurveyKind; emails?: 
 
   return (
     <>
-      {emails && <div className="seg small rp-scope">{([[false, 'Groups in this survey'], [true, 'All groups']] as const).map(([v, l]) =>
-        <button key={l} className={everyone === v ? 'on' : ''} aria-pressed={everyone === v} onClick={() => { setEveryone(v); setFilter(null); setOpen(null); }}>{l}</button>)}</div>}
+      <div className="seg small rp-scope">{([[false, 'Groups in this survey'], [true, 'All groups']] as const).map(([v, l]) =>
+        <button key={l} className={everyone === v ? 'on' : ''} aria-pressed={everyone === v} onClick={() => { setEveryone(v); setFilter(null); setOpen(null); }}>{l}</button>)}</div>
       <p className="mut small">Risk to the project, written by AI from completed {SURVEY_LABEL[survey]} interviews. Results are anonymous: they are grouped by team, department, region and sub region, and a group stays hidden until enough people have answered.</p>
       {!list.length && <p className="empty">{everyone ? 'No results yet.' : 'No results yet for the groups in this survey.'} They appear here when interviews in a {SURVEY_LABEL[survey]} are completed for people in the Employees list.</p>}
       {summary && <Overall s={summary} />}

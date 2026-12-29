@@ -226,7 +226,7 @@ Deno.serve(async (req) => {
     out = res.parsed_output;
   } catch (e) {
     console.error('risk-profile:', String(e));
-    return json({ error: 'The AI service did not return a risk profile. An admin can try again from the Risk profiles page.' }, 502);
+    return json({ error: 'The AI service did not return a risk profile. An admin can try again from the Temperature tab.' }, 502);
   }
 
   const { error } = await save({
