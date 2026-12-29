@@ -57,6 +57,13 @@ export function selectGroups(bank: Bank, q: Pick<Questionnaire, 'survey_type' | 
   return bank.groups.filter(g => ph.has(g.ph) && dm.some(d => d.f(g)));
 }
 
+/** What the results cover: the questionnaire's scope, plus any deliverable already answered before the scope was narrowed in Setup.
+ *  The gauges, grid, wheel, observations and exports all use this, so they always agree. */
+export function resultGroups(bank: Bank, q: Pick<Questionnaire, 'survey_type' | 'phases' | 'domains' | 'answers'>): Deliverable[] {
+  const scope = new Set(selectGroups(bank, q).map(g => g.k));
+  return bank.groups.filter(g => scope.has(g.k) || g.qs.some(i => q.answers[i]));
+}
+
 export interface Scoring { greenMin: number; redMax: number }
 
 export function status(g: Deliverable, answers: Record<string, Score>, s: Scoring): Rag | null {

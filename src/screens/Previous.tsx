@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { backend } from '../backend';
 import { RagBar, Ring, Sheet, fmtDate } from '../components/ui';
-import { progress, ragCounts, selectGroups } from '../lib/bank';
+import { progress, ragCounts, resultGroups, selectGroups } from '../lib/bank';
 import { useApp } from '../lib/store';
 import { normName, uid, uniqueName } from '../backend/types';
 import { LockIcon } from './Assessment';
@@ -55,7 +55,7 @@ export function Previous({ open, refreshKey, openSurvey }: { open: (q: Questionn
             <div key={q.id} className="card qcard stagger" style={{ animationDelay: `${Math.min(i, 10) * 40}ms` }}>
               <button className="qmain" onClick={() => open(q, p.done ? 'results' : 'questions')}>
                 <Ring pct={p.pct} />
-                <div><b>{q.locked && <LockIcon />}{q.name}</b><small>{q.locked ? 'Locked · ' : ''}{TYPE_LABEL[q.survey_type]} · {p.done}/{p.total} answered · {fmtDate(q.updated_at)}</small><RagBar c={ragCounts(gs, q.answers, config.scoring)} /></div>
+                <div><b>{q.locked && <LockIcon />}{q.name}</b><small>{q.locked ? 'Locked · ' : ''}{TYPE_LABEL[q.survey_type]} · {p.done}/{p.total} answered · {fmtDate(q.updated_at)}</small><RagBar c={ragCounts(resultGroups(bank, q), q.answers, config.scoring)} /></div>
               </button>
               <button className="icon-btn" aria-label={`More for ${q.name}`} onClick={() => { setMenu(q); setRenaming(q.name); setConfirm(null); }}>⋯</button>
             </div>

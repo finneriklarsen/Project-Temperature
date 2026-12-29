@@ -5,7 +5,7 @@ import { svgToPng, Wheel, WheelKey } from '../components/Wheel';
 import { Ring, Sheet, fmtDate } from '../components/ui';
 import { Detail } from '../components/Detail';
 import type { Deliverable } from '../lib/types';
-import { AREAS, PHASES, RAG_NAME, areaLabel, progress, selectGroups, status, statusText } from '../lib/bank';
+import { AREAS, PHASES, RAG_NAME, areaLabel, progress, resultGroups, selectGroups, status, statusText } from '../lib/bank';
 import { exportXlsx } from '../lib/exportXlsx';
 import { saveFile, tap } from '../lib/platform';
 import { useApp } from '../lib/store';
@@ -46,7 +46,7 @@ export function Assessment({ initial, startStep = 'questions', views, onClose }:
     if (IS_PREVIEW) return toast('PowerPoint export works in the installed app and website. Downloads are blocked in this preview.');
     setDeckBusy(true);
     try {
-      const groupsNow = selectGroups(bank, cur);
+      const groupsNow = resultGroups(bank, cur);
       let recs: AiRecs | null = null;
       if (config.features.aiRecommendations && aiAvailable()) {
         try {
@@ -117,7 +117,7 @@ export function Assessment({ initial, startStep = 'questions', views, onClose }:
       <div className="a-body" key={step}>
         {step === 'setup' && <SetupStep q={q} update={update} ro={ro} next={() => setStep('questions')} />}
         {step === 'questions' && <Questions q={q} update={update} ro={ro} groups={groups} focus={focus} onDone={() => setStep('results')} />}
-        {step === 'results' && <Results q={q} groups={groups} views={views} onDeck={() => makeDeck(q)} deckBusy={deckBusy} onEdit={ro ? undefined : g => { setFocus(g); setStep('questions'); }} />}
+        {step === 'results' && <Results q={q} groups={resultGroups(bank, q)} views={views} onDeck={() => makeDeck(q)} deckBusy={deckBusy} onEdit={ro ? undefined : g => { setFocus(g); setStep('questions'); }} />}
       </div>
     </div>
   );
@@ -169,7 +169,7 @@ function Results({ q, groups, views, onEdit, onDeck, deckBusy }: { q: Questionna
       <div className="pad fade-up">
         <div className="tabs">{tabs.map(([v, l]) => <button key={v} className={view === v ? 'on' : ''} onClick={() => setView(v)}>{l}</button>)}</div>
         {view !== 'rag' && <Legend />}
-        {view === 'rag' && <><p className="mut small rag-note">Every area, phase and deliverable, arranged as in the workbook's RAG Status tab. Dashed tiles are outside this questionnaire's scope.</p><RagGrid bank={bank} answers={q.answers} scoring={sc} inScope={inScope} onPick={(g, label) => setPick({ g, label })} /></>}
+        {view === 'rag' && <><p className="mut small rag-note">Every area, phase and deliverable, arranged as in the workbook's RAG Status tab. Dashed tiles are outside this questionnaire's scope. Everything you have answered counts in the results.</p><RagGrid bank={bank} answers={q.answers} scoring={sc} inScope={inScope} onPick={(g, label) => setPick({ g, label })} /></>}
         {view === 'wheel' && (
           <>
             <div className="chips scroll-x">{phases.map(p => <button key={p} className={'tag' + (ph === p ? ' on' : '')} onClick={() => setPh(p)}>{p}</button>)}</div>
