@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { backend } from '../backend';
 import { Sheet } from '../components/ui';
 import { CSV_TEMPLATE, FIELDS, STATUSES, SURVEYS, blankEmployee, cleanEmployee, employeeProblem, readImport, type EmployeeField, type ImportResult } from '../lib/employees';
+import { exportEmployees } from '../lib/exportEmployees';
 import { saveFile } from '../lib/platform';
 import { useApp } from '../lib/store';
 import type { AssignedSurvey, Employee, EmployeeStatus } from '../lib/types';
@@ -67,6 +68,15 @@ export function Employees() {
     try { await f(); toast(msg, 'ok'); done(); await load(); } catch (e: any) { toast(e.message, 'err'); } finally { setBusy(false); }
   };
 
+  const exportStatus = async () => {
+    setBusy(true);
+    try {
+      const surveyName = survey === 'none' ? 'No survey assigned' : SURVEYS.find(([k]) => k === survey)?.[2];
+      await exportEmployees(shown, [['Search', search.trim() || 'None'], ['Department', dept || 'All departments'], ['Region', region || 'All regions'], ['Survey', surveyName || 'All surveys'], ['Status', status || 'All statuses']], all.length);
+      toast(`Exported ${shown.length} ${shown.length === 1 ? 'employee' : 'employees'}.`, 'ok');
+    } catch (e: any) { toast('Could not export: ' + e.message, 'err'); } finally { setBusy(false); }
+  };
+
   const actions = (e: Employee) => <>
     <button className="icon-btn" aria-label={`Edit ${nameOf(e)}`} onClick={() => setEdit(e)}><Icon d={EDIT} /></button>
     <button className="icon-btn t-r" aria-label={`Delete ${nameOf(e)}`} onClick={() => setRemove(e)}><Icon d={BIN} /></button>
@@ -78,6 +88,7 @@ export function Employees() {
       <div className="row">
         <button className="btn p" disabled={!list} onClick={() => setEdit(blankEmployee())}><Icon d="M12 5v14M5 12h14" />Add employee</button>
         <button className="btn" disabled={!list} onClick={() => setImporting(true)}><Icon d="M12 16V5M7 10l5-5 5 5M4 19h16" />Import employees (CSV)</button>
+        <button className="btn" disabled={busy || !shown.length} onClick={exportStatus}><Icon d="M12 5v11M7 11l5 5 5-5M4 19h16" />Export status to Excel</button>
       </div>
       <div className="search emp-search">
         <input type="search" placeholder="Search name, email, team…" value={search} onChange={e => setSearch(e.target.value)} aria-label="Search employees" />
@@ -96,7 +107,7 @@ export function Employees() {
         <div className="card emp-table">
           <table>
             <thead><tr>
-              {COLUMNS.map(([k, l]) => <th key={k} aria-sort={sort.k === k ? (sort.dir === 1 ? 'ascending' : 'descending') : undefined}>
+              {COLUMNS.map(([k, l]) => <th key={k} className={k === 'survey' || k === 'status' ? 'mid' : undefined} aria-sort={sort.k === k ? (sort.dir === 1 ? 'ascending' : 'descending') : undefined}>
                 <button onClick={() => setSort(s => ({ k, dir: s.k === k && s.dir === 1 ? -1 : 1 }))}>{l}<i>{sort.k === k ? (sort.dir === 1 ? '↑' : '↓') : ''}</i></button>
               </th>)}
               <th aria-label="Actions" />

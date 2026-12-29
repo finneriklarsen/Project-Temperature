@@ -597,6 +597,9 @@ input[type=color]::-webkit-color-swatch-wrapper{padding:0}input[type=color]::-we
 .emp-light i{width:10px;height:10px;border-radius:50%;background:#50626a}
 .emp-light .R{background:#FF5A4D}.emp-light .A{background:#FFB020}.emp-light .G{background:#3FCB68}
 .emp-none{display:inline-grid;place-items:center;width:44px;font-style:normal;color:var(--mut)}
+.emp-table .emp-four{justify-content:center}
+.emp-table th.mid button{position:relative;display:block;width:100%;padding-left:8px;padding-right:4px;text-align:center}
+.emp-table th.mid i{position:absolute}
 .emp-legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:10px 0;font-size:13px;color:var(--mut)}
 .emp-legend>span{display:inline-flex;align-items:center;gap:7px}.emp-legend .emp-none{width:auto}
 .emp-cards .emp-four{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}
@@ -608,7 +611,7 @@ input[type=color]::-webkit-color-swatch-wrapper{padding:0}input[type=color]::-we
 .emp-problems{margin:6px 0 0;padding-left:20px;font-size:13.5px;color:var(--r)}
 @media (min-width:1200px){.emp-table{display:block}.emp-cards{display:none}}
 @media (min-width:1200px) and (max-width:1399px){.emp-search input{flex-basis:180px}.emp-search select{flex:0 1 155px;min-width:0}}
-@media (max-width:1399px){.in-employees .page.emp{padding-left:24px;padding-right:24px}.emp-table table{font-size:13px}.emp-table th{white-space:normal;vertical-align:bottom}.emp-table th button{text-align:left;padding-left:6px}.emp-table td{padding-left:6px}.emp-table th i:empty{display:none}.emp-table .emp-act{flex-direction:column}.emp-table .emp-survey{font-size:11px;padding:0 5px}}
+@media (max-width:1399px){.in-employees .page.emp{padding-left:24px;padding-right:24px}.emp-table table{font-size:13px}.emp-table th{white-space:normal;vertical-align:bottom}.emp-table th button{text-align:left;padding-left:6px}.emp-table th.mid button{padding-left:6px}.emp-table td{padding-left:6px}.emp-table th i:empty{display:none}.emp-table .emp-act{flex-direction:column}.emp-table .emp-survey{font-size:11px;padding:0 5px}}
 @media (max-width:640px){.emp-search select{flex:1 1 140px}}
 
 /* AI risk profiles (Temperature tab of the user surveys) and completing an interview */
