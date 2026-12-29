@@ -1,6 +1,17 @@
 // One overall picture of project risk across all groups, worked out from the anonymous group profiles only.
 // Groups that are still hidden (too few answers) take no part in it, so it can't give anything away about them.
-import type { AiAction, RiskProfile } from './types';
+import type { SurveyKind } from './stakeholder';
+import type { AiAction, Employee, RiskGroup, RiskProfile } from './types';
+
+export const groupPlace = (g: RiskGroup) => [g.region, g.sub_region].filter(Boolean).join(', ');
+export const groupTitle = (g: RiskGroup) => [g.team, g.department].filter(Boolean).join(', ') || groupPlace(g);
+const groupKey = (g: RiskGroup) => JSON.stringify([g.team, g.department, g.region, g.sub_region]);
+/** The profiles of the groups that the people with these emails belong to. */
+export function profilesFor(all: RiskProfile[], survey: SurveyKind, employees: Employee[], emails: string[]) {
+  const here = new Set(emails.map(e => e.trim().toLowerCase()));
+  const mine = new Set(employees.filter(e => here.has(e.email.toLowerCase())).map(groupKey));
+  return all.filter(r => r.survey === survey && mine.has(groupKey(r)));
+}
 
 export type RiskLevel = 'High' | 'Medium' | 'Low';
 export const LEVELS: RiskLevel[] = ['High', 'Medium', 'Low'];

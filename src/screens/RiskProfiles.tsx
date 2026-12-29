@@ -3,18 +3,15 @@ import { backend } from '../backend';
 import { Gauge } from '../components/AreaGauges';
 import { RiskGauges } from '../components/RiskGauges';
 import { Sheet, fmtDate } from '../components/ui';
-import { LEVELS, gaugeScore, riskSummary, type RiskSummary } from '../lib/riskSummary';
+import { LEVELS, gaugeScore, groupPlace as place, groupTitle as title, profilesFor, riskSummary, type RiskSummary } from '../lib/riskSummary';
 import { SURVEY_LABEL, type SurveyKind } from '../lib/stakeholder';
 import { useApp } from '../lib/store';
-import type { Employee, RiskGroup, RiskProfile } from '../lib/types';
+import type { Employee, RiskProfile } from '../lib/types';
 
 const BANDS = ['High', 'Medium', 'Low'] as const;
 type Filter = typeof BANDS[number] | 'waiting';
-const place = (g: RiskGroup) => [g.region, g.sub_region].filter(Boolean).join(', ');
-const title = (g: RiskGroup) => [g.team, g.department].filter(Boolean).join(', ') || place(g);
 const SPREAD = { Most: 'Most of the group', 'About half': 'About half of the group', 'A few': 'A few in the group' };
 
-const groupKey = (g: RiskGroup) => JSON.stringify([g.team, g.department, g.region, g.sub_region]);
 
 /** Anonymous AI risk profiles of one survey kind, one per Team + Department + Region + Sub region. Render for admins only.
  *  `emails` are the people in the open survey: it starts with their groups and can switch to every group. */
@@ -38,9 +35,7 @@ export function RiskProfiles({ survey, emails }: { survey: SurveyKind; emails: s
 
   if (failed) return <p className="empty">Could not load risk profiles: {failed}<br /><button className="link" onClick={load}>Try again</button></p>;
   if (!all) return <div>{[0, 1].map(i => <div key={i} className="card skel" />)}</div>;
-  const here = new Set(emails.map(e => e.trim().toLowerCase()));
-  const mine = new Set(employees.filter(e => here.has(e.email.toLowerCase())).map(groupKey));
-  const list = all.filter(r => r.survey === survey && (everyone || mine.has(groupKey(r))));
+  const list = everyone ? all.filter(r => r.survey === survey) : profilesFor(all, survey, employees, emails);
   const kind = (r: RiskProfile): Filter => r.level || 'waiting';
   const order = (r: RiskProfile) => (r.level ? BANDS.indexOf(r.level) : 3);
   const shown = list.filter(r => !filter || kind(r) === filter).sort((a, b) => order(a) - order(b) || b.responses - a.responses || title(a).localeCompare(title(b)));

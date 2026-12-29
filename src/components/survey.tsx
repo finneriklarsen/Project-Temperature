@@ -7,6 +7,7 @@ import { useApp } from '../lib/store';
 import { SURVEY_LABEL, answeredCount, sectionsFrom, type Band, type SurveyKind, type SurveyPerson } from '../lib/stakeholder';
 import type { Employee } from '../lib/types';
 import { RiskProfiles } from '../screens/RiskProfiles';
+import { SurveyPlan } from '../screens/SurveyPlan';
 import { Sheet } from './ui';
 
 type SaveState = 'saved' | 'saving' | 'error';
@@ -22,7 +23,7 @@ export function SurveyPage<S extends { id: string; name: string }, P extends Sur
   save: (s: S) => Promise<unknown>; intro: (list: P[]) => string;
   Card: (props: PersonProps<P>) => JSX.Element; Summary: (props: { list: P[] }) => JSX.Element; onClose: () => void;
 }) {
-  const { toast, profile } = useApp();
+  const { toast, profile, config } = useApp();
   const people = (x: S) => x[listKey] as unknown as P[];
   const withPeople = (x: S, l: P[]): S => ({ ...x, [listKey]: l });
   const blank = () => ({ id: uid(), name: '', role: '', answers: {} }) as unknown as P;
@@ -31,7 +32,7 @@ export function SurveyPage<S extends { id: string; name: string }, P extends Sur
   useEffect(() => { if (profile?.is_admin) backend.listEmployees().then(setEmployees).catch(() => {}); }, [profile?.is_admin]);
   const [first] = useState<P | null>(() => (people(initial).length ? null : blank()));
   const [s, setS] = useState<S>(first ? withPeople(initial, [first]) : initial);
-  const [view, setView] = useState<'people' | 'summary' | 'temperature'>('people');
+  const [view, setView] = useState<'people' | 'summary' | 'temperature' | 'plan'>('people');
   const [saved, setSaved] = useState<SaveState>('saved');
   const [openId, setOpenId] = useState<string | null>(first?.id || null);
   const [del, setDel] = useState<P | null>(null);
@@ -69,9 +70,13 @@ export function SurveyPage<S extends { id: string; name: string }, P extends Sur
   };
 
   const list = people(s);
-  // The Temperature tab holds the anonymous risk profiles, starting with the groups of the people in this survey.
+  // The Temperature tab holds the anonymous risk profiles, starting with the groups of the people in this survey;
+  // the plan and its presentation are made from them. Both are for admins only.
   const admin = !!profile?.is_admin;
-  const views: [typeof view, string][] = [['people', tabLabel], ['summary', 'Summary'], ...(admin ? [['temperature', 'Temperature'] as [typeof view, string]] : [])];
+  const deck = admin && config.features.pptExport;
+  const views: [typeof view, ReactNode][] = [['people', tabLabel], ['summary', 'Summary']];
+  if (admin) views.push(['temperature', 'Temperature']);
+  if (deck) views.push(['plan', <><span className="lg-only">PowerPoint plan and recommendation</span><span className="sm-only">PowerPoint</span></>]);
   return (
     <div className="assess">
       <header className="a-head">
@@ -94,7 +99,8 @@ export function SurveyPage<S extends { id: string; name: string }, P extends Sur
               set={x => patch(p.id, x)} onDelete={() => setDel(p)} />
           ))}
           <button className="btn wide" onClick={add}>+ Add {noun}</button>
-        </> : view === 'temperature' && admin ? <section className="rp-embed" aria-label="Risk profiles"><RiskProfiles survey={kind} emails={list.flatMap(p => p.email || [])} /></section> : <Summary list={list} />}
+        </> : view === 'temperature' && admin ? <section className="rp-embed" aria-label="Risk profiles"><RiskProfiles survey={kind} emails={list.flatMap(p => p.email || [])} /></section>
+          : view === 'plan' && deck ? <SurveyPlan kind={kind} name={s.name} people={list} /> : <Summary list={list} />}
       </div>
       <Sheet open={!!del} onClose={() => setDel(null)} title={`Remove ${del?.name || `this ${noun}`}?`}>
         <p className="mut">Their scores and interview notes are removed from this survey.</p>

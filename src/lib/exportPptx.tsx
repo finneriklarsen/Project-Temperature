@@ -4,19 +4,10 @@ import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import { AREAS, DOMAINS, PHASES, PHASE_COL, RAG_NAME, ROW_ORDER, SCORE_RAG, areaLabel, progress, ragCounts, status, type Bank, type Scoring } from './bank';
 import { toAction } from './actions';
-import { saveFile } from './platform';
+import { C, FONT, ON, SLATE, TINT, W, clip, createDeck, fs, gaugePng, plural, textHeight } from './pptxKit';
 import { svgToPng, Wheel } from '../components/Wheel';
 import type { AiRecs, Deliverable, Questionnaire, Rag, Score } from './types';
 
-const C = {
-  dark: '12302D', teal: '0F766E', soft: 'A8DAD3', sand: 'E8DCC6', bg: 'F7F3EC', card: 'FFFDF9', ink: '1F2A29', mut: '6E6A60',
-  line: 'E6DED0', none: 'EFE8DC', phase: '4F46E5', R: 'D93025', A: 'F5A300', G: '2E9E4F',
-};
-const TINT: Record<Rag | 'N', string> = { R: 'FBE3E1', A: 'FEF0D2', G: 'E3F2E7', N: 'FFFDF9' };
-const ON: Record<Rag, string> = { R: 'FFFFFF', A: '1F2A29', G: 'FFFFFF' };
-const FONT = 'Comic Sans MS';
-// Comic Sans runs wide, so every size is scaled down to keep text inside its box.
-const fs = (n: number) => Math.round(n * 0.85 * 2) / 2;
 const TYPE_LABEL: Record<string, [string, string]> = {
   e2e: ['End to end project', 'Every phase and every domain'],
   phase: ['Phase or stage', 'Selected phases and domains'],
@@ -27,35 +18,11 @@ const PLAN: Record<'R' | 'A', { priority: string; target: string; review: string
   A: { priority: 'Medium', target: 'Before next gate', review: 'Every 2 weeks' },
 };
 
-/** Seven temperature bars, the brand mark. */
-const BARS: [string, boolean][] = [['398886', true], ['A3DCE9', false], ['50AA32', true], ['50AA32', false], ['50AA32', true], ['91B338', false], ['F66660', true]];
-const SLATE = { bg: '3D5A6B', card: '47667A', line: '5A7A8E', text: 'F4F2EE', mut: 'C9D6DC' };
-
-/** Red-to-green semicircle gauge with a short pointer, as a PNG (base64), matching the app's overall-status gauges. */
-async function gaugePng(value: number | null) {
-  const t = value == null ? null : (Math.min(5, Math.max(1, value)) - 1) / 4;
-  const ang = t == null ? 0 : Math.PI * (1 - t), cx = 60, cy = 58, r = 44;
-  const at = (rad: number, off = 0) => `${(cx + rad * Math.cos(ang + off)).toFixed(2)} ${(cy - rad * Math.sin(ang + off)).toFixed(2)}`;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 62" width="600" height="310"><defs><linearGradient id="g" x1="0" x2="1">`
-    + `<stop offset="0" stop-color="#D93025"/><stop offset=".3" stop-color="#F28C28"/><stop offset=".5" stop-color="#F5D547"/><stop offset=".72" stop-color="#B5D33D"/><stop offset="1" stop-color="#2E9E4F"/></linearGradient></defs>`
-    + `<path d="M${cx - r} ${cy}A${r} ${r} 0 0 1 ${cx + r} ${cy}" fill="none" stroke="${t == null ? '#5A7A8E' : 'url(#g)'}" stroke-width="14"/>`
-    + (t == null ? '' : `<path d="M${at(35)}L${at(22, 0.17)}L${at(22, -0.17)}Z" fill="#FFFFFF"/>`) + `</svg>`;
-  const img = new Image();
-  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-  await img.decode();
-  const cv = document.createElement('canvas'); cv.width = 600; cv.height = 310;
-  cv.getContext('2d')!.drawImage(img, 0, 0, 600, 310);
-  return cv.toDataURL('image/png');
-}
-
 const b64 = (buf: ArrayBuffer) => {
   let s = ''; const b = new Uint8Array(buf);
   for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000));
   return btoa(s);
 };
-const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s);
-const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
-
 /** Draw the confidence wheel for one phase off-screen and return it as a PNG. */
 async function wheelPng(phase: string, groups: Deliverable[], answers: Record<string, Score>, scoring: Scoring) {
   const host = document.createElement('div');
@@ -71,32 +38,14 @@ async function wheelPng(phase: string, groups: Deliverable[], answers: Record<st
 
 export async function exportPptx(q: Questionnaire, groups: Deliverable[], bank: Bank, sc: Scoring, ai?: AiRecs | null) {
   const aiBy = new Map((ai?.items || []).map(r => [r.key, r]));
-  const PptxGenJS = (await import('pptxgenjs')).default;
-  const pptx = new PptxGenJS();
-  pptx.layout = 'LAYOUT_WIDE'; // 13.33 × 7.5 in
-  pptx.title = `${q.name} - Project Temperature`;
-  pptx.company = 'Project Temperature';
-  pptx.theme = { headFontFace: FONT, bodyFontFace: FONT };
-
-  const W = 13.333, A = q.answers;
+  const { pptx, slide, titleSlide, save } = await createDeck(q.name);
+  const A = q.answers;
   const phases = PHASES.filter(p => groups.some(g => g.ph === p));
   const cnt = ragCounts(groups, A, sc), prog = progress(groups, A);
   const st = (g: Deliverable) => status(g, A, sc);
   const order = { R: 0, A: 1 } as Record<string, number>;
   const flagged = groups.filter(g => st(g) === 'R' || st(g) === 'A')
     .sort((a, b) => order[st(a)!] - order[st(b)!] || PHASES.indexOf(a.ph) - PHASES.indexOf(b.ph));
-  const date = new Date().toLocaleDateString('en-US', { day: 'numeric', month: 'long', year: 'numeric' });
-  let page = 0;
-
-  const slide = (kicker: string, title: string) => {
-    const s = pptx.addSlide(); page++;
-    s.background = { color: C.bg };
-    s.addText(kicker.toUpperCase(), { x: 0.6, y: 0.35, w: 9, h: 0.3, fontFace: FONT, fontSize: fs(11), bold: true, color: C.teal, charSpacing: 2 });
-    s.addText(title, { x: 0.6, y: 0.62, w: W - 1.2, h: 0.65, fontFace: FONT, fontSize: fs(26), bold: true, color: C.ink });
-    s.addText(`Project Temperature · ${q.name}`, { x: 0.6, y: 7.05, w: 8, h: 0.3, fontFace: FONT, fontSize: fs(9), color: C.mut });
-    s.addText(String(page), { x: W - 1.1, y: 7.05, w: 0.5, h: 0.3, fontFace: FONT, fontSize: fs(9), color: C.mut, align: 'right' });
-    return s;
-  };
   const badge = (s: any, phase: string, x: number, y: number, d = 0.4) => {
     s.addShape(pptx.ShapeType.ellipse, { x, y, w: d, h: d, fill: { color: C.phase }, line: { color: C.phase } });
     s.addText(PHASE_COL[phase]?.[0] || '', { x, y, w: d, h: d, fontFace: FONT, fontSize: d * 32, bold: true, color: 'FFFFFF', align: 'center', valign: 'middle', margin: 0 });
@@ -112,15 +61,7 @@ export async function exportPptx(q: Questionnaire, groups: Deliverable[], bank: 
 
   // 1. Title: brand slate background, logo, and the overall status per area as four gauges
   {
-    const s = pptx.addSlide(); page++;
-    s.background = { color: SLATE.bg };
-    s.addShape(pptx.ShapeType.ellipse, { x: 9.4, y: -1.6, w: 5.6, h: 5.6, fill: { color: SLATE.card, transparency: 40 }, line: { color: SLATE.card, transparency: 100 } });
-    BARS.forEach(([c, tall], i) => s.addShape(pptx.ShapeType.rect, { x: 0.8 + i * 0.16, y: tall ? 0.6 : 0.8, w: 0.09, h: tall ? 0.42 : 0.22, fill: { color: c }, line: { color: c } }));
-    s.addText('Project Temperature', { x: 1.95, y: 0.58, w: 5, h: 0.46, fontFace: FONT, fontSize: fs(16), bold: true, color: SLATE.text, valign: 'middle', margin: 0 });
-    s.addText('PROJECT ASSURANCE REVIEW', { x: 0.8, y: 1.45, w: 8, h: 0.4, fontFace: FONT, fontSize: fs(14), bold: true, color: 'A3DCE9', charSpacing: 3 });
-    s.addText(q.name, { x: 0.8, y: 1.85, w: 9.5, h: 1.2, fontFace: FONT, fontSize: fs(40), bold: true, color: 'FFFFFF', valign: 'top', fit: 'shrink' });
-    s.addText(`Results · ${date} · ${prog.done} of ${prog.total} questions answered`, { x: 0.8, y: 3.05, w: 10, h: 0.4, fontFace: FONT, fontSize: fs(15), color: SLATE.mut });
-    s.addText('OVERALL STATUS PER AREA', { x: 0.8, y: 3.75, w: 8, h: 0.3, fontFace: FONT, fontSize: fs(11), bold: true, color: SLATE.mut, charSpacing: 2 });
+    const s = titleSlide('PROJECT ASSURANCE REVIEW', `${prog.done} of ${prog.total} questions answered`, 'OVERALL STATUS PER AREA');
     const cw = 2.8, gap = (W - 1.6 - cw * 4) / 3;
     for (const [i, ar] of ROW_ORDER.entries()) {
       const v = groups.filter(g => g.ar === ar).flatMap(g => g.qs).map(id => A[id]).filter(Boolean) as number[];
@@ -250,9 +191,7 @@ export async function exportPptx(q: Questionnaire, groups: Deliverable[], bank: 
 
     // 6. Recommendations: two deliverables per slide when both fit, otherwise one per slide with a taller box.
     const BODY = fs(9.5);
-    // Comic Sans averages ~0.6 em per character; allow for the bullet indent and ragged word wrap.
-    const chars = (wIn: number) => Math.floor(((wIn - 0.35) * 72) / (BODY * 0.6) * 0.85);
-    const height = (paras: string[], wIn: number) => paras.reduce((h, t) => h + Math.max(1, Math.ceil(t.length / chars(wIn))) * BODY * 1.4 + 4, 0) + 6;
+    const height = (paras: string[], wIn: number) => textHeight(paras, wIn, BODY);
     const cards = flagged.map(g => {
       const r = st(g) as 'R' | 'A';
       // Weakest answers first; these are what the actions fix.
@@ -325,7 +264,5 @@ export async function exportPptx(q: Questionnaire, groups: Deliverable[], bank: 
     });
   }
 
-  const data = (await pptx.write({ outputType: 'arraybuffer' })) as ArrayBuffer;
-  const safe = q.name.replace(/[\\/:*?"<>|]+/g, '-');
-  await saveFile(`${safe} - Project Temperature.pptx`, data, 'application/vnd.openxmlformats-officedocument.presentationml.presentation');
+  await save();
 }

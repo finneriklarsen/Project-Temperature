@@ -496,7 +496,9 @@ input[type=color]::-webkit-color-swatch-wrapper{padding:0}input[type=color]::-we
 
 /* Stakeholder Survey */
 .soon-tag.go{background:var(--y);color:var(--on-y)}
-.sh-seg .seg-ind{width:calc((100% - 8px)/2)}
+.sh-seg{grid-auto-columns:minmax(0,1fr)}.sh-seg button{padding:4px 2px;line-height:1.25}
+@media (max-width:430px){.sh-seg button{font-size:12.5px}}
+.sp-plan{margin:8px 0 0;padding-left:22px}.sp-plan li{padding:10px 0;border-top:1px solid var(--line)}.sp-plan small{display:block}.sp-plan .sh-pill{flex:none}.sp-plan b{font-weight:600}
 .sh-intro{margin:6px 0 10px}
 .sh-card{padding:0;overflow:hidden}
 .sh-head{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;border:0;background:none;text-align:left}
