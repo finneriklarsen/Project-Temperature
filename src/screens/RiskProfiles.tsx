@@ -100,10 +100,10 @@ const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : 
 /** The overall risk across every group that has a profile. */
 function Overall({ s }: { s: RiskSummary }) {
   return (
-    <section className="card rp-all" aria-label="Overall risk">
+    <section className="card rp-all" aria-label="Temperature">
       <div className="row-b">
         <div className="ag-dial"><Gauge value={s.score} /><b className="ag-score">{s.score.toFixed(1)}</b></div>
-        <div className="rp-title"><h3>Overall risk to the project</h3><small>{count(s.people, 'person', 'people')} in {count(s.groups, 'group', 'groups')}</small></div>
+        <div className="rp-title"><h3>Temperature</h3><small>{count(s.people, 'person', 'people')} in {count(s.groups, 'group', 'groups')}</small></div>
         <span className={'sh-pill big ' + s.level}>{s.level} risk</span>
       </div>
       <div className="rp-bar" aria-hidden>{LEVELS.map(l => s.spread[l].people > 0 && <i key={l} className={l} style={{ flexGrow: s.spread[l].people }} />)}</div>
