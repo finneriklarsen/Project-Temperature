@@ -576,25 +576,38 @@ input[type=color]::-webkit-color-swatch-wrapper{padding:0}input[type=color]::-we
 .emp-search input{flex:1 1 240px;width:auto}
 .emp-search select{flex:0 1 auto;max-width:100%}
 .emp-table{display:none;padding:0;overflow-x:auto}
-.emp-table table{width:100%;border-collapse:collapse;font-size:14px}
+.emp-table table{width:100%;border-collapse:collapse;font-size:13.5px}
 .emp-table th{padding:0;text-align:left;border-bottom:1px solid var(--y);white-space:nowrap}
-.emp-table th button{border:0;background:none;padding:12px 0 12px 10px;font-weight:650;color:var(--y)}
+.emp-table th button{border:0;background:none;padding:12px 0 12px 8px;font-weight:650;color:var(--y)}
 .emp-table th i{display:inline-block;width:14px;font-style:normal;text-align:center}
-.emp-table td{padding:6px 5px 6px 10px;border-bottom:1px solid var(--line)}
+.emp-table td{padding:6px 4px 6px 8px;border-bottom:1px solid var(--line)}
 .emp-table tr:last-child td{border-bottom:0}
 .emp-table tbody tr:hover{background:var(--soft)}
 .emp-table .first_name,.emp-table .last_name{font-weight:600}
-.emp-table .email{white-space:nowrap}
 .emp-act{display:flex;gap:6px;flex:none}
 .emp-act .icon-btn{width:40px;height:40px}
-.emp-table .emp-act{gap:4px}.emp-table .emp-act .icon-btn{width:34px;height:34px}
+.emp-table .emp-act{gap:4px}.emp-table .emp-act .icon-btn{width:30px;height:30px}
 .emp-table td:last-child{position:sticky;right:0;background:var(--card)}
-.emp-more{align-items:flex-end;margin-top:8px}
+.emp-cards .emp-more{display:block;margin:6px 0 10px}
+.emp-four{display:grid;grid-template-columns:max-content max-content;gap:4px;justify-content:start}
+.emp-four.lights{gap:4px 6px;grid-auto-rows:24px;align-items:center}
+.emp-survey{min-height:24px;padding:0 6px;border:1px dashed var(--line);border-radius:8px;background:none;color:var(--mut);font-size:11.5px;line-height:1.2;white-space:nowrap;text-align:center}
+.emp-survey.on{border:1px solid var(--y);background:color-mix(in srgb,var(--y) 14%,var(--card));color:var(--ink);font-weight:600}
+.emp-light{display:inline-flex;align-items:center;gap:3px;padding:0 4px;height:18px;border-radius:99px;background:#24343b}
+.emp-light i{width:10px;height:10px;border-radius:50%;background:#50626a}
+.emp-light .R{background:#FF5A4D}.emp-light .A{background:#FFB020}.emp-light .G{background:#3FCB68}
+.emp-none{display:inline-grid;place-items:center;width:44px;font-style:normal;color:var(--mut)}
+.emp-legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin:10px 0;font-size:13px;color:var(--mut)}
+.emp-legend>span{display:inline-flex;align-items:center;gap:7px}.emp-legend .emp-none{width:auto}
+.emp-cards .emp-four{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}
+.emp-cards .emp-four>div{display:flex;align-items:center;gap:6px}
+.emp-cards .emp-survey{flex:1;min-width:0;min-height:36px;padding:2px 6px;white-space:normal}
 .emp-pager{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
 .emp-form{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
 .emp-form .field{margin:8px 0}.emp-form .email{grid-column:1/-1}
 .emp-problems{margin:6px 0 0;padding-left:20px;font-size:13.5px;color:var(--r)}
 @media (min-width:1200px){.emp-table{display:block}.emp-cards{display:none}}
+@media (max-width:1399px){.in-employees .page.emp{padding-left:24px;padding-right:24px}.emp-table table{font-size:13px}.emp-table th{white-space:normal;vertical-align:bottom}.emp-table th button{text-align:left;padding-left:6px}.emp-table td{padding-left:6px}.emp-table th i:empty{display:none}.emp-table .emp-act{flex-direction:column}.emp-table .emp-survey{font-size:11px;padding:0 5px}}
 @media (max-width:640px){.emp-search select{flex:1 1 140px}}
 
 /* AI risk profiles (Temperature tab of the user surveys) and completing an interview */

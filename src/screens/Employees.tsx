@@ -7,9 +7,20 @@ import { useApp } from '../lib/store';
 import type { Employee, EmployeeStatus } from '../lib/types';
 
 const PAGE = 25;
-const TONE: Record<EmployeeStatus, string> = { 'Not started': '', 'In progress': 'A', Completed: 'G' };
+const LIT: Record<EmployeeStatus, string> = { 'Not started': 'R', 'In progress': 'A', Completed: 'G' };
+type SortKey = EmployeeField | 'survey' | 'status';
+const COLUMNS: [SortKey, string][] = [...FIELDS, ['survey', 'Survey assigned'], ['status', 'Completion status']];
+/** Text a column sorts by. Statuses sort by the average progress of the assigned surveys; people without a survey come last. */
+const sortText = (e: Employee, k: SortKey) => {
+  if (k !== 'survey' && k !== 'status') return e[k];
+  const has = SURVEYS.filter(([s]) => e.surveys[s]);
+  if (!has.length) return '~';
+  return k === 'survey' ? has.map(([, short]) => short).join() : (has.reduce((n, [s]) => n + STATUSES.indexOf(e.surveys[s]!), 0) / has.length).toFixed(3);
+};
 const nameOf = (e: Employee) => `${e.first_name} ${e.last_name}`;
 const Icon = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>;
+/** Breaks before the @ when the column is narrow. */
+const Email = ({ v }: { v: string }) => <>{v.split('@')[0]}<wbr />{v.slice(v.indexOf('@'))}</>;
 const EDIT = 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', BIN = 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5';
 
 /** Employee records. Admins only: the tab is hidden for everyone else, and the database refuses them too. */
@@ -21,7 +32,7 @@ export function Employees() {
   const [dept, setDept] = useState('');
   const [region, setRegion] = useState('');
   const [status, setStatus] = useState('');
-  const [sort, setSort] = useState<{ k: EmployeeField; dir: 1 | -1 }>({ k: 'first_name', dir: 1 });
+  const [sort, setSort] = useState<{ k: SortKey; dir: 1 | -1 }>({ k: 'first_name', dir: 1 });
   const [page, setPage] = useState(0);
   const [edit, setEdit] = useState<Employee | null>(null);
   const [remove, setRemove] = useState<Employee | null>(null);
@@ -37,9 +48,9 @@ export function Employees() {
   const shown = useMemo(() => {
     const words = search.toLowerCase().split(/\s+/).filter(Boolean);
     return all
-      .filter(e => (!dept || e.department === dept) && (!region || e.region === region) && (!status || e.status === status))
-      .filter(e => { const hay = FIELDS.map(([k]) => e[k]).join(' ').toLowerCase(); return words.every(w => hay.includes(w)); })
-      .sort((a, b) => sort.dir * (a[sort.k].localeCompare(b[sort.k]) || nameOf(a).localeCompare(nameOf(b))));
+      .filter(e => (!dept || e.department === dept) && (!region || e.region === region) && (!status || Object.values(e.surveys).includes(status as EmployeeStatus)))
+      .filter(e => { const hay = [...FIELDS.map(([k]) => e[k]), ...SURVEYS.flatMap(([k, , full]) => e.surveys[k] ? [full, e.surveys[k]] : [])].join(' ').toLowerCase(); return words.every(w => hay.includes(w)); })
+      .sort((a, b) => sort.dir * (sortText(a, sort.k).localeCompare(sortText(b, sort.k)) || nameOf(a).localeCompare(nameOf(b))));
   }, [list, search, dept, region, status, sort]);
   const pages = Math.max(1, Math.ceil(shown.length / PAGE)), at = Math.min(page, pages - 1);
   const rows = shown.slice(at * PAGE, (at + 1) * PAGE);
@@ -73,24 +84,28 @@ export function Employees() {
       {list && !shown.length && <p className="empty">{list.length ? 'No employees match these filters.' : 'No employees yet. Add one, or import a CSV file.'}</p>}
 
       {rows.length > 0 && <>
+        <div className="emp-legend">{STATUSES.map(s => <span key={s}><Light status={s} />{s}</span>)}<span><i className="emp-none">–</i>Not assigned</span></div>
         <div className="card emp-table">
           <table>
             <thead><tr>
-              {FIELDS.map(([k, l]) => <th key={k} aria-sort={sort.k === k ? (sort.dir === 1 ? 'ascending' : 'descending') : undefined}>
+              {COLUMNS.map(([k, l]) => <th key={k} aria-sort={sort.k === k ? (sort.dir === 1 ? 'ascending' : 'descending') : undefined}>
                 <button onClick={() => setSort(s => ({ k, dir: s.k === k && s.dir === 1 ? -1 : 1 }))}>{l}<i>{sort.k === k ? (sort.dir === 1 ? '↑' : '↓') : ''}</i></button>
               </th>)}
               <th aria-label="Actions" />
             </tr></thead>
             <tbody>{rows.map(e => <tr key={e.id}>
-              {FIELDS.map(([k]) => <td key={k} className={k}>{k === 'status' ? <span className={'pill ' + TONE[e.status]}>{e.status}</span> : e[k] || '–'}</td>)}
+              {FIELDS.map(([k]) => <td key={k} className={k}>{k === 'email' ? <Email v={e.email} /> : e[k] || '–'}</td>)}
+              <td><div className="emp-four">{SURVEYS.map(([k, short, full]) => <SurveyButton key={k} on={!!e.surveys[k]} label={short} full={full} who={nameOf(e)} onClick={() => setEdit(e)} />)}</div></td>
+              <td><div className="emp-four lights">{SURVEYS.map(([k, , full]) => <Light key={k} status={e.surveys[k]} survey={full} />)}</div></td>
               <td><div className="emp-act">{actions(e)}</div></td>
             </tr>)}</tbody>
           </table>
         </div>
         <div className="emp-cards">
           {rows.map(e => <div key={e.id} className="card">
-            <div className="row-b"><div><b>{nameOf(e)}</b><small>{e.email}</small></div><span className={'pill ' + TONE[e.status]}>{e.status}</span></div>
-            <div className="row-b emp-more"><small>{[e.team, e.department].filter(Boolean).join(' · ')}<br />{[e.region, e.sub_region].filter(Boolean).join(' · ')}<br />{e.survey || 'No survey assigned'}</small><div className="emp-act">{actions(e)}</div></div>
+            <div className="row-b"><div><b>{nameOf(e)}</b><small>{e.email}</small></div><div className="emp-act">{actions(e)}</div></div>
+            <small className="emp-more">{[e.team, e.department].filter(Boolean).join(' · ')}<br />{[e.region, e.sub_region].filter(Boolean).join(' · ')}</small>
+            <div className="emp-four">{SURVEYS.map(([k, short, full]) => <div key={k}><SurveyButton on={!!e.surveys[k]} label={short} full={full} who={nameOf(e)} onClick={() => setEdit(e)} /><Light status={e.surveys[k]} survey={full} /></div>)}</div>
           </div>)}
         </div>
         <div className="emp-pager">
@@ -117,10 +132,21 @@ export function Employees() {
   );
 }
 
+/** A small button per survey: filled when assigned, faint when not. Opens the record, where surveys are assigned. */
+function SurveyButton({ on, label, full, who, onClick }: { on: boolean; label: string; full: string; who: string; onClick: () => void }) {
+  return <button className={'emp-survey' + (on ? ' on' : '')} title={`${full}: ${on ? 'assigned' : 'not assigned'}`} aria-label={`${full}: ${on ? 'assigned' : 'not assigned'}. Edit ${who}`} onClick={onClick}>{label}</button>;
+}
+
+/** Red, amber or green, always in the same place, so the status can also be read without color. */
+function Light({ status, survey }: { status?: EmployeeStatus; survey?: string }) {
+  if (!status) return <i className="emp-none" title={`${survey}: not assigned`} aria-hidden>–</i>;
+  const label = survey ? `${survey}: ${status}` : undefined;
+  return <span className="emp-light" role={label && 'img'} aria-label={label} aria-hidden={label ? undefined : true} title={label}>{(['R', 'A', 'G'] as const).map(c => <i key={c} className={LIT[status] === c ? c : ''} />)}</span>;
+}
+
 function EmployeeForm({ initial, all, busy, options, onSave, onCancel }: { initial: Employee; all: Employee[]; busy: boolean; options: (k: EmployeeField) => string[]; onSave: (e: Employee) => void; onCancel: () => void }) {
   const [e, setE] = useState(initial);
   const [err, setErr] = useState('');
-  const surveys = [...new Set([...SURVEYS, ...options('survey')])];
   return (
     <form noValidate onChange={() => setErr('')} onSubmit={ev => {
       ev.preventDefault();
@@ -131,9 +157,12 @@ function EmployeeForm({ initial, all, busy, options, onSave, onCancel }: { initi
       <div className="emp-form">
         {FIELDS.map(([k, l]) => (
           <label key={k} className={'field ' + k}><span>{l}</span>
-            {k === 'status' ? <select value={e.status} onChange={x => setE({ ...e, status: x.target.value as EmployeeStatus })}>{STATUSES.map(s => <option key={s}>{s}</option>)}</select>
-              : k === 'survey' ? <select value={e.survey} onChange={x => setE({ ...e, survey: x.target.value })}><option value="">None</option>{surveys.map(s => <option key={s}>{s}</option>)}</select>
-              : <input type={k === 'email' ? 'email' : 'text'} value={e[k]} autoComplete="off" list={['team', 'department', 'region', 'sub_region'].includes(k) ? 'emp-' + k : undefined} onChange={x => setE({ ...e, [k]: x.target.value })} />}
+            <input type={k === 'email' ? 'email' : 'text'} value={e[k]} autoComplete="off" list={['team', 'department', 'region', 'sub_region'].includes(k) ? 'emp-' + k : undefined} onChange={x => setE({ ...e, [k]: x.target.value })} />
+          </label>
+        ))}
+        {SURVEYS.map(([k, , full]) => (
+          <label key={k} className="field"><span>{full}</span>
+            <select value={e.surveys[k] || ''} onChange={x => { const { [k]: _, ...rest } = e.surveys; setE({ ...e, surveys: x.target.value ? { ...rest, [k]: x.target.value as EmployeeStatus } : rest }); }}><option value="">Not assigned</option>{STATUSES.map(s => <option key={s}>{s}</option>)}</select>
           </label>
         ))}
       </div>
@@ -155,7 +184,7 @@ function ImportForm({ all, busy, onSave }: { all: Employee[]; busy: boolean; onS
     try { setRes(readImport(await f.text(), all)); } catch (e: any) { setErr(e.message); }
   };
   return <>
-    <p className="mut small">Use a CSV file with a header row. First name, last name and email are required. People already listed are matched by email and updated.</p>
+    <p className="mut small">Use a CSV file with a header row. First name, last name and email are required. People already listed are matched by email and updated. Each survey has its own column: write Not started, In progress or Completed, or leave it empty if the survey is not assigned.</p>
     <button className="link" onClick={() => saveFile('employees-template.csv', new TextEncoder().encode(CSV_TEMPLATE).buffer as ArrayBuffer, 'text/csv')}>Download a template</button>
     <input ref={file} type="file" accept=".csv,text/csv" hidden aria-label="CSV file" onChange={e => { read(e.target.files?.[0]); e.target.value = ''; }} />
     <button className="btn wide" onClick={() => file.current?.click()}>Choose CSV file</button>

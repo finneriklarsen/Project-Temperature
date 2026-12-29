@@ -43,7 +43,7 @@ export function createLocalBackend(adminCode: string): Backend {
   /** Demo employees start as 100 made-up people; admins only, as in the live database. */
   const employees = async () => {
     if (!me()?.is_admin) throw new Error('Only admins can see employee records.');
-    const saved = get<Employee[] | null>(K.employees, null); if (saved) return saved;
+    const saved = get<Employee[] | null>(K.employees, null); if (saved?.every(e => e.surveys)) return saved;
     const { default: demo } = await import('../data/employees-demo.json');
     const list = (demo as Omit<Employee, 'id'>[]).map(e => ({ id: uid(), ...e }));
     set(K.employees, list); return list;

@@ -136,7 +136,7 @@ export function createSupabaseBackend(url: string, key: string, siteUrl: string)
       // The API returns at most 1000 rows per request.
       const out: Employee[] = [];
       for (let from = 0; ; from += 1000) {
-        const rows = ok(await sb.from('employees').select('id,first_name,last_name,email,team,department,region,sub_region,survey,status').order('id').range(from, from + 999)) as Employee[];
+        const rows = ok(await sb.from('employees').select('id,first_name,last_name,email,team,department,region,sub_region,surveys').order('id').range(from, from + 999)) as Employee[];
         out.push(...rows);
         if (rows.length < 1000) return out;
       }

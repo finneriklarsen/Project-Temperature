@@ -46,7 +46,18 @@ while (GROUPS.length < 12) {
 }
 list.forEach((e, i) => Object.assign(e, GROUPS[i % GROUPS.length]));
 
-const cols = Object.keys(list[0]), s = v => `'${v.replace(/'/g, "''")}'`;
+// Each person keeps the one survey picked above and gets some of the others, each with its own status.
+const KEYS = { 'Stakeholder Survey': 'stakeholder', 'Business Readiness Survey': 'readiness' };
+list.forEach(e => {
+  const { survey, status } = e, surveys = {};
+  delete e.survey; delete e.status;
+  for (const k of ['project', 'stakeholder', 'change_impact', 'readiness']) {
+    if (k === KEYS[survey]) surveys[k] = status; else if (rnd() < 0.45) surveys[k] = pick(STATUSES);
+  }
+  e.surveys = surveys;
+});
+
+const cols = Object.keys(list[0]), s = v => `'${(typeof v === 'string' ? v : JSON.stringify(v)).replace(/'/g, "''")}'`;
 writeFileSync(new URL('../src/data/employees-demo.json', import.meta.url), '[\n' + list.map(e => JSON.stringify(e)).join(',\n') + '\n]\n');
 writeFileSync(new URL('../supabase/employees-seed.sql', import.meta.url),
   `-- ${N} made-up employees for the admin-only Employees tab (scripts/gen-employees.mjs).\n-- Safe to re-run: existing emails are kept. To remove them all: delete from public.employees where email like '%@example.com';\n` +

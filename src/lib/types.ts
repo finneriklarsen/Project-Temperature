@@ -36,10 +36,14 @@ export interface AiRecs { sig: string; model: string; at: string; items: AiRec[]
 export interface Profile { id: string; email: string; full_name?: string; is_admin: boolean; created_at?: string }
 
 export type EmployeeStatus = 'Not started' | 'In progress' | 'Completed';
+/** The surveys an employee can be assigned: the project questionnaire and the three user surveys. */
+export type AssignedSurvey = 'project' | 'stakeholder' | 'change_impact' | 'readiness';
 /** An employee record. Only admins can read or change these. */
 export interface Employee {
   id: string; first_name: string; last_name: string; email: string; team: string; department: string;
-  region: string; sub_region: string; survey: string; status: EmployeeStatus;
+  region: string; sub_region: string;
+  /** Status per assigned survey; a survey that is not assigned is left out. */
+  surveys: Partial<Record<AssignedSurvey, EmployeeStatus>>;
 }
 
 /** The group a risk profile belongs to; together these four are its unique key. */

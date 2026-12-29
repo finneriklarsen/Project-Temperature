@@ -162,10 +162,24 @@ create table if not exists public.employees (
   department text not null default '',
   region text not null default '',
   sub_region text not null default '',
-  survey text not null default '',
-  status text not null default 'Not started' check (status in ('Not started','In progress','Completed')),
   created_at timestamptz not null default now()
 );
+-- Status per assigned survey, e.g. {"project":"In progress","readiness":"Completed"}. A survey that is not assigned is left out.
+-- Databases from before Dec 29, 2026 had one survey and one status per person (columns survey and status): these are
+-- carried over once, when the new column is added. The old columns stay, unused, as a backup.
+do $$ begin
+  if not exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'employees' and column_name = 'surveys') then
+    alter table public.employees add column surveys jsonb not null default '{}'
+      check (jsonb_typeof(surveys) = 'object'
+        and surveys - array['project','stakeholder','change_impact','readiness'] = '{}'::jsonb
+        and not jsonb_path_exists(surveys, '$.* ? (@ != "Not started" && @ != "In progress" && @ != "Completed")'));
+    if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'employees' and column_name = 'survey') then
+      update public.employees set surveys = jsonb_build_object(case survey when 'Project Survey' then 'project' when 'Stakeholder Survey' then 'stakeholder'
+        when 'Change Impact Survey' then 'change_impact' else 'readiness' end, status)
+        where survey in ('Project Survey','Stakeholder Survey','Change Impact Survey','Business Readiness Survey');
+    end if;
+  end if;
+end $$;
 alter table public.employees enable row level security;
 drop policy if exists "admins only" on public.employees;
 create policy "admins only" on public.employees for all using (public.is_admin()) with check (public.is_admin());
