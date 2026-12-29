@@ -4,6 +4,7 @@ import type { AppConfig, Employee, Profile, Question, Questionnaire, RiskProfile
 import { usQuestion, usRemarks } from '../lib/spelling';
 import { DUPLICATE_MSG, DUPLICATE_SURVEY_MSG, LOCKED_MSG, type Backend } from './types';
 import type { ChangeImpactSurvey } from '../lib/changeImpact';
+import type { ReadinessSurvey } from '../lib/readiness';
 import type { StakeholderSurvey, SurveyQuestion } from '../lib/stakeholder';
 
 export function createSupabaseBackend(url: string, key: string, siteUrl: string): Backend {
@@ -102,6 +103,9 @@ export function createSupabaseBackend(url: string, key: string, siteUrl: string)
     listChangeImpactSurveys: () => surveys.list<ChangeImpactSurvey>('change_impact_surveys'),
     saveChangeImpactSurvey: s => surveys.save('change_impact_surveys', s, 'change impact'),
     deleteChangeImpactSurvey: id => surveys.remove('change_impact_surveys', id),
+    listReadinessSurveys: () => surveys.list<ReadinessSurvey>('business_readiness_surveys'),
+    saveReadinessSurvey: s => surveys.save('business_readiness_surveys', s, 'business readiness'),
+    deleteReadinessSurvey: id => surveys.remove('business_readiness_surveys', id),
     async getConfig() {
       const { data } = await sb.from('app_config').select('value').eq('key', 'main').maybeSingle();
       return (data?.value as Partial<AppConfig>) || null;

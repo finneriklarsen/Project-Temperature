@@ -1,7 +1,7 @@
 // Change Impact Survey: what the change means for each person or area interviewed, in four impact types
 // (People, Process, Technology, Policy), each rated 9/5/1. The overall impact is derived from the four ratings;
 // readiness records how prepared the person's area is today.
-import { DEFAULT_QUESTIONS, LEVELS, answeredCount, contactProblem, type Band, type Level, type SurveyPerson, type SurveyQuestion } from './stakeholder';
+import { LEVELS, answeredCount, contactProblem, type Band, type Level, type SurveyPerson, type SurveyQuestion } from './stakeholder';
 
 export const IMPACT_TYPES = [
   { k: 'people', label: 'People', theme: 'People and roles', how: 'Roles, jobs, skills, behavior and reporting lines.' },
@@ -123,7 +123,3 @@ export const IMPACT_SECTIONS: { t: string; qs: [string, string][] }[] = [
 ];
 
 export const IMPACT_QUESTIONS: SurveyQuestion[] = IMPACT_SECTIONS.flatMap((sec, si) => sec.qs.map(([id, q], qi) => ({ id, survey: 'change_impact' as const, section: sec.t, ord: (si + 1) * 100 + qi + 1, q, active: true })));
-
-/** Fills in the built-in questions for any survey whose bank has none saved. */
-export const withDefaultBanks = (saved: SurveyQuestion[] | null): SurveyQuestion[] =>
-  [DEFAULT_QUESTIONS, IMPACT_QUESTIONS].flatMap(def => { const own = (saved || []).filter(q => q.survey === def[0].survey); return own.length ? own : def; });

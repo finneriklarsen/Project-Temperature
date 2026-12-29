@@ -13,12 +13,14 @@ import { Previous } from './screens/Previous';
 import { Employees } from './screens/Employees';
 import { StakeholderSurvey } from './screens/StakeholderSurvey';
 import { ChangeImpactSurvey } from './screens/ChangeImpactSurvey';
+import { BusinessReadinessSurvey } from './screens/BusinessReadinessSurvey';
 import type { ChangeImpactSurvey as CSurvey } from './lib/changeImpact';
+import type { ReadinessSurvey } from './lib/readiness';
 import type { StakeholderSurvey as SSurvey } from './lib/stakeholder';
 import { Profile } from './screens/Profile';
 
 /** A user survey to open, and which kind it is. */
-export type OpenSurvey = { kind: 'stakeholder'; s: SSurvey } | { kind: 'change_impact'; s: CSurvey };
+export type OpenSurvey = { kind: 'stakeholder'; s: SSurvey } | { kind: 'change_impact'; s: CSurvey } | { kind: 'readiness'; s: ReadinessSurvey };
 
 const wantsApp = () => isNative || /[?&]app\b/.test(location.search) || location.hash.startsWith('#app');
 
@@ -112,7 +114,9 @@ function Shell({ theme, setTheme, onSite }: { theme: string; setTheme: (t: strin
         {survey
           ? survey.kind === 'stakeholder'
             ? <StakeholderSurvey key={survey.s.id} initial={survey.s} onClose={closeSurvey} />
-            : <ChangeImpactSurvey key={survey.s.id} initial={survey.s} onClose={closeSurvey} />
+            : survey.kind === 'change_impact'
+              ? <ChangeImpactSurvey key={survey.s.id} initial={survey.s} onClose={closeSurvey} />
+              : <BusinessReadinessSurvey key={survey.s.id} initial={survey.s} onClose={closeSurvey} />
           : open
           ? <Assessment key={open.q.id} initial={open.q} startStep={open.step} views={open.views} onClose={() => { setOpen(null); setTab('previous'); setRefresh(r => r + 1); }} />
           : <div key={tab} className="tab-page">

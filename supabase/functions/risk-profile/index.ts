@@ -1,12 +1,12 @@
 // Supabase Edge Function: an anonymous project risk profile per group, written by Claude from the completed
-// interviews of one survey (Stakeholder or Change Impact) with everyone in the same Team, Department, Region and Sub region.
+// interviews of one survey (Stakeholder, Change Impact or Business Readiness) with everyone in the same Team, Department, Region and Sub region.
 //
 // Anonymity: nothing is written or stored until MIN_RESPONSES people in the group have answered. Claude gets no names,
 // emails, roles or group name; known names are masked in the notes, and answers are shuffled per question so they
 // cannot be put back together per person. The result is stored without any link to a person or an interview.
 //
 // Called with { survey, survey_id, stakeholder_id } when an interview is completed, or { survey, group } by an admin.
-// survey is 'stakeholder' (the default) or 'change_impact'.
+// survey is 'stakeholder' (the default), 'change_impact' or 'readiness'.
 // The response never contains results; admins read them from public.risk_profiles.
 //
 // Deploy:  supabase functions deploy risk-profile
@@ -129,13 +129,28 @@ const SURVEYS: Record<string, Survey> = {
     // Always read from public.survey_questions, where schema.sql puts them.
     questions: {},
   },
+  readiness: {
+    label: 'Business Readiness Survey', table: 'business_readiness_surveys', people: 'respondents',
+    scores: [],
+    // The survey's section titles, so the risks line up with its results.
+    themes: ['Purpose and benefits', 'Leadership and communication', 'Change impact and roles', 'Processes and procedures', 'Training and skills', 'Systems, access, data and reports', 'Testing by the business', 'Go-live and business continuity', 'Support after go-live'],
+    focus: 'how ready the group is to start using the solution the project delivers, and which gaps could put the go-live or the time after it at risk',
+    scoring: `- Most questions are answered with Yes, Partly, No, Don't know or Not applicable. ratings counts those answers. Don't know means the person is not ready on that point; ignore Not applicable.
+- must_have marks what has to be in place before go-live. ask_from is the project phase from which a question can be answered.
+- Some questions are asked of managers only, so fewer people answer them. ratings is left out when fewer than two people answered.`,
+    weigh: 'Give the most weight to must-have questions answered No, Partly or Don\'t know. A good average does not make up for a must-have that is not in place.',
+    questions: {},
+  },
 };
 
+const RATINGS = ['Yes', 'Partly', 'No', "Don't know", 'Not applicable'];
 interface Group { team: string; department: string; region: string; sub_region: string }
+/** Rules of a question in the Business Readiness Survey; null for the others. */
+type Rules = { managers?: boolean; must?: boolean; open?: boolean; from?: string } | null;
 interface Row { first_name: string; last_name: string; email: string; interview: any }
 
 /** What Claude gets: score counts and answers per question, with no way to tell which answers belong together. */
-function anonymize(people: Row[], questions: [string, string][], scores: string[]) {
+function anonymize(people: Row[], questions: [string, string, Rules?][], scores: string[]) {
   const names = people.flatMap(p => [p.email, p.interview.name, `${p.first_name} ${p.last_name}`, ...`${p.interview.name || ''} ${p.first_name} ${p.last_name}`.split(/\s+/)])
     .map(n => String(n || '').trim()).filter(n => n.length > 1).sort((a, b) => b.length - a.length)
     .map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
@@ -143,12 +158,18 @@ function anonymize(people: Row[], questions: [string, string][], scores: string[
   const clean = (t: string) => { const s = t.replace(/[^\s@]+@[^\s@]+\.[^\s@]+/g, '[email]'); return mask ? s.replace(mask, '[name]') : s; };
   const shuffle = <T,>(a: T[]) => { for (let i = a.length - 1; i > 0; i--) { const j = crypto.getRandomValues(new Uint32Array(1))[0] % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const tally = (k: string) => people.reduce((o, p) => { const v = String(p.interview[k] ?? 'not scored'); o[v] = (o[v] || 0) + 1; return o; }, {} as Record<string, number>);
+  // How often each answer was given. Managers' questions count for managers only, as in the app.
+  const ratings = (id: string, rules: NonNullable<Rules>) => {
+    const given = people.filter(p => !rules.managers || p.interview.level === 'Manager').map(p => p.interview.ratings?.[id]).filter(v => RATINGS.includes(v));
+    return !rules.open && given.length > 1 ? { ratings: Object.fromEntries(RATINGS.map(r => [r, given.filter(v => v === r).length]).filter(x => x[1])) } : {};
+  };
   return {
     people_interviewed: people.length,
-    scores: Object.fromEntries(scores.map(k => [k, tally(k)])),
-    answers: questions.map(([id, question]) => ({
+    ...(scores.length && { scores: Object.fromEntries(scores.map(k => [k, tally(k)])) }),
+    answers: questions.map(([id, question, rules]) => ({
       question,
-      notes: shuffle(people.map(p => clean(clip(p.interview.answers?.[id], 4000)).trim()).filter(Boolean)),
+      ...(rules && { must_have: !!rules.must, ...(rules.from && { ask_from: rules.from }), ...ratings(id, rules) }),
+      notes: shuffle(people.filter(p => !rules?.managers || p.interview.level === 'Manager').map(p => clean(clip(p.interview.answers?.[id], 4000)).trim()).filter(Boolean)),
     })),
   };
 }
@@ -209,8 +230,8 @@ Deno.serve(async (req) => {
   let out;
   try {
     // Active questions from the editable survey bank, in order; the built-in guide if the bank is empty.
-    const { data: sq } = await admin.from('survey_questions').select('id,q').eq('survey', kind).eq('active', true).order('ord');
-    const questions: [string, string][] = sq?.length ? sq.map((r: { id: string; q: string }): [string, string] => [r.id, r.q]) : Object.entries(survey.questions);
+    const { data: sq } = await admin.from('survey_questions').select('id,q,rules').eq('survey', kind).eq('active', true).order('ord');
+    const questions: [string, string, Rules?][] = sq?.length ? sq.map((r: { id: string; q: string; rules: Rules }): [string, string, Rules] => [r.id, r.q, r.rules]) : Object.entries(survey.questions);
     if (!questions.length) throw new Error(`no questions for ${kind}`);
     const client = new Anthropic({ apiKey });
     const res = await client.beta.messages.parse({

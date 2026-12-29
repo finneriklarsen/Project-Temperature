@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { DOMAINS, PHASES, progress, selectGroups } from '../lib/bank';
 import { useApp } from '../lib/store';
+import { SURVEY_LABEL, type SurveyKind } from '../lib/stakeholder';
 import type { Questionnaire, SurveyType } from '../lib/types';
 
 export type Draft = Pick<Questionnaire, 'name' | 'survey_type' | 'phases' | 'domains'>;
@@ -11,16 +12,14 @@ const TYPES: [SurveyType | 'results', string, string][] = [
   ['results', 'Results', 'Open reports for a saved questionnaire'],
 ];
 
-/** The user surveys; the last flag is false for one that is still a placeholder. */
-export type UserSurvey = 'stakeholder' | 'change_impact' | 'readiness';
-const USER_SURVEYS: [UserSurvey, string, string, boolean][] = [
-  ['stakeholder', 'Stakeholder Survey', 'Interview stakeholders and rate their interest, influence and engagement', true],
-  ['change_impact', 'Change Impact Survey', 'Interview the people affected and rate the impact on people, process, technology and policy', true],
-  ['readiness', 'Business Readiness Survey', 'Check the business is ready for go-live', false],
+const USER_SURVEYS: [SurveyKind, string][] = [
+  ['stakeholder', 'Interview stakeholders and rate their interest, influence and engagement'],
+  ['change_impact', 'Interview the people affected and rate the impact on people, process, technology and policy'],
+  ['readiness', 'Ask the people who will use the solution how ready their area is, and see what must be done before go-live'],
 ];
 
 export function Setup({ draft, setDraft, type, setType, lockName, onUserSurvey, children }: {
-  draft: Draft; setDraft: (d: Draft) => void; type: SurveyType | 'results'; setType: (t: SurveyType | 'results') => void; lockName?: boolean; onUserSurvey?: (k: UserSurvey) => void;
+  draft: Draft; setDraft: (d: Draft) => void; type: SurveyType | 'results'; setType: (t: SurveyType | 'results') => void; lockName?: boolean; onUserSurvey?: (k: SurveyKind) => void;
   /** What follows the project survey choices, inside the same box (the Create button). */
   children?: ReactNode;
 }) {
@@ -68,9 +67,7 @@ export function Setup({ draft, setDraft, type, setType, lockName, onUserSurvey, 
       <section className="survey-box" aria-labelledby="box-user">
         <h2 id="box-user">User Survey</h2>
         <div className="types">
-          {USER_SURVEYS.map(([k, l, d, live]) => live && onUserSurvey
-            ? <button key={k} className="type" onClick={() => onUserSurvey(k)}><b>{l}</b><small>{d}</small><em className="soon-tag go">Start →</em></button>
-            : <button key={k} className="type soon" disabled aria-disabled title="Coming soon"><b>{l}</b><small>{d}</small><em className="soon-tag">Coming soon</em></button>)}
+          {USER_SURVEYS.map(([k, d]) => <button key={k} className="type" onClick={() => onUserSurvey?.(k)}><b>{SURVEY_LABEL[k]}</b><small>{d}</small><em className="soon-tag go">Start →</em></button>)}
         </div>
       </section>
     </div>

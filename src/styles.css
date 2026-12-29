@@ -649,3 +649,20 @@ input[type=color]::-webkit-color-swatch-wrapper{padding:0}input[type=color]::-we
 #surveys .lead{max-width:56ch;margin-bottom:0}
 #surveys .soon-tag{font-size:13px;margin-top:12px}
 .anon{margin-top:22px;max-width:70ch}
+
+/* Business Readiness Survey */
+.sh-levels.two{grid-template-columns:repeat(2,minmax(0,1fr))}.sh-levels.two .sh-lv.on small{color:inherit}
+.br-n{display:inline;margin-left:8px;font-weight:500;color:var(--mut);white-space:nowrap}
+.br-tags{display:flex;flex-wrap:wrap;gap:4px 10px;margin:4px 0 6px;font-size:12px;color:var(--mut)}.br-tags em{font-weight:500!important;color:inherit!important}
+em.br-must,.br-tags em.br-must{font-style:normal;font-size:11.5px;font-weight:700!important;color:var(--r)!important;margin-right:6px}.br-tags em.br-must{margin:0}
+.br-ask{grid-template-columns:repeat(5,minmax(0,1fr))}.br-ask .sh-lv{align-content:center;min-height:42px}
+@media (max-width:520px){.br-ask{grid-template-columns:repeat(6,minmax(0,1fr))}.br-ask .sh-lv{grid-column:span 2}.br-ask .sh-lv:nth-child(n+4){grid-column:span 3}}
+.br-ask .sh-lv.on{color:#fff}.br-ask .r-Yes.on{background:#2E7D46;border-color:#2E7D46}.br-ask .r-Partly.on{background:#A66F00;border-color:#A66F00}.br-ask .r-No.on{background:#D93025;border-color:#D93025}
+.br-ask .sh-lv.on:is(.r-Don-t-know,.r-Not-applicable){background:#5F6673;border-color:#5F6673}
+.br-types{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:640px){.br-types{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.br-check{list-style:none;padding:0;margin:10px 0 4px;display:grid;gap:6px}.br-check .dot{margin-right:8px}
+.br-open .sh-eng{flex:none;align-self:flex-start}
+.s-Explain-the-gaps,.s-Support-closely,.s-Close-the-gaps{background:color-mix(in srgb,var(--a) 18%,var(--card))}
+.s-Ask-what-is-missing,.s-Reassure{background:color-mix(in srgb,var(--y) 12%,var(--card))}
+.sh-q textarea[rows='1']{min-height:44px}

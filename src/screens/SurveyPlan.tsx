@@ -8,7 +8,7 @@ import type { RiskProfile } from '../lib/types';
 
 /** The plan for one survey's groups, and its PowerPoint presentation. Built from the risk profiles, so render for admins only. */
 export function SurveyPlan({ kind, name, people }: { kind: SurveyKind; name: string; people: SurveyPerson[] }) {
-  const { toast } = useApp();
+  const { toast, surveyQuestions, config } = useApp();
   const [list, setList] = useState<RiskProfile[] | null>(null);
   const [failed, setFailed] = useState('');
   const [busy, setBusy] = useState(false);
@@ -19,7 +19,7 @@ export function SurveyPlan({ kind, name, people }: { kind: SurveyKind; name: str
   const create = async () => {
     if (IS_PREVIEW) return toast('PowerPoint export works in the installed app and website. Downloads are blocked in this preview.');
     setBusy(true);
-    try { await exportSurveyPptx(kind, name, people, list!); toast('PowerPoint presentation ready.', 'ok'); }
+    try { await exportSurveyPptx(kind, name, people, list!, { questions: surveyQuestions, scoring: config.scoring }); toast('PowerPoint presentation ready.', 'ok'); }
     catch (e: any) { toast('Could not create the presentation: ' + (e.message || 'error'), 'err'); } finally { setBusy(false); }
   };
 

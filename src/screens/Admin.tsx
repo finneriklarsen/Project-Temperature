@@ -5,7 +5,8 @@ import { Sheet, fmtDate } from '../components/ui';
 import { AREAS, PHASES, progress, selectGroups } from '../lib/bank';
 import { useApp } from '../lib/store';
 import type { AppConfig, Profile, Question, Questionnaire } from '../lib/types';
-import { SURVEY_LABEL, type SurveyKind, type SurveyQuestion } from '../lib/stakeholder';
+import { SURVEY_LABEL, type SurveyKind, type QuestionRules, type SurveyQuestion } from '../lib/stakeholder';
+import { OVERALL_ID } from '../lib/readiness';
 
 /** Opens the panel for admins; in demo mode asks for the demo passcode. Non-admins on a live backend see nothing. */
 export function AdminGate() {
@@ -163,6 +164,7 @@ function SurveyBank() {
   const sections = [...new Set(list.map(q => q.section))];
   const shown = list.filter(q => (q.q + q.section).toLowerCase().includes(find.toLowerCase()));
   const isNew = !!edit && !surveyQuestions.some(q => q.id === edit.id);
+  const setRule = (r: QuestionRules) => setEdit(e => e && { ...e, rules: { ...e.rules, ...r } });
   const save = async (q: SurveyQuestion) => { try { await backend.saveSurveyQuestion(q); toast('Saved. Live for everyone.', 'ok'); setEdit(null); } catch (e: any) { toast(e.message, 'err'); } };
   const add = () => {
     const sec = (kind === 'stakeholder' && sections[sections.length - 2]) || sections[0] || 'A. Questions';
@@ -189,7 +191,7 @@ function SurveyBank() {
             <h4>{sec}</h4>
             {qs.map((q, k) => (
               <div key={q.id} className={'card qedit sq-row' + (q.active ? '' : ' off')}>
-                <button className="sq-main" onClick={() => setEdit({ ...q })}><small>{q.active ? `Question ${++n}` : 'Hidden'}</small><span>{q.q}</span></button>
+                <button className="sq-main" onClick={() => setEdit({ ...q })}><small>{q.active ? `Question ${++n}` : 'Hidden'}</small><span>{q.q}</span>{q.rules && <small>{[q.rules.must && 'Must-have', q.rules.managers && 'Managers', q.rules.open && 'Answered in words', q.rules.from && `From ${q.rules.from}`].filter(Boolean).join(' · ')}</small>}</button>
                 <span className="sq-move">
                   <button className="icon-btn" aria-label="Move up" disabled={k === 0 || !!find} onClick={() => move(q, -1)}>↑</button>
                   <button className="icon-btn" aria-label="Move down" disabled={k === qs.length - 1 || !!find} onClick={() => move(q, 1)}>↓</button>
@@ -205,6 +207,15 @@ function SurveyBank() {
           <datalist id="sq-sections">{sections.map(x => <option key={x} value={x} />)}</datalist>
           <label className="field"><span>Question</span><textarea rows={4} value={edit.q} onChange={e => setEdit({ ...edit, q: e.target.value })} /></label>
           <label className="toggle"><span>Active</span><input type="checkbox" checked={edit.active} onChange={e => setEdit({ ...edit, active: e.target.checked })} /><i /></label>
+          {kind === 'readiness' && edit.id !== OVERALL_ID && <>
+            <label className="toggle"><span>For managers only</span><input type="checkbox" checked={!!edit.rules?.managers} onChange={e => setRule({ managers: e.target.checked })} /><i /></label>
+            <label className="toggle"><span>Answered in words, not scored</span><input type="checkbox" checked={!!edit.rules?.open} onChange={e => setRule({ open: e.target.checked })} /><i /></label>
+          </>}
+          {kind === 'readiness' && <>
+            <label className="toggle"><span>Must-have before go-live</span><input type="checkbox" checked={!!edit.rules?.must} onChange={e => setRule({ must: e.target.checked })} /><i /></label>
+            <label className="field"><span>Ask from phase</span><select value={edit.rules?.from || ''} onChange={e => setRule({ from: e.target.value })}><option value="">Any phase</option>{PHASES.map(p => <option key={p}>{p}</option>)}</select></label>
+            {!edit.rules?.open && <label className="field"><span>First step if the answer is not Yes</span><textarea rows={2} value={edit.rules?.step || ''} onChange={e => setRule({ step: e.target.value })} /></label>}
+          </>}
           {!isNew && <p className="mut small">Answers already given to this question stay with it.</p>}
           <button className="btn p wide" disabled={!edit.q.trim() || !edit.section.trim()} onClick={() => {
             const sec = edit.section.trim();

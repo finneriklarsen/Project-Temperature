@@ -28,11 +28,10 @@ const FEATURES = [
   ['iPhone, Android and web', 'Start on a laptop in the workshop, finish on your phone. Your account syncs everywhere.'],
 ];
 
-/** The user surveys; the last flag is false for one that is not available yet. */
-const SURVEYS: [string, string, boolean][] = [
-  ['Stakeholder Survey', 'Find out who your key stakeholders are, how much influence they have and how engaged they feel.', true],
-  ['Change Impact Survey', 'See how the change affects people, process, technology and policy, and how ready each group is.', true],
-  ['Business Readiness Survey', 'Check that the business is ready for go-live.', false],
+const SURVEYS: [string, string][] = [
+  ['Stakeholder Survey', 'Find out who your key stakeholders are, how much influence they have and how engaged they feel.'],
+  ['Change Impact Survey', 'See how the change affects people, process, technology and policy, and how ready each group is.'],
+  ['Business Readiness Survey', 'Ask the people who will use the solution how ready they are, and see what must be done before go-live.'],
 ];
 
 export function Landing({ goApp }: { goApp: (m: 'login' | 'signup') => void }) {
@@ -74,7 +73,7 @@ export function Landing({ goApp }: { goApp: (m: 'login' | 'signup') => void }) {
           </div>
           <a className="hero-surveys fade-up d3" href="#surveys">
             <b>Plus three user surveys with anonymous group results</b>
-            <span>{SURVEYS.map(([t, , live]) => <em key={t}>{t}{!live && <small> · coming soon</small>}</em>)}</span>
+            <span>{SURVEYS.map(([t]) => <em key={t}>{t}</em>)}</span>
           </a>
           <p className="mut small fade-up d3">Works on iPhone, Android and in your browser.</p>
         </div>
@@ -112,8 +111,8 @@ export function Landing({ goApp }: { goApp: (m: 'login' | 'signup') => void }) {
         <h2 className="reveal">Three surveys for the people behind the project</h2>
         <p className="lead reveal">The questionnaire measures the project. The user surveys show how people experience it.</p>
         <div className="feat">
-          {SURVEYS.map(([t, d, live], i) => (
-            <div key={t} className="fcard reveal" style={{ transitionDelay: `${i * 80}ms` }}><h3>{t}</h3><p>{d}</p>{!live && <em className="soon-tag">Coming soon</em>}</div>
+          {SURVEYS.map(([t, d], i) => (
+            <div key={t} className="fcard reveal" style={{ transitionDelay: `${i * 80}ms` }}><h3>{t}</h3><p>{d}</p></div>
           ))}
         </div>
         <p className="mut reveal anon">Group results are anonymous. They show no names, and appear only when at least five people in a group have answered.</p>

@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import baseQuestions from '../data/questions.json';
 import { backend } from '../backend';
 import { buildBank, type Bank } from './bank';
-import { withDefaultBanks } from './changeImpact';
+import { withDefaultBanks } from './surveyBanks';
 import type { SurveyQuestion } from './stakeholder';
 import { mergeConfig, type AppConfig, type Profile, type Question } from './types';
 

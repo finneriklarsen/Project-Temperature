@@ -1,5 +1,6 @@
 import type { AiRec, AppConfig, Employee, Profile, Question, Questionnaire, RiskGroup, RiskProfile } from '../lib/types';
 import type { ChangeImpactSurvey } from '../lib/changeImpact';
+import type { ReadinessSurvey } from '../lib/readiness';
 import type { StakeholderSurvey, SurveyKind, SurveyQuestion } from '../lib/stakeholder';
 
 export interface SignUpResult { needsConfirmation: boolean; demoCode?: string }
@@ -27,6 +28,10 @@ export interface Backend {
   listChangeImpactSurveys(): Promise<ChangeImpactSurvey[]>;
   saveChangeImpactSurvey(s: ChangeImpactSurvey): Promise<ChangeImpactSurvey>;
   deleteChangeImpactSurvey(id: string): Promise<void>;
+  // business readiness surveys
+  listReadinessSurveys(): Promise<ReadinessSurvey[]>;
+  saveReadinessSurvey(s: ReadinessSurvey): Promise<ReadinessSurvey>;
+  deleteReadinessSurvey(id: string): Promise<void>;
   // live config + question bank
   getConfig(): Promise<Partial<AppConfig> | null>;
   setConfig(c: AppConfig): Promise<void>;

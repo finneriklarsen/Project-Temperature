@@ -2,9 +2,11 @@
 // detail per group, plan, recommendations and next steps. It is built from the anonymous risk profiles, whose findings and
 // actions were written by AI, plus counts from the survey. It never names anyone, so it can be shared.
 import type { Rag, RiskProfile } from './types';
-import { READINESS, approach, overallImpact, type Respondent } from './changeImpact';
+import { READINESS, approach, overallImpact, type Readiness, type Respondent } from './changeImpact';
+import type { Scoring } from './bank';
+import { average, bankOf, isScored, ownView, readinessResult, readyApproach, readyLevel, rulesOf, scoredSections, type Participant } from './readiness';
 import { LEVELS, gaugeScore, groupPlace, groupTitle, riskSummary, scoreLevel, type RiskLevel } from './riskSummary';
-import { ENGAGEMENT, SURVEY_LABEL, influenceBand, interest, strategy, type Band, type Stakeholder, type SurveyKind, type SurveyPerson } from './stakeholder';
+import { ENGAGEMENT, SURVEY_LABEL, influenceBand, interest, strategy, type Band, type Stakeholder, type SurveyKind, type SurveyPerson, type SurveyQuestion } from './stakeholder';
 import { C, FONT, ON, SLATE, TINT, W, clip, createDeck, fs, gaugePng, plural, textHeight } from './pptxKit';
 
 type Done = RiskProfile & { level: RiskLevel };
@@ -25,13 +27,24 @@ export const planRows = (list: RiskProfile[]) => flaggedGroups(list).flatMap(gro
 
 interface Grid { title: string; y: string; x: string; rows: readonly string[]; cols: readonly string[]; cell: (y: string, x: string) => string; at: [string, string][]; spreadTitle: string; spread: [string, number][] }
 const BANDS: Band[] = ['High', 'Medium', 'Low'];
-function surveyGrid(kind: SurveyKind, people: SurveyPerson[]): Grid {
+/** What the Business Readiness Survey's results are worked out with. */
+interface Context { questions: SurveyQuestion[]; scoring: Scoring }
+function surveyGrid(kind: SurveyKind, people: SurveyPerson[], { questions, scoring }: Context): Grid {
   if (kind === 'stakeholder') {
     const l = people as Stakeholder[];
     return {
       title: 'Interest and influence', y: 'Influence', x: 'Interest', rows: BANDS, cols: [...BANDS].reverse(), cell: (y, x) => strategy(x as Band, y as Band),
       at: l.flatMap(p => { const i = interest(p)?.band, f = influenceBand(p.influence); return i && f ? [[f, i] as [string, string]] : []; }),
       spreadTitle: 'Engagement today', spread: ENGAGEMENT.map(e => [e, l.filter(p => p.engagement === e).length]),
+    };
+  }
+  if (kind === 'readiness') {
+    const qs = bankOf(questions).filter(isScored);
+    const l = (people as Participant[]).map(p => { const { score } = average([p], qs); return { level: score === null ? null : readyLevel(score, scoring), own: ownView(p) }; });
+    return {
+      title: 'Calculated readiness and own view', y: 'Calculated readiness', x: "People's own view", rows: [...READINESS].reverse(), cols: READINESS, cell: (y, x) => readyApproach(y as Readiness, x as Readiness),
+      at: l.flatMap(p => (p.level && p.own ? [[p.level, p.own] as [string, string]] : [])),
+      spreadTitle: 'Readiness today', spread: READINESS.map(r => [r, l.filter(p => p.level === r).length]),
     };
   }
   const l = people as Respondent[];
@@ -61,7 +74,7 @@ function paginate<T>(items: T[], height: (x: T) => number, max: number): T[][] {
 const of = (title: string, i: number, n: number) => (n > 1 ? `${title} (${i + 1} of ${n})` : title);
 
 /** Builds and saves the presentation. `list` holds the risk profiles of the survey's groups; at least one must be written. */
-export async function exportSurveyPptx(kind: SurveyKind, name: string, people: SurveyPerson[], list: RiskProfile[]) {
+export async function exportSurveyPptx(kind: SurveyKind, name: string, people: SurveyPerson[], list: RiskProfile[], ctx: Context) {
   const sum = riskSummary(list);
   if (!sum) throw new Error('No risk profile has been written yet.');
   const { pptx, slide, titleSlide, save } = await createDeck(name);
@@ -131,13 +144,13 @@ export async function exportSurveyPptx(kind: SurveyKind, name: string, people: S
         cell(g.level), ...themes.map(t => cell(LEVELS.find(l => g.risks.some(r => r.theme === t && r.level === l)))),
       ]);
       s.addTable([head, ...body] as any, { x: 0.6, y: 1.45, w: W - 1.2, colW: [first, ...Array(themes.length + 1).fill((W - 1.2 - first) / (themes.length + 1))], rowH: 0.55,
-        fontFace: FONT, fontSize: fs(themes.length > 4 ? 10.5 : 12), valign: 'middle', border: { type: 'solid', pt: 1, color: C.line } });
+        fontFace: FONT, fontSize: fs(themes.length > 4 ? (kind === 'readiness' ? 9 : 10.5) : 12), valign: 'middle', border: { type: 'solid', pt: 1, color: C.line } });
       s.addText('Each cell shows the level of that risk in the group. A dash means the interviews did not point to it.', { x: 0.6, y: 6.7, w: 12, h: 0.3, fontFace: FONT, fontSize: fs(10), color: C.mut });
     }
   }
 
   // 4. Where the people interviewed stand, as counts only
-  const grid = surveyGrid(kind, people);
+  const grid = surveyGrid(kind, people, ctx);
   if (grid.at.length >= MIN_PEOPLE) {
     const s = slide(SURVEY_LABEL[kind], grid.title), cw = 2.35, ch = 1.35, x0 = 1.9, y0 = 1.6;
     grid.rows.forEach((r, i) => {
@@ -158,6 +171,25 @@ export async function exportSurveyPptx(kind: SurveyKind, name: string, people: S
       s.addText(l, { x: 9.8, y, w: 2, h: 0.62, fontFace: FONT, fontSize: fs(13), color: C.ink, valign: 'middle', margin: 0 });
       s.addText(String(k), { x: 11.7, y, w: 0.8, h: 0.62, fontFace: FONT, fontSize: fs(18), bold: true, color: C.teal, align: 'right', valign: 'middle', margin: 0 });
     });
+  }
+
+  // Business readiness only: the result per section and the go-live check. A section answered by too few people gets no score.
+  if (kind === 'readiness') {
+    const bank = bankOf(ctx.questions), l = people as Participant[], res = readinessResult(l, bank, ctx.scoring);
+    if (res.score !== null && res.people >= MIN_PEOPLE) {
+      const s = slide(SURVEY_LABEL[kind], `Ready to go live? ${res.goLive ? 'Yes' : 'Not yet'}`);
+      const KEY: Record<Readiness, Rag> = { Ready: 'G', 'Partly ready': 'A', 'Not ready': 'R' };
+      s.addText(`Overall readiness is ${res.score.toFixed(1)} of 5 and ${res.must.green} of ${res.must.total} must-have questions are Green. Both need to be Green.`, { x: 0.6, y: 1.28, w: 12, h: 0.35, fontFace: FONT, fontSize: fs(13), color: C.mut, valign: 'middle' });
+      const head = ['Section', 'Average', 'Status', 'Must-have questions Green'].map((t, i) => ({ text: t, options: { bold: true, color: 'FFFFFF', fill: { color: C.dark }, align: i ? 'center' as const : 'left' as const } }));
+      const body = scoredSections(bank).map(({ title, qs }) => {
+        const x = average(l, qs), must = qs.filter(q => rulesOf(q).must), few = x.score === null || x.people < MIN_PEOPLE;
+        const card = (text: string, align: 'left' | 'center' = 'center') => ({ text, options: { align, fill: { color: C.card } } });
+        if (few) return [card(title, 'left'), card('–'), card('Too few answers'), card('–')];
+        const level = readyLevel(x.score!, ctx.scoring), k = KEY[level], ok = must.filter(q => { const a = average(l, [q]).score; return a !== null && readyLevel(a, ctx.scoring) === 'Ready'; }).length;
+        return [card(title, 'left'), card(x.score!.toFixed(1)), { text: level, options: { bold: true, align: 'center' as const, color: ON[k], fill: { color: C[k] } } }, card(must.length ? `${ok} of ${must.length}` : '–')];
+      });
+      s.addTable([head, ...body] as any, { x: 0.6, y: 1.8, w: W - 1.2, colW: [5.6, 1.6, 2.2, W - 1.2 - 9.4], rowH: 0.46, fontFace: FONT, fontSize: fs(12), color: C.ink, valign: 'middle', border: { type: 'solid', pt: 1, color: C.line } });
+    }
   }
 
   // 5. Detail per group

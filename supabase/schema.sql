@@ -392,3 +392,98 @@ insert into public.survey_questions (id, survey, section, ord, q) values
   ('ci-48', 'change_impact', 'Policy', 405, 'What procedures will change for completing tasks and processes?'),
   ('ci-49', 'change_impact', 'Policy', 406, 'How will non-compliance of policy be handled?')
 on conflict (id) do nothing;
+
+-- Business Readiness Survey: Yes / Partly / No answers per question on how ready each area is to start using the solution --
+create table if not exists public.business_readiness_surveys (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users on delete cascade default auth.uid(),
+  owner_email text,
+  name text not null,
+  respondents jsonb not null default '[]',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create unique index if not exists business_readiness_surveys_user_name_uniq
+  on public.business_readiness_surveys (user_id, lower(regexp_replace(btrim(name), '\s+', ' ', 'g')));
+alter table public.business_readiness_surveys enable row level security;
+-- As with the other surveys, only the person who recorded the interviews can read them; admins see the group results.
+drop policy if exists "owner only" on public.business_readiness_surveys;
+create policy "owner only" on public.business_readiness_surveys for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+revoke all on public.business_readiness_surveys from anon;
+grant select, insert, update, delete on public.business_readiness_surveys to authenticated;
+grant all on public.business_readiness_surveys to service_role;
+
+alter table public.risk_profiles drop constraint if exists risk_profiles_survey_check;
+alter table public.risk_profiles add constraint risk_profiles_survey_check check (survey in ('stakeholder','change_impact','readiness'));
+
+-- Replaces the version above: the same, with the Business Readiness Survey added.
+create or replace function public.risk_group_interviews(p_team text, p_department text, p_region text, p_sub_region text, p_survey text default 'stakeholder')
+returns table (first_name text, last_name text, email text, interview jsonb)
+language sql stable security definer set search_path = public as $$
+  select distinct on (e.id) e.first_name, e.last_name, e.email, s
+  from public.employees e
+  join (
+    select jsonb_array_elements(stakeholders) s from public.stakeholder_surveys where p_survey = 'stakeholder'
+    union all
+    select jsonb_array_elements(respondents) from public.change_impact_surveys where p_survey = 'change_impact'
+    union all
+    select jsonb_array_elements(respondents) from public.business_readiness_surveys where p_survey = 'readiness'
+  ) x on lower(btrim(s->>'email')) = e.email
+  where e.team = p_team and e.department = p_department and e.region = p_region and e.sub_region = p_sub_region
+    and s->>'completed_at' is not null
+  order by e.id, s->>'completed_at' desc
+$$;
+revoke all on function public.risk_group_interviews(text, text, text, text, text) from public, anon, authenticated;
+grant execute on function public.risk_group_interviews(text, text, text, text, text) to service_role;
+
+-- Its question bank. rules (null for the other surveys): managers, must, open, from, step; see src/lib/readinessQuestions.ts.
+alter table public.survey_questions add column if not exists rules jsonb;
+insert into public.survey_questions (id, survey, section, ord, q, rules) values
+  ('br-1', 'readiness', 'A. Purpose and benefits', 101, 'Do you understand why the project is happening and what it aims to achieve?', '{"from": "High Level Design", "step": "Explain the vision and the case for change to this group in their own terms."}'),
+  ('br-2', 'readiness', 'A. Purpose and benefits', 102, 'Do you know how the change will benefit your area?', '{"must": true, "from": "High Level Design", "step": "Share the expected benefits for this area and when they should appear."}'),
+  ('br-3', 'readiness', 'A. Purpose and benefits', 103, 'Has a senior leader in your area taken responsibility for the benefits expected there?', '{"managers": true, "from": "High Level Design", "step": "Name a senior owner for the benefits in this area."}'),
+  ('br-4', 'readiness', 'A. Purpose and benefits', 104, 'Are the benefit targets for your area realistic?', '{"managers": true, "from": "High Level Design", "step": "Review the targets with the area and agree changes."}'),
+  ('br-5', 'readiness', 'B. Leadership and communication', 201, 'Do the leaders in your area actively support the change?', '{"must": true, "from": "High Level Design", "step": "Agree with the leaders what they will do and say to support the change."}'),
+  ('br-6', 'readiness', 'B. Leadership and communication', 202, 'Do you get enough information about the project to prepare for the change?', '{"from": "High Level Design", "step": "Ask what is missing and update the communication plan."}'),
+  ('br-7', 'readiness', 'B. Leadership and communication', 203, 'Do you know who to ask if you have questions about the change?', '{"must": true, "from": "High Level Design", "step": "Name one contact person for this area."}'),
+  ('br-8', 'readiness', 'B. Leadership and communication', 204, 'Do you feel that your questions and concerns about the change are taken seriously?', '{"from": "High Level Design", "step": "Hold a session to collect concerns, then report back what was done."}'),
+  ('br-9', 'readiness', 'B. Leadership and communication', 205, 'Does your area take part in a regular meeting that tracks how ready the business is?', '{"managers": true, "from": "High Level Design", "step": "Invite this area to the business readiness meeting."}'),
+  ('br-10', 'readiness', 'C. Change impact and roles', 301, 'Do you know what will change in your daily work?', '{"must": true, "from": "Detailed Design", "step": "Walk through the change impacts role by role."}'),
+  ('br-11', 'readiness', 'C. Change impact and roles', 302, 'Is your own role after go-live clear to you?', '{"must": true, "from": "Build", "step": "Confirm the role and responsibilities with each person."}'),
+  ('br-12', 'readiness', 'C. Change impact and roles', 303, 'Is there an agreed plan to handle the changes that affect your team?', '{"managers": true, "must": true, "from": "Detailed Design", "step": "Agree an action plan for the main impacts on this team."}'),
+  ('br-13', 'readiness', 'C. Change impact and roles', 304, 'Will your area have enough people with the right skills after go-live?', '{"managers": true, "must": true, "from": "Detailed Design", "step": "Compare the skills needed with those in place and close the gaps."}'),
+  ('br-14', 'readiness', 'C. Change impact and roles', 305, 'Have people who move to a new role or team been told when this happens and on what terms?', '{"managers": true, "must": true, "from": "Implement", "step": "Share the transition plan and terms with the people who move."}'),
+  ('br-15', 'readiness', 'C. Change impact and roles', 306, 'Have the required consultations with employees and trade unions been completed?', '{"managers": true, "must": true, "from": "Build", "step": "Confirm with Human Resources which consultations are still open."}'),
+  ('br-16', 'readiness', 'D. Processes and procedures', 401, 'Are the new processes that you will work with clear to you?', '{"must": true, "from": "Build", "step": "Show the new processes with examples from this area."}'),
+  ('br-17', 'readiness', 'D. Processes and procedures', 402, 'Do the new processes cover all the situations your area deals with, including exceptions?', '{"managers": true, "from": "Detailed Design", "step": "List the missing situations and agree how to handle each one."}'),
+  ('br-18', 'readiness', 'D. Processes and procedures', 403, 'Does each new process in your area have a named owner?', '{"managers": true, "from": "High Level Design", "step": "Name an owner for each process in this area."}'),
+  ('br-19', 'readiness', 'D. Processes and procedures', 404, 'Can you easily find the new procedures for your work?', '{"must": true, "from": "Test", "step": "Publish the procedures in one place and tell people where."}'),
+  ('br-20', 'readiness', 'D. Processes and procedures', 405, 'Are the new procedures easy to follow?', '{"from": "Test", "step": "Test the procedures with users and simplify them."}'),
+  ('br-21', 'readiness', 'D. Processes and procedures', 406, 'Has your area approved the new procedures?', '{"managers": true, "from": "Test", "step": "Get the open procedures reviewed and approved by this area."}'),
+  ('br-22', 'readiness', 'E. Training and skills', 501, 'Have you been told when and how you will be trained?', '{"must": true, "from": "Build", "step": "Send the training plan to everyone in this area."}'),
+  ('br-23', 'readiness', 'E. Training and skills', 502, 'Does your team get enough time away from daily work for training and other project tasks?', '{"managers": true, "from": "Build", "step": "Agree cover or lighter workloads for the training period."}'),
+  ('br-24', 'readiness', 'E. Training and skills', 503, 'Have you completed the training for your role?', '{"must": true, "from": "Implement", "step": "Book the missing people on the next session."}'),
+  ('br-25', 'readiness', 'E. Training and skills', 504, 'Did the training cover the tasks you will do after go-live?', '{"must": true, "from": "Implement", "step": "Collect the missing tasks and update the training material."}'),
+  ('br-26', 'readiness', 'E. Training and skills', 505, 'Do you feel confident that you can do your work in the new system?', '{"must": true, "from": "Implement", "step": "Offer extra practice, starting with the least confident people."}'),
+  ('br-27', 'readiness', 'F. Systems, access, data and reports', 601, 'Do you know which tools you will stop using and what will replace them?', '{"from": "Build", "step": "Share a list of old tools and their replacements."}'),
+  ('br-28', 'readiness', 'F. Systems, access, data and reports', 602, 'Have you received the access to the new system that you need for your role?', '{"must": true, "from": "Implement", "step": "Compare access with roles and fix what is missing."}'),
+  ('br-29', 'readiness', 'F. Systems, access, data and reports', 603, 'Have the access rights for your team been checked and approved?', '{"managers": true, "from": "Implement", "step": "Review the access list for this team and approve it."}'),
+  ('br-30', 'readiness', 'F. Systems, access, data and reports', 604, 'Has your area checked that its own data is correct in the new system?', '{"managers": true, "must": true, "from": "Test", "step": "Plan a data check with this area and fix the errors found."}'),
+  ('br-31', 'readiness', 'F. Systems, access, data and reports', 605, 'Will your area have the reports it needs from the first day?', '{"managers": true, "must": true, "from": "Test", "step": "List the reports needed on day one and close the gaps."}'),
+  ('br-32', 'readiness', 'G. Testing by the business', 701, 'Have people from your area tested the new solution with real-life situations?', '{"managers": true, "must": true, "from": "Test", "step": "Schedule testing with users from this area."}'),
+  ('br-33', 'readiness', 'G. Testing by the business', 702, 'Does the new solution do what your area needs?', '{"managers": true, "must": true, "from": "Test", "step": "List what is missing and decide what must be ready for go-live."}'),
+  ('br-34', 'readiness', 'G. Testing by the business', 703, 'Have the problems that matter most to your area been fixed, or is there an agreed workaround?', '{"managers": true, "must": true, "from": "Implement", "step": "Agree a fix or workaround, and a date, for each open problem."}'),
+  ('br-35', 'readiness', 'H. Go-live and business continuity', 801, 'Do you know when your area goes live and what you have to do before then?', '{"must": true, "from": "Test", "step": "Send each person the go-live date and a short task list."}'),
+  ('br-36', 'readiness', 'H. Go-live and business continuity', 802, 'Has your area agreed its tasks for the switch to the new system?', '{"managers": true, "from": "Build", "step": "Go through the cutover plan with this area and confirm its tasks."}'),
+  ('br-37', 'readiness', 'H. Go-live and business continuity', 803, 'Can your area keep serving its customers during the switch to the new system?', '{"managers": true, "must": true, "from": "Test", "step": "Plan cover, extra stock or earlier processing for the switch."}'),
+  ('br-38', 'readiness', 'H. Go-live and business continuity', 804, 'Do you know how to continue your work if the new system is not available?', '{"must": true, "from": "Test", "step": "Explain and practice the backup procedure."}'),
+  ('br-39', 'readiness', 'H. Go-live and business continuity', 805, 'Does your area agree with the criteria for deciding whether to go live?', '{"managers": true, "from": "Test", "step": "Review the go/no-go criteria with this area."}'),
+  ('br-40', 'readiness', 'I. Support after go-live', 901, 'Do you know where to get help after go-live?', '{"must": true, "from": "Test", "step": "Share the help desk details and the names of the key users."}'),
+  ('br-41', 'readiness', 'I. Support after go-live', 902, 'Are there enough trained key users in your area?', '{"managers": true, "must": true, "from": "Test", "step": "Name and train more key users."}'),
+  ('br-42', 'readiness', 'I. Support after go-live', 903, 'Is it clear how problems in your area will be solved in the first weeks after go-live?', '{"managers": true, "must": true, "from": "Test", "step": "Explain how problems are reported, prioritized and solved."}'),
+  ('br-43', 'readiness', 'I. Support after go-live', 904, 'Can you get extra training after go-live if you need it?', '{"from": "Implement", "step": "Plan refresher training and tell people how to join."}'),
+  ('br-overall', 'readiness', 'J. Overall and open questions', 1001, 'Overall, do you think your area is ready to go live?', '{"must": true, "from": "Test", "step": "Compare this with the calculated result. If they differ a lot, talk to the group."}'),
+  ('br-open-1', 'readiness', 'J. Overall and open questions', 1002, 'What is the most important thing that still has to happen before your area can go live?', '{"must": true, "open": true, "from": "Test"}'),
+  ('br-open-2', 'readiness', 'J. Overall and open questions', 1003, 'What worries you most about the go-live?', '{"open": true, "from": "High Level Design"}'),
+  ('br-open-3', 'readiness', 'J. Overall and open questions', 1004, 'Is there anything else you want to tell the project team?', '{"open": true, "from": "High Level Design"}')
+on conflict (id) do nothing;

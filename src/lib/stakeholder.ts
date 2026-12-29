@@ -79,11 +79,13 @@ export const SECTIONS: { t: string; qs: [string, string][] }[] = [
 export const QUESTION_COUNT = SECTIONS.reduce((n, s) => n + s.qs.length, 0);
 
 /** The user surveys. Each has its own question bank. */
-export type SurveyKind = 'stakeholder' | 'change_impact';
-export const SURVEY_LABEL: Record<SurveyKind, string> = { stakeholder: 'Stakeholder Survey', change_impact: 'Change Impact Survey' };
+export type SurveyKind = 'stakeholder' | 'change_impact' | 'readiness';
+export const SURVEY_LABEL: Record<SurveyKind, string> = { stakeholder: 'Stakeholder Survey', change_impact: 'Change Impact Survey', readiness: 'Business Readiness Survey' };
 
 /** One editable interview question (table public.survey_questions). Answers are stored by id, so rewording a question keeps its answers. */
-export interface SurveyQuestion { id: string; survey: SurveyKind; section: string; ord: number; q: string; active: boolean }
+export interface SurveyQuestion { id: string; survey: SurveyKind; section: string; ord: number; q: string; active: boolean; rules?: QuestionRules | null }
+/** How a Business Readiness question is asked and counted; the other surveys have no rules. See readinessQuestions.ts. */
+export interface QuestionRules { managers?: boolean; must?: boolean; open?: boolean; from?: string; step?: string }
 /** The built-in guide, used until the bank is loaded and as the seed. */
 export const DEFAULT_QUESTIONS: SurveyQuestion[] = SECTIONS.flatMap((sec, si) => sec.qs.map(([id, q], qi) => ({ id, survey: 'stakeholder' as const, section: sec.t, ord: (si + 1) * 100 + qi + 1, q, active: true })));
 export type Section = { t: string; qs: [string, string][] };

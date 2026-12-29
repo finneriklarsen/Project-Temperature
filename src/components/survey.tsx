@@ -1,10 +1,10 @@
-// The parts the user surveys (Stakeholder, Change Impact) share: autosave, the page frame, and the pieces of an interview card.
+// The parts the user surveys (Stakeholder, Change Impact, Business Readiness) share: autosave, the page frame, and the pieces of an interview card.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { backend } from '../backend';
 import { uid } from '../backend/types';
 import { tap } from '../lib/platform';
 import { useApp } from '../lib/store';
-import { SURVEY_LABEL, answeredCount, sectionsFrom, type Band, type SurveyKind, type SurveyPerson } from '../lib/stakeholder';
+import { SURVEY_LABEL, answeredCount, sectionsFrom, type Band, type SurveyKind, type SurveyPerson, type SurveyQuestion } from '../lib/stakeholder';
 import type { Employee } from '../lib/types';
 import { RiskProfiles } from '../screens/RiskProfiles';
 import { SurveyPlan } from '../screens/SurveyPlan';
@@ -115,14 +115,20 @@ export function Pill({ band, label }: { band: Band | null; label: string }) {
   return <span className={'sh-pill ' + (band || 'none')}>{label}{band ? `: ${band}` : ': –'}</span>;
 }
 
+/** For a survey whose questions are answered with buttons as well as notes: which questions this person gets, and how each is asked. */
+export interface Guide { show: (q: SurveyQuestion) => boolean; isDone: (q: SurveyQuestion) => boolean; done: number; tags: (q: SurveyQuestion) => ReactNode; ask: (q: SurveyQuestion) => ReactNode }
+
 /** A person's card: name and pills on top; contact fields, scoring, interview questions and completing it inside. */
-export function PersonCard<P extends SurveyPerson>({ p, open, toggle, set, onDelete, employees, complete, kind, noun, pills, scoring, missing }: PersonProps<P> & {
-  kind: SurveyKind; noun: string; pills: ReactNode; scoring: ReactNode; missing: string | null;
+export function PersonCard<P extends SurveyPerson>({ p, open, toggle, set, onDelete, employees, complete, kind, noun, pills, scoring, missing, guide }: PersonProps<P> & {
+  kind: SurveyKind; noun: string; pills: ReactNode; scoring: ReactNode; missing: string | null; guide?: Guide;
 }) {
   const patch = (x: Partial<SurveyPerson>) => set(x as Partial<P>);
   const { surveyQuestions } = useApp();
   const sections = useMemo(() => sectionsFrom(surveyQuestions, kind), [surveyQuestions, kind]);
   const ids = useMemo(() => sections.flatMap(x => x.qs.map(q => q[0])), [sections]);
+  const byId = useMemo(() => new Map(surveyQuestions.filter(q => q.survey === kind).map(q => [q.id, q])), [surveyQuestions, kind]);
+  // Questions keep their number when some are left out for this person.
+  const shown = guide ? sections.map(x => ({ ...x, qs: x.qs.filter(([id]) => guide.show(byId.get(id)!)) })).filter(x => x.qs.length) : sections;
   const setEmail = (email: string) => {
     const e = employees.find(x => x.email === email.trim().toLowerCase());
     patch({ email, ...(e && !p.name.trim() ? { name: `${e.first_name} ${e.last_name}` } : {}), ...(e && !p.role.trim() ? { role: e.team || e.department } : {}) });
@@ -149,11 +155,18 @@ export function PersonCard<P extends SurveyPerson>({ p, open, toggle, set, onDel
           <h4>Scoring</h4>
           <div className="sh-factors">{scoring}</div>
 
-          <h4>Interview <span className="mut">· {answeredCount(p, ids)} of {ids.length} answered</span></h4>
-          {sections.map((sec, i) => (
+          <h4>Interview <span className="mut">· {guide ? guide.done : answeredCount(p, ids)} of {shown.reduce((n, x) => n + x.qs.length, 0)} answered</span></h4>
+          {shown.map((sec, i) => (
             <details key={sec.t} className="sh-sec" open={i === 0}>
-              <summary>{sec.t}</summary>
-              {sec.qs.map(([id, q]) => (
+              <summary>{sec.t}{guide && <small className="br-n">{sec.qs.filter(([id]) => guide.isDone(byId.get(id)!)).length} of {sec.qs.length}</small>}</summary>
+              {sec.qs.map(([id, q]) => guide ? (
+                <div key={id} className="sh-q">
+                  <span><em>{ids.indexOf(id) + 1}.</em> {q}</span>
+                  <span className="br-tags">{guide.tags(byId.get(id)!)}</span>
+                  {guide.ask(byId.get(id)!)}
+                  <textarea rows={byId.get(id)!.rules?.open ? 2 : 1} aria-label={`Notes: ${q}`} value={p.answers[id] || ''} placeholder={byId.get(id)!.rules?.open ? 'Answer' : 'Notes (optional)'} onChange={e => patch({ answers: { ...p.answers, [id]: e.target.value } })} />
+                </div>
+              ) : (
                 <label key={id} className="sh-q">
                   {!(sec.qs.length === 1 && q.trim() === sec.t.replace(/^[A-Z]\.\s*/, '').trim()) && <span><em>{ids.indexOf(id) + 1}.</em> {q}</span>}
                   <textarea rows={2} value={p.answers[id] || ''} placeholder="Notes from the interview" onChange={e => patch({ answers: { ...p.answers, [id]: e.target.value } })} />
@@ -179,7 +192,7 @@ export function PersonCard<P extends SurveyPerson>({ p, open, toggle, set, onDel
 
 /** One scored factor: what it is, and a button per choice. Choosing the current one again clears it. */
 export function Choice<T extends string | number>({ label, how, value, options, set, className = '' }: {
-  label: string; how: string; value?: T; options: { v: T; text: string; cls?: string }[]; set: (v: T | undefined) => void; className?: string;
+  label: string; how: string; value?: T; options: { v: T; text: string; sub?: string; cls?: string }[]; set: (v: T | undefined) => void; className?: string;
 }) {
   return (
     <div className="sh-factor">
@@ -187,7 +200,7 @@ export function Choice<T extends string | number>({ label, how, value, options, 
       <div className={'sh-levels ' + className} role="radiogroup" aria-label={label}>
         {options.map(o => (
           <button key={o.v} role="radio" aria-checked={value === o.v} className={'sh-lv' + (o.cls ? ' ' + o.cls : '') + (value === o.v ? ' on' : '')}
-            onClick={() => { set(value === o.v ? undefined : o.v); tap(); }}>{typeof o.v === 'number' && <b>{o.v}</b>}<span>{o.text}</span></button>
+            onClick={() => { set(value === o.v ? undefined : o.v); tap(); }}>{typeof o.v === 'number' && <b>{o.v}</b>}<span>{o.text}</span>{o.sub && <small>{o.sub}</small>}</button>
         ))}
       </div>
     </div>

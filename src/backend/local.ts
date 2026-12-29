@@ -2,7 +2,9 @@
 // Email confirmation is simulated: the code that would be emailed is shown on screen.
 import type { AppConfig, Employee, Profile, Question, Questionnaire, RiskProfile } from '../lib/types';
 import { usQuestion, usRemarks } from '../lib/spelling';
-import { withDefaultBanks, type ChangeImpactSurvey } from '../lib/changeImpact';
+import type { ChangeImpactSurvey } from '../lib/changeImpact';
+import type { ReadinessSurvey } from '../lib/readiness';
+import { withDefaultBanks } from '../lib/surveyBanks';
 import type { StakeholderSurvey, SurveyQuestion } from '../lib/stakeholder';
 import { type Backend, DUPLICATE_MSG, DUPLICATE_SURVEY_MSG, LOCKED_MSG, normName, uid } from './types';
 
@@ -16,7 +18,7 @@ const set = (k: string, v: unknown) => {
 };
 
 interface LUser extends Profile { pass: string; confirmed: boolean }
-const K = { users: 'mpt.users', codes: 'mpt.codes', session: 'mpt.session', qs: 'mpt.questionnaires', config: 'mpt.config', bank: 'mpt.bank', ss: 'mpt.stakeholders', ci: 'mpt.changeImpact', employees: 'mpt.employees', risk: 'mpt.risk', sq: 'mpt.surveyQuestions' };
+const K = { users: 'mpt.users', codes: 'mpt.codes', session: 'mpt.session', qs: 'mpt.questionnaires', config: 'mpt.config', bank: 'mpt.bank', ss: 'mpt.stakeholders', ci: 'mpt.changeImpact', br: 'mpt.readiness', employees: 'mpt.employees', risk: 'mpt.risk', sq: 'mpt.surveyQuestions' };
 
 async function hash(s: string) {
   try {
@@ -124,6 +126,9 @@ export function createLocalBackend(adminCode: string): Backend {
     listChangeImpactSurveys: () => surveys.list<ChangeImpactSurvey>(K.ci),
     saveChangeImpactSurvey: s => surveys.save(K.ci, s, 'change impact'),
     deleteChangeImpactSurvey: id => surveys.remove(K.ci, id),
+    listReadinessSurveys: () => surveys.list<ReadinessSurvey>(K.br),
+    saveReadinessSurvey: s => surveys.save(K.br, s, 'business readiness'),
+    deleteReadinessSurvey: id => surveys.remove(K.br, id),
     async getConfig() { return get<Partial<AppConfig> | null>(K.config, null); },
     async setConfig(c) { set(K.config, c); emit('config'); },
     async getSurveyQuestions() { return get<SurveyQuestion[] | null>(K.sq, null); },
