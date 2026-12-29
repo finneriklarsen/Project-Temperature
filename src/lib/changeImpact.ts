@@ -29,8 +29,6 @@ export interface ChangeImpactSurvey {
 
 /** Bands meet halfway between two ratings: an average of 7 or more is High, 3 or more is Medium. */
 export const impactBand = (avg: number): Band => (avg >= 7 ? 'High' : avg >= 3 ? 'Medium' : 'Low');
-/** An average impact (9 significant to 1 minor) on the 1 (red) to 5 (green) gauge; the bands fall on the same colors as the risk gauges. */
-export const impactGauge = (avg: number) => 5 - (avg - 1) / 2;
 /** Overall impact = the average of the four ratings; null until all four are given. */
 export function overallImpact(r: Respondent): { score: number; band: Band } | null {
   const v = IMPACT_TYPES.map(t => r[t.k]);

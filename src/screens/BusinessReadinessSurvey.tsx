@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { backend } from '../backend';
-import { Gauge } from '../components/AreaGauges';
 import { ThemeIcon } from '../components/RiskGauges';
 import { Choice, PeopleGrid, PersonCard, SurveyPage, type PersonProps } from '../components/survey';
 import { READINESS, type Readiness } from '../lib/changeImpact';
@@ -65,27 +64,32 @@ function Summary({ list }: { list: Participant[] }) {
     <div className="sh-sum">
       <section className="card">
         <div className="row-b ci-head">
-          {all !== null && <div className="ag-dial"><Gauge value={all} /><b className="ag-score">{all.toFixed(1)}</b></div>}
           <div className="rp-title">
             <h3>Readiness by section</h3>
             <p className="mut small">The average of all answers, from 1 (not ready) to 5 (ready). Green from {sc.greenMin.toFixed(2)}, red up to {sc.redMax.toFixed(2)}, the same limits as the questionnaire.</p>
           </div>
-          {all !== null && <Tag r={readyLevel(all, sc)} label="Overall: " />}
+          {all !== null && <Tag r={readyLevel(all, sc)} label={`Overall ${all.toFixed(1)}: `} />}
         </div>
-        <div className="ag ci-types br-types">
+        <ul className="avg-list">
           {scoredSections(bank).map(({ title, qs }) => {
             const x = average(list, qs), level = x.score === null ? null : readyLevel(x.score, sc);
+            const parts: [string, number][] = [['Low', x.counts.Yes], ['Medium', x.counts.Partly], ['High', x.counts.No + x.counts["Don't know"]]];
             return (
-              <article key={title} className="ag-card">
-                <div className="ag-dial"><Gauge value={x.score} /><b className="ag-score">{x.score?.toFixed(1) ?? '–'}</b></div>
-                <span className="ag-rag">{level ? <><i className={'dot ' + DOT[level]} />{level}</> : 'Not answered'}</span>
+              <li key={title}>
                 <ThemeIcon theme={title} />
-                <h4>{title}</h4>
-                {level && <small className="ag-n">{RATINGS.slice(0, 4).map((r, i) => <span key={r}>{i > 0 && ' · '}<span className="nowrap">{x.counts[r]} {r.toLowerCase()}</span></span>)}</small>}
-              </article>
+                <div className="avg-main">
+                  <b>{title}</b>
+                  {level && <>
+                    <div className="rp-bar" aria-hidden>{parts.map(([c, n]) => n > 0 && <i key={c} className={c} style={{ flexGrow: n }} />)}</div>
+                    <small>{RATINGS.slice(0, 4).map(r => `${x.counts[r]} ${r.toLowerCase()}`).join(' · ')}</small>
+                  </>}
+                </div>
+                <b className="avg-n">{x.score?.toFixed(1) ?? '–'}</b>
+                {level ? <Tag r={level} /> : <span className="sh-pill">Not answered</span>}
+              </li>
             );
           })}
-        </div>
+        </ul>
       </section>
 
       {all !== null && <section className="card">
